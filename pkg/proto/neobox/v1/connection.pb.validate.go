@@ -360,6 +360,47 @@ func (m *Connection) validate(all bool) error {
 			}
 		}
 
+	case *Connection_HetznerCloud:
+		if v == nil {
+			err := ConnectionValidationError{
+				field:  "Config",
+				reason: "oneof value cannot be a typed-nil",
+			}
+			if !all {
+				return err
+			}
+			errors = append(errors, err)
+		}
+
+		if all {
+			switch v := interface{}(m.GetHetznerCloud()).(type) {
+			case interface{ ValidateAll() error }:
+				if err := v.ValidateAll(); err != nil {
+					errors = append(errors, ConnectionValidationError{
+						field:  "HetznerCloud",
+						reason: "embedded message failed validation",
+						cause:  err,
+					})
+				}
+			case interface{ Validate() error }:
+				if err := v.Validate(); err != nil {
+					errors = append(errors, ConnectionValidationError{
+						field:  "HetznerCloud",
+						reason: "embedded message failed validation",
+						cause:  err,
+					})
+				}
+			}
+		} else if v, ok := interface{}(m.GetHetznerCloud()).(interface{ Validate() error }); ok {
+			if err := v.Validate(); err != nil {
+				return ConnectionValidationError{
+					field:  "HetznerCloud",
+					reason: "embedded message failed validation",
+					cause:  err,
+				}
+			}
+		}
+
 	default:
 		_ = v // ensures v is used
 	}
@@ -1875,6 +1916,48 @@ func (m *CreateConnectionRequest) validate(all bool) error {
 			}
 		}
 
+	case *CreateConnectionRequest_HetznerCloud:
+		if v == nil {
+			err := CreateConnectionRequestValidationError{
+				field:  "Settings",
+				reason: "oneof value cannot be a typed-nil",
+			}
+			if !all {
+				return err
+			}
+			errors = append(errors, err)
+		}
+		oneofSettingsPresent = true
+
+		if all {
+			switch v := interface{}(m.GetHetznerCloud()).(type) {
+			case interface{ ValidateAll() error }:
+				if err := v.ValidateAll(); err != nil {
+					errors = append(errors, CreateConnectionRequestValidationError{
+						field:  "HetznerCloud",
+						reason: "embedded message failed validation",
+						cause:  err,
+					})
+				}
+			case interface{ Validate() error }:
+				if err := v.Validate(); err != nil {
+					errors = append(errors, CreateConnectionRequestValidationError{
+						field:  "HetznerCloud",
+						reason: "embedded message failed validation",
+						cause:  err,
+					})
+				}
+			}
+		} else if v, ok := interface{}(m.GetHetznerCloud()).(interface{ Validate() error }); ok {
+			if err := v.Validate(); err != nil {
+				return CreateConnectionRequestValidationError{
+					field:  "HetznerCloud",
+					reason: "embedded message failed validation",
+					cause:  err,
+				}
+			}
+		}
+
 	default:
 		_ = v // ensures v is used
 	}
@@ -2350,6 +2433,48 @@ func (m *UpdateConnectionRequest) validate(all bool) error {
 			if err := v.Validate(); err != nil {
 				return UpdateConnectionRequestValidationError{
 					field:  "Porkbun",
+					reason: "embedded message failed validation",
+					cause:  err,
+				}
+			}
+		}
+
+	case *UpdateConnectionRequest_HetznerCloud:
+		if v == nil {
+			err := UpdateConnectionRequestValidationError{
+				field:  "Settings",
+				reason: "oneof value cannot be a typed-nil",
+			}
+			if !all {
+				return err
+			}
+			errors = append(errors, err)
+		}
+		oneofSettingsPresent = true
+
+		if all {
+			switch v := interface{}(m.GetHetznerCloud()).(type) {
+			case interface{ ValidateAll() error }:
+				if err := v.ValidateAll(); err != nil {
+					errors = append(errors, UpdateConnectionRequestValidationError{
+						field:  "HetznerCloud",
+						reason: "embedded message failed validation",
+						cause:  err,
+					})
+				}
+			case interface{ Validate() error }:
+				if err := v.Validate(); err != nil {
+					errors = append(errors, UpdateConnectionRequestValidationError{
+						field:  "HetznerCloud",
+						reason: "embedded message failed validation",
+						cause:  err,
+					})
+				}
+			}
+		} else if v, ok := interface{}(m.GetHetznerCloud()).(interface{ Validate() error }); ok {
+			if err := v.Validate(); err != nil {
+				return UpdateConnectionRequestValidationError{
+					field:  "HetznerCloud",
 					reason: "embedded message failed validation",
 					cause:  err,
 				}
@@ -3478,3 +3603,211 @@ var _ interface {
 	Cause() error
 	ErrorName() string
 } = PorkbunConnectionSettingsValidationError{}
+
+// Validate checks the field values on HetznerCloudConnectionConfig with the
+// rules defined in the proto definition for this message. If any rules are
+// violated, the first error encountered is returned, or nil if there are no violations.
+func (m *HetznerCloudConnectionConfig) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on HetznerCloudConnectionConfig with the
+// rules defined in the proto definition for this message. If any rules are
+// violated, the result is a list of violation errors wrapped in
+// HetznerCloudConnectionConfigMultiError, or nil if none found.
+func (m *HetznerCloudConnectionConfig) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *HetznerCloudConnectionConfig) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	if len(errors) > 0 {
+		return HetznerCloudConnectionConfigMultiError(errors)
+	}
+
+	return nil
+}
+
+// HetznerCloudConnectionConfigMultiError is an error wrapping multiple
+// validation errors returned by HetznerCloudConnectionConfig.ValidateAll() if
+// the designated constraints aren't met.
+type HetznerCloudConnectionConfigMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m HetznerCloudConnectionConfigMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m HetznerCloudConnectionConfigMultiError) AllErrors() []error { return m }
+
+// HetznerCloudConnectionConfigValidationError is the validation error returned
+// by HetznerCloudConnectionConfig.Validate if the designated constraints
+// aren't met.
+type HetznerCloudConnectionConfigValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e HetznerCloudConnectionConfigValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e HetznerCloudConnectionConfigValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e HetznerCloudConnectionConfigValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e HetznerCloudConnectionConfigValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e HetznerCloudConnectionConfigValidationError) ErrorName() string {
+	return "HetznerCloudConnectionConfigValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e HetznerCloudConnectionConfigValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sHetznerCloudConnectionConfig.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = HetznerCloudConnectionConfigValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = HetznerCloudConnectionConfigValidationError{}
+
+// Validate checks the field values on HetznerCloudConnectionSettings with the
+// rules defined in the proto definition for this message. If any rules are
+// violated, the first error encountered is returned, or nil if there are no violations.
+func (m *HetznerCloudConnectionSettings) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on HetznerCloudConnectionSettings with
+// the rules defined in the proto definition for this message. If any rules
+// are violated, the result is a list of violation errors wrapped in
+// HetznerCloudConnectionSettingsMultiError, or nil if none found.
+func (m *HetznerCloudConnectionSettings) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *HetznerCloudConnectionSettings) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	// no validation rules for ApiToken
+
+	if len(errors) > 0 {
+		return HetznerCloudConnectionSettingsMultiError(errors)
+	}
+
+	return nil
+}
+
+// HetznerCloudConnectionSettingsMultiError is an error wrapping multiple
+// validation errors returned by HetznerCloudConnectionSettings.ValidateAll()
+// if the designated constraints aren't met.
+type HetznerCloudConnectionSettingsMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m HetznerCloudConnectionSettingsMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m HetznerCloudConnectionSettingsMultiError) AllErrors() []error { return m }
+
+// HetznerCloudConnectionSettingsValidationError is the validation error
+// returned by HetznerCloudConnectionSettings.Validate if the designated
+// constraints aren't met.
+type HetznerCloudConnectionSettingsValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e HetznerCloudConnectionSettingsValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e HetznerCloudConnectionSettingsValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e HetznerCloudConnectionSettingsValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e HetznerCloudConnectionSettingsValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e HetznerCloudConnectionSettingsValidationError) ErrorName() string {
+	return "HetznerCloudConnectionSettingsValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e HetznerCloudConnectionSettingsValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sHetznerCloudConnectionSettings.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = HetznerCloudConnectionSettingsValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = HetznerCloudConnectionSettingsValidationError{}
