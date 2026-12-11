@@ -1,9 +1,12 @@
+import { useEffect, useState, type ReactNode } from 'react'
 import {
   CircleAlert,
   KeyRound,
   RefreshCw,
+  Search,
   ShieldAlert,
 } from 'lucide-react'
+import { Input } from '@/components/ui/input'
 import {
   useHetznerFetching,
   useRefreshHetzner,
@@ -12,6 +15,56 @@ import { cn } from '@/lib/utils'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { API_TOKEN_DOCS, hetznerProblem } from './format'
+
+/** A search box that reports its value once typing pauses. */
+export function SearchBox({
+  value,
+  onChange,
+  placeholder,
+}: {
+  value: string
+  onChange: (value: string) => void
+  placeholder: string
+}) {
+  const [text, setText] = useState(value)
+  useEffect(() => {
+    if (text === value) return
+    const t = setTimeout(() => onChange(text.trim()), 300)
+    return () => clearTimeout(t)
+  }, [text, value, onChange])
+  return (
+    <div className='relative w-full sm:w-72'>
+      <Search className='absolute top-1/2 left-2.5 h-4 w-4 -translate-y-1/2 text-muted-foreground' />
+      <Input
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+        placeholder={placeholder}
+        className='ps-8'
+        aria-label={placeholder}
+      />
+    </div>
+  )
+}
+
+export function ListFrame({
+  search,
+  filters,
+  children,
+}: {
+  search: ReactNode
+  filters?: ReactNode
+  children: ReactNode
+}) {
+  return (
+    <div className='space-y-4'>
+      <div className='flex flex-col gap-2 lg:flex-row lg:flex-wrap lg:items-center'>
+        {search}
+        {filters}
+      </div>
+      {children}
+    </div>
+  )
+}
 
 export function ProblemAlert({ error }: { error: unknown }) {
   const p = hetznerProblem(error)
