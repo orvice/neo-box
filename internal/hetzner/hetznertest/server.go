@@ -10,6 +10,7 @@ import (
 	"strings"
 	"sync"
 	"sync/atomic"
+	"time"
 
 	"github.com/hetznercloud/hcloud-go/v2/hcloud/schema"
 )
@@ -25,9 +26,25 @@ type SSHKey struct {
 
 // Project is the state visible to one API token.
 type Project struct {
-	SSHKeys  []SSHKey
+	SSHKeys []SSHKey
+
+	// Overview holds schema-shaped fixtures for overview RPC tests when per-resource
+	// fixtures below are empty.
 	Overview *OverviewData
-	Servers  []ComputeServer
+
+	// ComputeServers backs list/detail/metrics for server RPC tests.
+	ComputeServers []ComputeServer
+	// ServerRefs backs minimal GET /servers/{id} for name/private-net resolution.
+	ServerRefs []ServerFixture
+
+	Volumes       []VolumeFixture
+	Images        []ImageFixture
+	Firewalls     []FirewallFixture
+	Networks      []NetworkFixture
+	LoadBalancers []LoadBalancerFixture
+	PrimaryIPs    []PrimaryIPFixture
+	FloatingIPs   []FloatingIPFixture
+	Pricing       *schema.Pricing
 }
 
 // Server is a stateful fake Hetzner Cloud API server.
@@ -46,7 +63,8 @@ type Server struct {
 	server503Remaining *atomic.Int32
 	rateLimitRemaining *atomic.Int32
 
-	metrics *MetricsRecorder
+	metrics        *MetricsRecorder
+	imageListTypes map[string][]string
 }
 
 // New starts a fake Hetzner Cloud API server. Call Close when done.
@@ -152,10 +170,55 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		s.listSSHKeys(w, r, proj)
-	default:
-		if s.serveOverviewRoutes(w, r, proj) {
+	case r.Method == http.MethodGet && path == "/pricing":
+		if s.consumeFail("GET", "/pricing") {
+			s.writeConfiguredFail(w, "GET", "/pricing")
 			return
 		}
+		s.listPricing(w, proj)
+	case r.Method == http.MethodGet && path == "/volumes":
+		if s.consumeFail("GET", "/volumes") {
+			s.writeConfiguredFail(w, "GET", "/volumes")
+			return
+		}
+		s.listVolumes(w, r, proj)
+	case r.Method == http.MethodGet && path == "/images":
+		if s.consumeFail("GET", "/images") {
+			s.writeConfiguredFail(w, "GET", "/images")
+			return
+		}
+		s.listImages(w, r, proj, token)
+	case r.Method == http.MethodGet && path == "/firewalls":
+		if s.consumeFail("GET", "/firewalls") {
+			s.writeConfiguredFail(w, "GET", "/firewalls")
+			return
+		}
+		s.listFirewalls(w, r, proj)
+	case r.Method == http.MethodGet && path == "/networks":
+		if s.consumeFail("GET", "/networks") {
+			s.writeConfiguredFail(w, "GET", "/networks")
+			return
+		}
+		s.listNetworks(w, r, proj)
+	case r.Method == http.MethodGet && path == "/load_balancers":
+		if s.consumeFail("GET", "/load_balancers") {
+			s.writeConfiguredFail(w, "GET", "/load_balancers")
+			return
+		}
+		s.listLoadBalancers(w, r, proj)
+	case r.Method == http.MethodGet && path == "/primary_ips":
+		if s.consumeFail("GET", "/primary_ips") {
+			s.writeConfiguredFail(w, "GET", "/primary_ips")
+			return
+		}
+		s.listPrimaryIPs(w, r, proj)
+	case r.Method == http.MethodGet && path == "/floating_ips":
+		if s.consumeFail("GET", "/floating_ips") {
+			s.writeConfiguredFail(w, "GET", "/floating_ips")
+			return
+		}
+		s.listFloatingIPs(w, r, proj)
+	default:
 		writeError(w, http.StatusNotFound, "not_found", "resource not found")
 	}
 }
@@ -222,10 +285,11 @@ func (s *Server) listSSHKeys(w http.ResponseWriter, r *http.Request, proj *Proje
 	}
 	slice := keys[start:end]
 	out := make([]schema.SSHKey, 0, len(slice))
+	created := time.Date(2023, 5, 1, 12, 0, 0, 0, time.UTC)
 	for _, k := range slice {
 		out = append(out, schema.SSHKey{
 			ID: k.ID, Name: k.Name, Fingerprint: k.Fingerprint,
-			PublicKey: k.PublicKey, Labels: k.Labels,
+			PublicKey: k.PublicKey, Labels: k.Labels, Created: created,
 		})
 	}
 	next := 0

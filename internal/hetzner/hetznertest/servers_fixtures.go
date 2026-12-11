@@ -45,11 +45,11 @@ type ComputeServer struct {
 // ListServers returns fixture servers matching list pagination.
 func (s *Server) listServers(w http.ResponseWriter, r *http.Request, proj *Project) {
 	page, perPage := pageParams(r)
-	if len(proj.Servers) == 0 && proj.Overview != nil {
+	if len(proj.ComputeServers) == 0 && proj.Overview != nil {
 		s.listOverviewServers(w, page, perPage, proj.Overview.Servers)
 		return
 	}
-	servers := proj.Servers
+	servers := proj.ComputeServers
 	start := (page - 1) * perPage
 	if start > len(servers) {
 		start = len(servers)
@@ -94,13 +94,35 @@ func (s *Server) serveServerSubresource(w http.ResponseWriter, r *http.Request, 
 		return
 	}
 	var found *ComputeServer
-	for i := range proj.Servers {
-		if proj.Servers[i].ID == id {
-			found = &proj.Servers[i]
+	for i := range proj.ComputeServers {
+		if proj.ComputeServers[i].ID == id {
+			found = &proj.ComputeServers[i]
 			break
 		}
 	}
 	if found == nil {
+		for i := range proj.ServerRefs {
+			ref := &proj.ServerRefs[i]
+			if ref.ID != id {
+				continue
+			}
+			if len(parts) == 1 {
+				if r.Method != http.MethodGet {
+					writeError(w, http.StatusMethodNotAllowed, "method_not_allowed", "method not allowed")
+					return
+				}
+				priv := make([]schema.ServerPrivateNet, 0, len(ref.PrivateNets))
+				for _, pn := range ref.PrivateNets {
+					priv = append(priv, schema.ServerPrivateNet{Network: pn.NetworkID, IP: pn.IP})
+				}
+				writeJSON(w, http.StatusOK, map[string]any{
+					"server": schema.Server{ID: ref.ID, Name: ref.Name, PrivateNet: priv},
+				})
+				return
+			}
+			writeError(w, http.StatusNotFound, "not_found", "resource not found")
+			return
+		}
 		writeError(w, http.StatusNotFound, "not_found", "server not found")
 		return
 	}

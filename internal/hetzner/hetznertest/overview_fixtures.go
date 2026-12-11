@@ -24,10 +24,6 @@ func locFSN1() schema.Location {
 	return schema.Location{ID: 1, Name: "fsn1", City: "Falkenstein", Country: "DE", NetworkZone: "eu-central"}
 }
 
-func locHEL1() schema.Location {
-	return schema.Location{ID: 2, Name: "hel1", City: "Helsinki", Country: "FI", NetworkZone: "eu-central"}
-}
-
 // DefaultOverviewPricing returns EUR net prices used by overview tests.
 func DefaultOverviewPricing() schema.Pricing {
 	return schema.Pricing{

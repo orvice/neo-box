@@ -28,10 +28,10 @@ func newHZServersFixture(t *testing.T) (*hzServersFixture, *neoboxv1.Connection)
 	t.Cleanup(api.Close)
 	demo := hetznertest.DemoComputeServer()
 	api.AddToken("tok-live", &hetznertest.Project{
-		SSHKeys: []hetznertest.SSHKey{{ID: 42, Name: "deploy", Fingerprint: "aa:bb", PublicKey: "ssh-rsa AAA"}},
-		Servers: append([]hetznertest.ComputeServer{demo}, hetznertest.PaginatedServerSet(55)...),
+		SSHKeys:        []hetznertest.SSHKey{{ID: 42, Name: "deploy", Fingerprint: "aa:bb", PublicKey: "ssh-rsa AAA"}},
+		ComputeServers: append([]hetznertest.ComputeServer{demo}, hetznertest.PaginatedServerSet(55)...),
 	})
-	api.AddToken("tok-empty", &hetznertest.Project{Servers: nil})
+	api.AddToken("tok-empty", &hetznertest.Project{ComputeServers: nil})
 
 	cipher, _ := secretbox.NewCipher("0123456789abcdef0123456789abcdef")
 	conns := connmemory.New()
