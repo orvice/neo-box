@@ -12,7 +12,8 @@ one place.
 - **Session** — a bearer token issued at sign-in. Only its sha256 is stored;
   it expires after `auth.session_ttl`.
 - **Provider** — a kind of third-party service Neo Box integrates with
-  (today: NocoDB, Wasabi, Cloudflare, Porkbun and Google Workspace). Each Provider decides what it
+  (today: NocoDB, Wasabi, Cloudflare, Porkbun, Google Workspace and Hetzner
+  Cloud). Each Provider decides what it
   shows and does for a Connection; Neo Box has no provider-independent model
   of resources. Not to be confused with the OAuth sign-in providers above.
 - **Connection** — access to a Provider, owned by one User: a name,
@@ -242,6 +243,43 @@ can't be deleted while a Restore of it is pending or running.
   outside `*.porkbun.com`, Neo Box flags that DNS records stored at Porkbun are
   not authoritative.
 
+### Hetzner Cloud
+
+- **Hetzner Cloud Connection** — a Connection whose Provider is Hetzner Cloud
+  (`hetzner_cloud`): one Hetzner Cloud Project and a single project API token
+  (a Read-only token is enough). Verified with `GET /servers?per_page=1`,
+  which succeeds on an empty project. Nothing is synced or stored except
+  connection metadata; resources are read live when a page opens or is
+  refreshed. A token Hetzner rejects with 401 marks the Connection error.
+- **Visible resources** — the Servers, Volumes, user-owned Snapshots and
+  Backups, Firewalls, Private Networks, Load Balancers, Primary and Floating
+  IPs, and SSH Keys of that project: read from Hetzner when needed, never
+  persisted or synced.
+- **User-owned image** — a Snapshot or Backup image in the project (Hetzner
+  image types `snapshot` and `backup`). Neo Box lists and counts these only;
+  Hetzner's public **system** and **app** catalog images are never shown.
+  Backup storage is billed through the server's automatic-backup surcharge;
+  Snapshot storage is priced separately in the cost estimate.
+- **Estimated Monthly Cost** — Neo Box's EUR **net** monthly estimate from
+  live resources and Hetzner's `/pricing` API: servers (by type and location),
+  automatic-backup surcharge when backups are enabled, IPv4 Primary IPs,
+  Volumes, Snapshots, Load Balancers, and Floating IPs. Always an estimate
+  excluding VAT and traffic overage, never an invoice. When pricing or a
+  billable resource list could not be loaded, the breakdown is marked
+  incomplete.
+- **Partial read issue** — one resource category or the pricing call that
+  failed during an Overview aggregation while other categories succeeded.
+  Overview still returns counts and findings from what loaded; issues name the
+  source and error.
+- **Finding** — a read-only condition worth reviewing on the Overview,
+  computed in memory from loaded resources (not a Neo Box Alert): an unattached
+  Volume, unattached Primary or Floating IP, a Server whose outgoing traffic
+  exceeds 80% of its included monthly quota, or a Server that is powered off
+  but still incurs monthly charges.
+- **Server Metrics** — live CPU, disk and network time series for one Server
+  from Hetzner's metrics API, for a chosen window (1h, 24h, 7d or 30d). Read
+  on demand; not stored.
+
 ### Google Workspace
 
 - **Workspace Connection** — one Service Account owned by a Neo Box User,
@@ -316,4 +354,4 @@ can't be deleted while a Restore of it is pending or running.
 
 ## Planned (not yet modeled)
 
-- More **Providers** beyond NocoDB, Wasabi and Cloudflare.
+- More **Providers** beyond those listed above.
