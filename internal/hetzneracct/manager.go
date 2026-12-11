@@ -28,6 +28,8 @@ type Config struct {
 	RetryBackoff func(retries int) time.Duration
 	// Limiter returns the rate limiter of a new connection; nil means hetzner.NewLimiter.
 	Limiter func() *rate.Limiter
+	// Now overrides the clock used for server metrics windows (tests); nil uses time.Now.
+	Now func() time.Time
 }
 
 // Manager owns per-connection rate limiters and builds authenticated API clients.
@@ -105,4 +107,11 @@ func (m *Manager) Open(c *connrepo.Connection) (*Account, error) {
 		return nil, err
 	}
 	return &Account{m: m, conn: c, api: api}, nil
+}
+
+func (m *Manager) now() time.Time {
+	if m.cfg.Now != nil {
+		return m.cfg.Now().UTC()
+	}
+	return time.Now().UTC()
 }
