@@ -5,8 +5,6 @@ import (
 	"strings"
 
 	"github.com/hetznercloud/hcloud-go/v2/hcloud"
-
-	"go.orx.me/apps/neo-box/internal/hetzner"
 )
 
 // PrimaryIP is a Hetzner primary IP address.
@@ -38,11 +36,7 @@ type FloatingIP struct {
 
 // ListPrimaryIPs returns project primary IPs.
 func (a *Account) ListPrimaryIPs(ctx context.Context, query string) ([]PrimaryIP, error) {
-	ips, err := hetzner.AllPages(ctx, 0, func(ctx context.Context, page, perPage int) ([]*hcloud.PrimaryIP, *hcloud.Response, error) {
-		return a.api.HC.PrimaryIP.List(ctx, hcloud.PrimaryIPListOpts{
-			ListOpts: hcloud.ListOpts{Page: page, PerPage: perPage},
-		})
-	})
+	ips, err := a.listPrimaryIPsAll(ctx)
 	if err != nil {
 		return nil, a.classify(ctx, err)
 	}
@@ -106,11 +100,7 @@ func primaryIPMatchesQuery(ip PrimaryIP, q string) bool {
 
 // ListFloatingIPs returns project floating IPs.
 func (a *Account) ListFloatingIPs(ctx context.Context, query string) ([]FloatingIP, error) {
-	ips, err := hetzner.AllPages(ctx, 0, func(ctx context.Context, page, perPage int) ([]*hcloud.FloatingIP, *hcloud.Response, error) {
-		return a.api.HC.FloatingIP.List(ctx, hcloud.FloatingIPListOpts{
-			ListOpts: hcloud.ListOpts{Page: page, PerPage: perPage},
-		})
-	})
+	ips, err := a.listFloatingIPsAll(ctx)
 	if err != nil {
 		return nil, a.classify(ctx, err)
 	}

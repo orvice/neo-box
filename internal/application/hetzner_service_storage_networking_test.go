@@ -79,6 +79,9 @@ func storageNetworkingProject() *hetznertest.Project {
 					IPv4:    schema.LoadBalancerPublicNetIPv4{IP: "203.0.113.10"},
 					IPv6:    schema.LoadBalancerPublicNetIPv6{IP: "2001:db8::1"},
 				},
+				PrivateNet: []schema.LoadBalancerPrivateNet{
+					{Network: 55, IP: "10.0.0.5"},
+				},
 				Services: []schema.LoadBalancerService{{
 					Protocol: "http", ListenPort: 80, DestinationPort: 8080,
 					HealthCheck: &schema.LoadBalancerServiceHealthCheck{
@@ -217,7 +220,8 @@ func TestHetznerListNetworkingResources(t *testing.T) {
 		t.Fatalf("load balancers: %+v err=%v", lbs, err)
 	}
 	lb := lbs.GetLoadBalancers()[0]
-	if lb.GetAlgorithm() != "round_robin" || len(lb.GetIpv4()) != 1 || lb.GetTargets()[0].GetHealthStatus() != neoboxv1.HetznerLoadBalancerHealthStatus_HETZNER_LOAD_BALANCER_HEALTH_STATUS_HEALTHY {
+	if lb.GetAlgorithm() != "round_robin" || len(lb.GetIpv4()) != 1 || lb.GetPrivateIps()[0] != "10.0.0.5" ||
+		lb.GetTargets()[0].GetHealthStatus() != neoboxv1.HetznerLoadBalancerHealthStatus_HETZNER_LOAD_BALANCER_HEALTH_STATUS_HEALTHY {
 		t.Fatalf("lb fields: %+v", lb)
 	}
 	if lb.GetServices()[0].GetHealthCheck().GetHttpPath() != "/health" {

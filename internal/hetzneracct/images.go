@@ -34,6 +34,19 @@ type Image struct {
 	Labels           map[string]string
 }
 
+func (a *Account) listImagesAll(ctx context.Context, types []hcloud.ImageType) ([]*hcloud.Image, error) {
+	list, err := hetzner.AllPages(ctx, 50, func(ctx context.Context, page, perPage int) ([]*hcloud.Image, *hcloud.Response, error) {
+		return a.api.HC.Image.List(ctx, hcloud.ImageListOpts{
+			ListOpts: hcloud.ListOpts{Page: page, PerPage: perPage},
+			Type:     types,
+		})
+	})
+	if err != nil {
+		return nil, a.classify(ctx, err)
+	}
+	return list, nil
+}
+
 // ListImages returns snapshots and backups only (never system or app catalog images).
 func (a *Account) ListImages(ctx context.Context, query string, kindFilter ImageKind) ([]Image, error) {
 	types := []hcloud.ImageType{hcloud.ImageTypeSnapshot, hcloud.ImageTypeBackup}
@@ -44,12 +57,7 @@ func (a *Account) ListImages(ctx context.Context, query string, kindFilter Image
 		types = []hcloud.ImageType{hcloud.ImageTypeBackup}
 	}
 
-	imgs, err := hetzner.AllPages(ctx, 0, func(ctx context.Context, page, perPage int) ([]*hcloud.Image, *hcloud.Response, error) {
-		return a.api.HC.Image.List(ctx, hcloud.ImageListOpts{
-			ListOpts: hcloud.ListOpts{Page: page, PerPage: perPage},
-			Type:     types,
-		})
-	})
+	imgs, err := a.listImagesAll(ctx, types)
 	if err != nil {
 		return nil, a.classify(ctx, err)
 	}

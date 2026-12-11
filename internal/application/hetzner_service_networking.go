@@ -129,7 +129,8 @@ func hetznerLoadBalancerToProto(lb *hetzneracct.LoadBalancer) *neoboxv1.HetznerL
 	p := &neoboxv1.HetznerLoadBalancer{
 		Id: strconv.FormatInt(lb.ID, 10), Name: lb.Name,
 		LoadBalancerType: lb.LoadBalancerType, Location: lb.Location,
-		Ipv4: lb.IPv4, Ipv6: lb.IPv6, Algorithm: lb.Algorithm, Labels: lb.Labels,
+		Ipv4: lb.IPv4, Ipv6: lb.IPv6, PrivateIps: append([]string(nil), lb.PrivateIPs...),
+		Algorithm: lb.Algorithm, Labels: lb.Labels,
 		OutgoingBytes: lb.OutgoingBytes, IngoingBytes: lb.IngoingBytes, IncludedBytes: lb.IncludedBytes,
 	}
 	for _, svc := range lb.Services {

@@ -88,13 +88,3 @@ func DefaultLocation(name string) schema.Location {
 	}
 	return schema.Location{Name: name, NetworkZone: "eu-central"}
 }
-
-// DefaultPricing returns a minimal pricing payload for volume cost tests.
-func DefaultPricing() schema.Pricing {
-	return schema.Pricing{
-		Currency: "EUR",
-		Volume: schema.PricingVolume{
-			PricePerGBPerMonth: schema.Price{Net: "0.05", Gross: "0.0595"},
-		},
-	}
-}

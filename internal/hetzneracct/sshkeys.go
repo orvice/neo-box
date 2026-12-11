@@ -4,10 +4,6 @@ import (
 	"context"
 	"strings"
 	"time"
-
-	"github.com/hetznercloud/hcloud-go/v2/hcloud"
-
-	"go.orx.me/apps/neo-box/internal/hetzner"
 )
 
 // SSHKey is one SSH key in a Hetzner project.
@@ -22,11 +18,7 @@ type SSHKey struct {
 
 // ListSSHKeys returns every SSH key in the project, optionally filtered by query substring.
 func (a *Account) ListSSHKeys(ctx context.Context, query string) ([]SSHKey, error) {
-	keys, err := hetzner.AllPages(ctx, 0, func(ctx context.Context, page, perPage int) ([]*hcloud.SSHKey, *hcloud.Response, error) {
-		return a.api.HC.SSHKey.List(ctx, hcloud.SSHKeyListOpts{
-			ListOpts: hcloud.ListOpts{Page: page, PerPage: perPage},
-		})
-	})
+	keys, err := a.listSSHKeysAll(ctx)
 	if err != nil {
 		return nil, a.classify(ctx, err)
 	}

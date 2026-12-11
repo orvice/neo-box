@@ -5,8 +5,6 @@ import (
 	"strings"
 
 	"github.com/hetznercloud/hcloud-go/v2/hcloud"
-
-	"go.orx.me/apps/neo-box/internal/hetzner"
 )
 
 // FirewallRule is one inbound or outbound firewall rule.
@@ -36,11 +34,7 @@ type Firewall struct {
 
 // ListFirewalls returns project firewalls with optional query filtering.
 func (a *Account) ListFirewalls(ctx context.Context, query string) ([]Firewall, error) {
-	fws, err := hetzner.AllPages(ctx, 0, func(ctx context.Context, page, perPage int) ([]*hcloud.Firewall, *hcloud.Response, error) {
-		return a.api.HC.Firewall.List(ctx, hcloud.FirewallListOpts{
-			ListOpts: hcloud.ListOpts{Page: page, PerPage: perPage},
-		})
-	})
+	fws, err := a.listFirewallsAll(ctx)
 	if err != nil {
 		return nil, a.classify(ctx, err)
 	}

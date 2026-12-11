@@ -77,20 +77,16 @@ type ListServersFilter struct {
 
 // ListServers returns every server in the project, optionally filtered.
 func (a *Account) ListServers(ctx context.Context, f ListServersFilter) ([]ServerSummary, error) {
-	servers, err := hetzner.AllPages(ctx, 0, func(ctx context.Context, page, perPage int) ([]*hcloud.Server, *hcloud.Response, error) {
-		return a.api.HC.Server.List(ctx, hcloud.ServerListOpts{
-			ListOpts: hcloud.ListOpts{Page: page, PerPage: perPage},
-		})
-	})
+	items, err := hetzner.ListServersAll(ctx, a.api)
 	if err != nil {
 		return nil, a.classify(ctx, err)
 	}
-	out := make([]ServerSummary, 0, len(servers))
-	for _, s := range servers {
-		if s == nil {
+	out := make([]ServerSummary, 0, len(items))
+	for _, item := range items {
+		if item.Server == nil {
 			continue
 		}
-		summary := mapServerSummary(s)
+		summary := mapServerSummary(item.Server, item.DatacenterName)
 		if !serverMatchesFilter(summary, f) {
 			continue
 		}
@@ -101,14 +97,14 @@ func (a *Account) ListServers(ctx context.Context, f ListServersFilter) ([]Serve
 
 // GetServer loads one server by numeric id.
 func (a *Account) GetServer(ctx context.Context, serverID int64) (ServerSummary, error) {
-	srv, _, err := a.api.HC.Server.GetByID(ctx, serverID)
+	item, err := hetzner.GetServer(ctx, a.api, serverID)
 	if err != nil {
 		return ServerSummary{}, a.classify(ctx, err)
 	}
-	if srv == nil {
+	if item.Server == nil {
 		return ServerSummary{}, notFoundServerErr()
 	}
-	return mapServerSummary(srv), nil
+	return mapServerSummary(item.Server, item.DatacenterName), nil
 }
 
 // GetServerMetrics reads cpu, disk, and network metrics for one window.
@@ -153,7 +149,7 @@ func ParseServerID(raw string) (int64, error) {
 	return id, nil
 }
 
-func mapServerSummary(s *hcloud.Server) ServerSummary {
+func mapServerSummary(s *hcloud.Server, datacenter string) ServerSummary {
 	out := ServerSummary{
 		ID:      s.ID,
 		Name:    s.Name,
@@ -182,8 +178,8 @@ func mapServerSummary(s *hcloud.Server) ServerSummary {
 	}
 	if s.Location != nil {
 		out.Location = s.Location.Name
-		out.Datacenter = s.Location.Description
 	}
+	out.Datacenter = strings.TrimSpace(datacenter)
 	if ip := s.PublicNet.IPv4.IP; ip != nil && !s.PublicNet.IPv4.IsUnspecified() {
 		out.IPv4 = ip.String()
 	}

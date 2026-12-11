@@ -59,9 +59,9 @@ func (s *Server) listServers(w http.ResponseWriter, r *http.Request, proj *Proje
 		end = len(servers)
 	}
 	slice := servers[start:end]
-	out := make([]schema.Server, 0, len(slice))
+	out := make([]serverAPI, 0, len(slice))
 	for i := range slice {
-		out = append(out, computeToSchema(&slice[i]))
+		out = append(out, computeToServerAPI(&slice[i]))
 	}
 	next := 0
 	last := 1
@@ -131,7 +131,7 @@ func (s *Server) serveServerSubresource(w http.ResponseWriter, r *http.Request, 
 			writeError(w, http.StatusMethodNotAllowed, "method_not_allowed", "method not allowed")
 			return
 		}
-		writeJSON(w, http.StatusOK, map[string]any{"server": computeToSchema(found)})
+		writeJSON(w, http.StatusOK, map[string]any{"server": computeToServerAPI(found)})
 		return
 	}
 	if parts[1] == "metrics" && r.Method == http.MethodGet {
@@ -214,11 +214,20 @@ func computeToSchema(srv *ComputeServer) schema.Server {
 		}
 		out.Image = img
 	}
-	if srv.Datacenter != "" {
-		// Location description carries datacenter name for UI mapping when the SDK has no datacenter field.
-		out.Location.Description = srv.Datacenter
-	}
 	return out
+}
+
+type serverAPI struct {
+	schema.Server
+	Datacenter *schema.Datacenter `json:"datacenter,omitempty"`
+}
+
+func computeToServerAPI(srv *ComputeServer) serverAPI {
+	body := serverAPI{Server: computeToSchema(srv)}
+	if srv != nil && srv.Datacenter != "" {
+		body.Datacenter = &schema.Datacenter{Name: srv.Datacenter, Description: srv.Datacenter}
+	}
+	return body
 }
 
 // DemoComputeServer returns a rich server used in tests.

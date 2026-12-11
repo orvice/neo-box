@@ -196,20 +196,5 @@ func slicePage(page, perPage, total int) (start, end int, meta map[string]any) {
 	if end > total {
 		end = total
 	}
-	next := 0
-	last := 1
-	if end < total {
-		next = page + 1
-		if perPage > 0 {
-			last = (total + perPage - 1) / perPage
-		}
-	}
-	meta = map[string]any{
-		"pagination": map[string]any{
-			"page": page, "per_page": perPage,
-			"previous_page": max(1, page-1), "next_page": next, "last_page": last,
-			"total_entries": total,
-		},
-	}
-	return start, end, meta
+	return start, end, paginateSlice(page, perPage, total)
 }

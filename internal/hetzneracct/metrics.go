@@ -2,6 +2,7 @@ package hetzneracct
 
 import (
 	"fmt"
+	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -59,8 +60,15 @@ func NormalizeServerMetrics(m *hcloud.ServerMetrics) ServerMetricsBundle {
 	if m == nil {
 		return ServerMetricsBundle{}
 	}
+	keys := make([]string, 0, len(m.TimeSeries))
+	for key := range m.TimeSeries {
+		keys = append(keys, key)
+	}
+	sort.Strings(keys)
+
 	var out ServerMetricsBundle
-	for key, vals := range m.TimeSeries {
+	for _, key := range keys {
+		vals := m.TimeSeries[key]
 		series := MetricsSeries{Name: normalizeMetricName(key), Points: metricValues(vals)}
 		switch metricCategory(key) {
 		case "cpu":
@@ -71,7 +79,14 @@ func NormalizeServerMetrics(m *hcloud.ServerMetrics) ServerMetricsBundle {
 			out.Network = append(out.Network, series)
 		}
 	}
+	sortMetricsSeries(out.CPU)
+	sortMetricsSeries(out.Disk)
+	sortMetricsSeries(out.Network)
 	return out
+}
+
+func sortMetricsSeries(series []MetricsSeries) {
+	sort.Slice(series, func(i, j int) bool { return series[i].Name < series[j].Name })
 }
 
 func metricCategory(key string) string {
@@ -91,8 +106,8 @@ var metricNameAliases = map[string]string{
 	"cpu":                     "cpu",
 	"disk.0.iops.read":        "disk_read",
 	"disk.0.iops.write":       "disk_write",
-	"disk.0.bandwidth.read":   "disk_bandwidth_read",
-	"disk.0.bandwidth.write":  "disk_bandwidth_write",
+	"disk.0.bandwidth.read":   "disk_read_bandwidth",
+	"disk.0.bandwidth.write":  "disk_write_bandwidth",
 	"network.0.bandwidth.in":  "network_in",
 	"network.0.bandwidth.out": "network_out",
 	"network.0.pps.in":        "network_pps_in",

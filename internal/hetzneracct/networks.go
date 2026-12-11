@@ -5,8 +5,6 @@ import (
 	"strings"
 
 	"github.com/hetznercloud/hcloud-go/v2/hcloud"
-
-	"go.orx.me/apps/neo-box/internal/hetzner"
 )
 
 // NetworkSubnet is a private network subnet.
@@ -43,11 +41,7 @@ type Network struct {
 
 // ListNetworks returns project private networks.
 func (a *Account) ListNetworks(ctx context.Context, query string) ([]Network, error) {
-	nets, err := hetzner.AllPages(ctx, 0, func(ctx context.Context, page, perPage int) ([]*hcloud.Network, *hcloud.Response, error) {
-		return a.api.HC.Network.List(ctx, hcloud.NetworkListOpts{
-			ListOpts: hcloud.ListOpts{Page: page, PerPage: perPage},
-		})
-	})
+	nets, err := a.listNetworksAll(ctx)
 	if err != nil {
 		return nil, a.classify(ctx, err)
 	}

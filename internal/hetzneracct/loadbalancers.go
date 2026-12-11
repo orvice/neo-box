@@ -6,8 +6,6 @@ import (
 	"time"
 
 	"github.com/hetznercloud/hcloud-go/v2/hcloud"
-
-	"go.orx.me/apps/neo-box/internal/hetzner"
 )
 
 // LoadBalancerService models one LB listener/service.
@@ -48,6 +46,7 @@ type LoadBalancer struct {
 	Location         string
 	IPv4             []string
 	IPv6             []string
+	PrivateIPs       []string
 	Algorithm        string
 	Services         []LoadBalancerService
 	Targets          []LoadBalancerTarget
@@ -59,28 +58,9 @@ type LoadBalancer struct {
 
 // ListLoadBalancers returns project load balancers.
 func (a *Account) ListLoadBalancers(ctx context.Context, query string) ([]LoadBalancer, error) {
-	lbs, err := hetzner.AllPages(ctx, 0, func(ctx context.Context, page, perPage int) ([]*hcloud.LoadBalancer, *hcloud.Response, error) {
-		return a.api.HC.LoadBalancer.List(ctx, hcloud.LoadBalancerListOpts{
-			ListOpts: hcloud.ListOpts{Page: page, PerPage: perPage},
-		})
-	})
+	lbs, err := a.listLoadBalancersAll(ctx)
 	if err != nil {
 		return nil, a.classify(ctx, err)
-	}
-
-	serverIDs := make(map[int64]struct{})
-	for _, lb := range lbs {
-		if lb == nil {
-			continue
-		}
-		for _, t := range lb.Targets {
-			if t.Server != nil && t.Server.Server != nil && t.Server.Server.ID != 0 {
-				serverIDs[t.Server.Server.ID] = struct{}{}
-			}
-		}
-	}
-	if _, err := a.fetchServersByID(ctx, serverIDs); err != nil {
-		return nil, err
 	}
 
 	q := strings.ToLower(strings.TrimSpace(query))
@@ -116,6 +96,11 @@ func loadBalancerFromHcloud(lb *hcloud.LoadBalancer) LoadBalancer {
 	}
 	if lb.PublicNet.IPv6.IP != nil {
 		row.IPv6 = append(row.IPv6, lb.PublicNet.IPv6.IP.String())
+	}
+	for _, pn := range lb.PrivateNet {
+		if pn.IP != nil && len(pn.IP) > 0 {
+			row.PrivateIPs = append(row.PrivateIPs, pn.IP.String())
+		}
 	}
 	for _, svc := range lb.Services {
 		row.Services = append(row.Services, loadBalancerServiceFromHcloud(svc))

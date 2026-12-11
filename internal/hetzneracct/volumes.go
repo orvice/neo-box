@@ -4,10 +4,6 @@ import (
 	"context"
 	"strconv"
 	"strings"
-
-	"github.com/hetznercloud/hcloud-go/v2/hcloud"
-
-	"go.orx.me/apps/neo-box/internal/hetzner"
 )
 
 // Volume is one block volume in a Hetzner project.
@@ -29,11 +25,7 @@ type Volume struct {
 func (a *Account) ListVolumes(ctx context.Context, query string) ([]Volume, error) {
 	pricePerGB, priced := a.volumePricePerGBMonth(ctx)
 
-	vols, err := hetzner.AllPages(ctx, 0, func(ctx context.Context, page, perPage int) ([]*hcloud.Volume, *hcloud.Response, error) {
-		return a.api.HC.Volume.List(ctx, hcloud.VolumeListOpts{
-			ListOpts: hcloud.ListOpts{Page: page, PerPage: perPage},
-		})
-	})
+	vols, err := a.listVolumesAll(ctx)
 	if err != nil {
 		return nil, a.classify(ctx, err)
 	}

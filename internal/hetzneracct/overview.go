@@ -234,13 +234,17 @@ func isCredentialErr(err error) bool {
 }
 
 func (a *Account) listServersAll(ctx context.Context) ([]*hcloud.Server, error) {
-	list, err := hetzner.AllPages(ctx, 50, func(ctx context.Context, page, perPage int) ([]*hcloud.Server, *hcloud.Response, error) {
-		return a.api.HC.Server.List(ctx, hcloud.ServerListOpts{ListOpts: hcloud.ListOpts{Page: page, PerPage: perPage}})
-	})
+	items, err := hetzner.ListServersAll(ctx, a.api)
 	if err != nil {
 		return nil, a.classify(ctx, err)
 	}
-	return list, nil
+	out := make([]*hcloud.Server, 0, len(items))
+	for _, item := range items {
+		if item.Server != nil {
+			out = append(out, item.Server)
+		}
+	}
+	return out, nil
 }
 
 func (a *Account) listVolumesAll(ctx context.Context) ([]*hcloud.Volume, error) {
@@ -254,16 +258,7 @@ func (a *Account) listVolumesAll(ctx context.Context) ([]*hcloud.Volume, error) 
 }
 
 func (a *Account) listUserImagesAll(ctx context.Context) ([]*hcloud.Image, error) {
-	list, err := hetzner.AllPages(ctx, 50, func(ctx context.Context, page, perPage int) ([]*hcloud.Image, *hcloud.Response, error) {
-		return a.api.HC.Image.List(ctx, hcloud.ImageListOpts{
-			ListOpts: hcloud.ListOpts{Page: page, PerPage: perPage},
-			Type:     []hcloud.ImageType{hcloud.ImageTypeSnapshot, hcloud.ImageTypeBackup},
-		})
-	})
-	if err != nil {
-		return nil, a.classify(ctx, err)
-	}
-	return list, nil
+	return a.listImagesAll(ctx, []hcloud.ImageType{hcloud.ImageTypeSnapshot, hcloud.ImageTypeBackup})
 }
 
 func (a *Account) listFirewallsAll(ctx context.Context) ([]*hcloud.Firewall, error) {
