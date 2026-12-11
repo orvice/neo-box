@@ -26,6 +26,7 @@ type SSHKey struct {
 // Project is the state visible to one API token.
 type Project struct {
 	SSHKeys []SSHKey
+	Servers []ComputeServer
 }
 
 // Server is a stateful fake Hetzner Cloud API server.
@@ -43,6 +44,8 @@ type Server struct {
 
 	server503Remaining *atomic.Int32
 	rateLimitRemaining *atomic.Int32
+
+	metrics *MetricsRecorder
 }
 
 // New starts a fake Hetzner Cloud API server. Call Close when done.
@@ -134,7 +137,9 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
 			s.writeConfiguredFail(w, "GET", "/servers")
 			return
 		}
-		s.listServers(w, r)
+		s.listServers(w, r, proj)
+	case r.Method == http.MethodGet && strings.HasPrefix(path, "/servers/"):
+		s.serveServerSubresource(w, r, path, proj)
 	case r.Method == http.MethodGet && path == "/ssh_keys":
 		if s.consumeCounter(s.rateLimitRemaining) {
 			w.Header().Set("Retry-After", "0")
@@ -200,16 +205,6 @@ func (s *Server) writeConfiguredFail(w http.ResponseWriter, method, path string)
 	writeError(w, status, code, "injected failure")
 }
 
-func (s *Server) listServers(w http.ResponseWriter, r *http.Request) {
-	page, perPage := pageParams(r)
-	// Empty project: always return no servers with pagination meta.
-	meta := paginationMeta(page, perPage, 0)
-	writeJSON(w, http.StatusOK, map[string]any{
-		"servers": []schema.Server{},
-		"meta":    meta,
-	})
-}
-
 func (s *Server) listSSHKeys(w http.ResponseWriter, r *http.Request, proj *Project) {
 	page, perPage := pageParams(r)
 	keys := proj.SSHKeys
@@ -262,23 +257,6 @@ func pageParams(r *http.Request) (page, perPage int) {
 		}
 	}
 	return page, perPage
-}
-
-func paginationMeta(page, perPage, total int) map[string]any {
-	last := 1
-	if perPage > 0 && total > 0 {
-		last = (total + perPage - 1) / perPage
-	}
-	return map[string]any{
-		"pagination": map[string]any{
-			"page":          page,
-			"per_page":      perPage,
-			"previous_page": max(1, page-1),
-			"next_page":     0,
-			"last_page":     last,
-			"total_entries": total,
-		},
-	}
 }
 
 func bearerToken(h string) string {
