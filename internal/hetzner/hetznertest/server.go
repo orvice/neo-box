@@ -10,6 +10,7 @@ import (
 	"strings"
 	"sync"
 	"sync/atomic"
+	"time"
 
 	"github.com/hetznercloud/hcloud-go/v2/hcloud/schema"
 )
@@ -25,7 +26,16 @@ type SSHKey struct {
 
 // Project is the state visible to one API token.
 type Project struct {
-	SSHKeys []SSHKey
+	SSHKeys       []SSHKey
+	Volumes       []VolumeFixture
+	Images        []ImageFixture
+	Firewalls     []FirewallFixture
+	Networks      []NetworkFixture
+	LoadBalancers []LoadBalancerFixture
+	PrimaryIPs    []PrimaryIPFixture
+	FloatingIPs   []FloatingIPFixture
+	Servers       []ServerFixture
+	Pricing       *schema.Pricing
 }
 
 // Server is a stateful fake Hetzner Cloud API server.
@@ -43,6 +53,8 @@ type Server struct {
 
 	server503Remaining *atomic.Int32
 	rateLimitRemaining *atomic.Int32
+
+	imageListTypes map[string][]string
 }
 
 // New starts a fake Hetzner Cloud API server. Call Close when done.
@@ -146,6 +158,32 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		s.listSSHKeys(w, r, proj)
+	case r.Method == http.MethodGet && path == "/pricing":
+		if s.consumeFail("GET", "/pricing") {
+			s.writeConfiguredFail(w, "GET", "/pricing")
+			return
+		}
+		s.listPricing(w, proj)
+	case r.Method == http.MethodGet && path == "/volumes":
+		s.listVolumes(w, r, proj)
+	case r.Method == http.MethodGet && path == "/images":
+		s.listImages(w, r, proj, token)
+	case r.Method == http.MethodGet && path == "/firewalls":
+		s.listFirewalls(w, r, proj)
+	case r.Method == http.MethodGet && path == "/networks":
+		s.listNetworks(w, r, proj)
+	case r.Method == http.MethodGet && path == "/load_balancers":
+		s.listLoadBalancers(w, r, proj)
+	case r.Method == http.MethodGet && path == "/primary_ips":
+		s.listPrimaryIPs(w, r, proj)
+	case r.Method == http.MethodGet && path == "/floating_ips":
+		s.listFloatingIPs(w, r, proj)
+	case r.Method == http.MethodGet && strings.HasPrefix(path, "/servers/"):
+		if id, ok := serverIDFromPath(path); ok {
+			s.getServerByID(w, proj, id)
+			return
+		}
+		writeError(w, http.StatusNotFound, "not_found", "resource not found")
 	default:
 		writeError(w, http.StatusNotFound, "not_found", "resource not found")
 	}
@@ -223,10 +261,11 @@ func (s *Server) listSSHKeys(w http.ResponseWriter, r *http.Request, proj *Proje
 	}
 	slice := keys[start:end]
 	out := make([]schema.SSHKey, 0, len(slice))
+	created := time.Date(2023, 5, 1, 12, 0, 0, 0, time.UTC)
 	for _, k := range slice {
 		out = append(out, schema.SSHKey{
 			ID: k.ID, Name: k.Name, Fingerprint: k.Fingerprint,
-			PublicKey: k.PublicKey, Labels: k.Labels,
+			PublicKey: k.PublicKey, Labels: k.Labels, Created: created,
 		})
 	}
 	next := 0
