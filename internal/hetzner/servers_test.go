@@ -6,7 +6,6 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"testing"
-
 )
 
 func TestListServersAll_readsDatacenterFromAPIJSON(t *testing.T) {
