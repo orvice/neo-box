@@ -66,7 +66,10 @@ export function HetznerServerPage() {
               <ServerTrafficCard server={server} />
             </div>
             <ServerLabelsCard server={server} />
-            <ServerLinkedResourcesCard server={server} />
+            <ServerLinkedResourcesCard
+              connectionId={connectionId}
+              server={server}
+            />
             <ServerMetricsCharts connectionId={connectionId} serverId={serverId} />
           </div>
         )}

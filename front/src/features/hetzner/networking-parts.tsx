@@ -209,9 +209,9 @@ export function LoadBalancerList({
             <CardContent className='space-y-4 text-sm'>
               <dl className='grid gap-2 sm:grid-cols-2'>
                 <div>
-                  <dt className='text-muted-foreground'>Public IPs</dt>
+                  <dt className='text-muted-foreground'>IPs</dt>
                   <dd className='font-mono text-xs'>
-                    {formatLoadBalancerIps(lb.ipv4, lb.ipv6)}
+                    {formatLoadBalancerIps(lb.ipv4, lb.ipv6, lb.privateIps)}
                   </dd>
                 </div>
                 <div>

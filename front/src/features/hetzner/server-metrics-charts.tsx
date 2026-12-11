@@ -32,17 +32,48 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { byteTicks, formatBytesTick } from '@/features/wasabi/format'
 import { ProblemAlert } from './list-parts'
 import {
   formatMetricsAxisTick,
   formatMetricsTimestamp,
   formatMetricValue,
+  groupMetricsSeriesByUnit,
   mergeMetricsSeries,
   metricsChartConfig,
   METRICS_WINDOWS,
   metricsWindowLabel,
+  type MetricUnitGroup,
   type MetricsChartRow,
 } from './server-metrics'
+
+const METRICS_CROSSHAIR = {
+  stroke: 'hsl(var(--border))',
+  strokeWidth: 1,
+} as const
+
+const UNIT_CHART: Record<
+  MetricUnitGroup,
+  { title: string; description: string }
+> = {
+  cpu: { title: 'CPU', description: 'CPU utilization from Hetzner (percent).' },
+  iops: {
+    title: 'Disk IOPS',
+    description: 'Disk read and write operations per second.',
+  },
+  bandwidth: {
+    title: 'Throughput',
+    description: 'Bytes per second from Hetzner metrics.',
+  },
+  pps: {
+    title: 'Packets per second',
+    description: 'Network packet rates from Hetzner.',
+  },
+  other: {
+    title: 'Metrics',
+    description: 'Additional series from Hetzner.',
+  },
+}
 
 export function ServerMetricsCharts({
   connectionId,
@@ -58,8 +89,49 @@ export function ServerMetricsCharts({
   const stale = metrics.isPlaceholderData
 
   const cpu = metrics.data?.cpu ?? []
-  const disk = metrics.data?.disk ?? []
-  const network = metrics.data?.network ?? []
+
+  const diskCharts = useMemo(() => {
+    const disk = metrics.data?.disk ?? []
+    const groups = groupMetricsSeriesByUnit(disk)
+    const order: MetricUnitGroup[] = ['iops', 'bandwidth', 'other']
+    return order.flatMap((unit) => {
+      const series = groups.get(unit)
+      if (!series?.length) return []
+      const meta = UNIT_CHART[unit]
+      return [
+        {
+          key: `disk-${unit}`,
+          title: `Disk · ${meta.title}`,
+          description: meta.description,
+          series,
+          unit,
+        },
+      ]
+    })
+  }, [metrics.data?.disk])
+
+  const networkCharts = useMemo(() => {
+    const network = metrics.data?.network ?? []
+    const groups = groupMetricsSeriesByUnit(network)
+    const order: MetricUnitGroup[] = ['bandwidth', 'pps', 'other']
+    return order.flatMap((unit) => {
+      const series = groups.get(unit)
+      if (!series?.length) return []
+      const meta = UNIT_CHART[unit]
+      return [
+        {
+          key: `network-${unit}`,
+          title: `Network · ${meta.title}`,
+          description: meta.description,
+          series,
+          unit,
+        },
+      ]
+    })
+  }, [metrics.data?.network])
+
+  const hasSeries =
+    cpu.length > 0 || diskCharts.length > 0 || networkCharts.length > 0
 
   return (
     <section className='space-y-4' aria-labelledby='server-metrics-heading'>
@@ -84,7 +156,7 @@ export function ServerMetricsCharts({
         <Skeleton className='h-72' />
       ) : metrics.error ? (
         <ProblemAlert error={metrics.error} />
-      ) : !cpu.length && !disk.length && !network.length ? (
+      ) : !hasSeries ? (
         <Card>
           <CardContent className='py-10 text-center text-sm text-muted-foreground'>
             No metrics returned for this window.
@@ -94,57 +166,56 @@ export function ServerMetricsCharts({
         <div
           className={cn('space-y-4 transition-opacity', stale && 'opacity-60')}
         >
-          <MetricCategoryCard
-            title='CPU'
-            description='CPU utilization from Hetzner (percent).'
-            series={cpu}
-            window={window}
-          />
-          <MetricCategoryCard
-            title='Disk'
-            description='Disk IOPS and throughput from Hetzner.'
-            series={disk}
-            window={window}
-          />
-          <MetricCategoryCard
-            title='Network'
-            description='Inbound and outbound network throughput from Hetzner.'
-            series={network}
-            window={window}
-          />
+          {cpu.length > 0 && (
+            <SeriesMetricsCard
+              title={UNIT_CHART.cpu.title}
+              description={UNIT_CHART.cpu.description}
+              series={cpu}
+              window={window}
+              unit='cpu'
+            />
+          )}
+          {diskCharts.map((chart) => (
+            <SeriesMetricsCard
+              key={chart.key}
+              title={chart.title}
+              description={chart.description}
+              series={chart.series}
+              unit={chart.unit}
+              window={window}
+            />
+          ))}
+          {networkCharts.map((chart) => (
+            <SeriesMetricsCard
+              key={chart.key}
+              title={chart.title}
+              description={chart.description}
+              series={chart.series}
+              unit={chart.unit}
+              window={window}
+            />
+          ))}
         </div>
       )}
     </section>
   )
 }
 
-function MetricCategoryCard({
+function SeriesMetricsCard({
   title,
   description,
   series,
   window,
+  unit,
 }: {
   title: string
   description: string
   series: HetznerMetricsSeries[]
   window: HetznerMetricsWindow
+  unit: MetricUnitGroup
 }) {
   const { rows, keys } = useMemo(() => mergeMetricsSeries(series), [series])
   const config = useMemo(() => metricsChartConfig(series), [series])
-
-  if (!series.length) {
-    return (
-      <Card>
-        <CardHeader>
-          <CardTitle>{title}</CardTitle>
-          <CardDescription>{description}</CardDescription>
-        </CardHeader>
-        <CardContent className='text-sm text-muted-foreground'>
-          No {title.toLowerCase()} series in this window.
-        </CardContent>
-      </Card>
-    )
-  }
 
   const maxY = Math.max(
     0,
@@ -152,6 +223,14 @@ function MetricCategoryCard({
       keys.map((k) => (typeof r[k] === 'number' ? (r[k] as number) : 0))
     )
   )
+  const byteAxis = unit === 'bandwidth'
+  const yTicks = byteAxis ? byteTicks(maxY) : undefined
+  const yMax = byteAxis
+    ? (yTicks?.[yTicks.length - 1] ?? maxY * 1.05)
+    : maxY > 0
+      ? maxY * 1.05
+      : 1
+  const axisSeries = keys[0] ?? series[0]?.name ?? 'cpu'
 
   return (
     <MetricsChartCard
@@ -161,7 +240,10 @@ function MetricCategoryCard({
       keys={keys}
       config={config}
       window={window}
-      maxY={maxY}
+      yDomain={[0, yMax]}
+      yTicks={yTicks}
+      axisSeries={axisSeries}
+      byteAxis={byteAxis}
     />
   )
 }
@@ -175,7 +257,10 @@ function MetricsChartCard({
   keys,
   config,
   window,
-  maxY,
+  yDomain,
+  yTicks,
+  axisSeries,
+  byteAxis,
   children,
 }: {
   title: string
@@ -184,7 +269,10 @@ function MetricsChartCard({
   keys: string[]
   config: ChartConfig
   window: HetznerMetricsWindow
-  maxY: number
+  yDomain: [number, number]
+  yTicks?: number[]
+  axisSeries: string
+  byteAxis: boolean
   children?: ReactNode
 }) {
   const [view, setView] = useState<'chart' | 'table'>('chart')
@@ -235,12 +323,16 @@ function MetricsChartCard({
                   axisLine={false}
                   width={72}
                   className='tabular-nums'
-                  domain={[0, maxY > 0 ? maxY * 1.05 : 1]}
+                  domain={yDomain}
+                  ticks={yTicks}
                   tickFormatter={(v) =>
-                    formatMetricValue(keys[0] ?? 'cpu', Number(v))
+                    byteAxis
+                      ? formatBytesTick(Number(v))
+                      : formatMetricValue(axisSeries, Number(v))
                   }
                 />
                 <ChartTooltip
+                  cursor={METRICS_CROSSHAIR}
                   content={
                     <MetricsTooltip config={config} seriesKeys={keys} window={window} />
                   }

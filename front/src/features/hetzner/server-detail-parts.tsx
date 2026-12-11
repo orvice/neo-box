@@ -1,4 +1,10 @@
-import type { HetznerServerSummary } from '@/api/hetzner'
+import { Link } from '@tanstack/react-router'
+import {
+  useHetznerFirewalls,
+  useHetznerNetworks,
+  useHetznerVolumes,
+  type HetznerServerSummary,
+} from '@/api/hetzner'
 import { formatBytes, formatTime } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { Badge } from '@/components/ui/badge'
@@ -15,6 +21,10 @@ import {
   serverStatusPresentation,
   trafficQuotaState,
 } from './servers'
+import {
+  linkedResourceNamesById,
+  resolveLinkedResourceLabel,
+} from './linked-resources'
 
 export function ServerStatusBadge({ status }: { status: string }) {
   const { label, tone } = serverStatusPresentation(status)
@@ -235,36 +245,100 @@ export function ServerLabelsCard({ server }: { server: HetznerServerSummary }) {
 }
 
 export function ServerLinkedResourcesCard({
+  connectionId,
   server,
 }: {
+  connectionId: string
   server: HetznerServerSummary
 }) {
+  const listQuery = { query: '' }
+  const volumes = useHetznerVolumes(connectionId, listQuery)
+  const firewalls = useHetznerFirewalls(connectionId, listQuery)
+  const networks = useHetznerNetworks(connectionId, listQuery)
+
+  const volumeNames = linkedResourceNamesById(
+    (volumes.data?.volumes ?? []).map((v) => ({ id: v.id, name: v.name }))
+  )
+  const firewallNames = linkedResourceNamesById(
+    (firewalls.data?.firewalls ?? []).map((f) => ({ id: f.id, name: f.name }))
+  )
+  const networkNames = linkedResourceNamesById(
+    (networks.data?.networks ?? []).map((n) => ({ id: n.id, name: n.name }))
+  )
+
   return (
     <Card>
       <CardHeader>
         <CardTitle>Linked resources</CardTitle>
         <CardDescription>
-          Volume, firewall and private network IDs attached in Hetzner Cloud.
+          Volumes, firewalls, and private networks attached in Hetzner Cloud.
         </CardDescription>
       </CardHeader>
       <CardContent className='grid gap-4 text-sm sm:grid-cols-3'>
-        <LinkedList title='Volumes' ids={server.volumeIds} />
-        <LinkedList title='Firewalls' ids={server.firewallIds} />
-        <LinkedList title='Private networks' ids={server.networkIds} />
+        <LinkedList
+          title='Volumes'
+          connectionId={connectionId}
+          tabHint='storage'
+          ids={server.volumeIds}
+          namesById={volumeNames}
+        />
+        <LinkedList
+          title='Firewalls'
+          connectionId={connectionId}
+          tabHint='networking'
+          ids={server.firewallIds}
+          namesById={firewallNames}
+        />
+        <LinkedList
+          title='Private networks'
+          connectionId={connectionId}
+          tabHint='networking'
+          ids={server.networkIds}
+          namesById={networkNames}
+        />
       </CardContent>
     </Card>
   )
 }
 
-function LinkedList({ title, ids }: { title: string; ids: string[] }) {
+function LinkedList({
+  title,
+  connectionId,
+  tabHint,
+  ids,
+  namesById,
+}: {
+  title: string
+  connectionId: string
+  tabHint: string
+  ids: string[]
+  namesById: ReadonlyMap<string, string>
+}) {
   return (
     <div>
       <h3 className='mb-2 font-medium'>{title}</h3>
       {ids.length ? (
-        <ul className='space-y-1 font-mono text-xs text-muted-foreground'>
-          {ids.map((id) => (
-            <li key={id}>{id}</li>
-          ))}
+        <ul className='space-y-1 text-xs'>
+          {ids.map((id) => {
+            const label = resolveLinkedResourceLabel(id, namesById)
+            return (
+              <li key={id}>
+                <Link
+                  to='/connections/$connectionId'
+                  params={{ connectionId }}
+                  hash={tabHint}
+                  className='font-medium text-foreground hover:underline'
+                >
+                  {label}
+                </Link>
+                {label !== id && (
+                  <span className='ms-1 font-mono text-muted-foreground'>
+                    ({id})
+                  </span>
+                )}
+              </li>
+            )
+          })}
         </ul>
       ) : (
         <p className='text-muted-foreground'>None</p>

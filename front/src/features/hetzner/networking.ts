@@ -125,9 +125,20 @@ export function formatLoadBalancerTargetSummary(
   return target.type || '—'
 }
 
-export function formatLoadBalancerIps(ipv4: string[], ipv6: string[]) {
-  const all = [...ipv4, ...ipv6]
-  return all.length > 0 ? all.join(', ') : '—'
+export function formatLoadBalancerIps(
+  ipv4: string[],
+  ipv6: string[],
+  privateIps: string[] = []
+) {
+  const publicIps = [...ipv4, ...ipv6]
+  const parts: string[] = []
+  if (publicIps.length > 0) {
+    parts.push(publicIps.join(', '))
+  }
+  if (privateIps.length > 0) {
+    parts.push(`private ${privateIps.join(', ')}`)
+  }
+  return parts.length > 0 ? parts.join(' · ') : '—'
 }
 
 export function formatIpTypeLabel(type: HetznerIpType) {

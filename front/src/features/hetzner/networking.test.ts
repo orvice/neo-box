@@ -202,6 +202,9 @@ describe('formatLoadBalancerIps', () => {
     expect(formatLoadBalancerIps(['203.0.113.1'], ['2001:db8::1'])).toBe(
       '203.0.113.1, 2001:db8::1'
     )
+    expect(
+      formatLoadBalancerIps(['203.0.113.1'], [], ['10.0.0.2'])
+    ).toBe('203.0.113.1 · private 10.0.0.2')
     expect(formatLoadBalancerIps([], [])).toBe('—')
   })
 })

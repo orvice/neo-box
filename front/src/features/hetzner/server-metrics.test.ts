@@ -9,8 +9,10 @@ import {
 import {
   formatMetricsAxisTick,
   formatMetricValue,
+  groupMetricsSeriesByUnit,
   mergeMetricsSeries,
   metricSeriesLabel,
+  metricUnitGroup,
   metricsWindowLabel,
   metricsChartConfig,
 } from './server-metrics'
@@ -80,6 +82,25 @@ describe('mergeMetricsSeries', () => {
     const series = create(HetznerMetricsSeriesSchema, { name: 'disk_read', points: [] })
     const cfg = metricsChartConfig([series])
     expect(cfg.disk_read?.label).toBe(metricSeriesLabel('disk_read'))
+  })
+})
+
+describe('groupMetricsSeriesByUnit', () => {
+  it('splits disk IOPS and bandwidth and orders names within a unit', () => {
+    const diskRead = create(HetznerMetricsSeriesSchema, {
+      name: 'disk_write',
+      points: [],
+    })
+    const diskBw = create(HetznerMetricsSeriesSchema, {
+      name: 'disk_read_bandwidth',
+      points: [],
+    })
+    const groups = groupMetricsSeriesByUnit([diskBw, diskRead])
+    expect(metricUnitGroup('disk_read_bandwidth')).toBe('bandwidth')
+    expect(groups.get('iops')?.map((s) => s.name)).toEqual(['disk_write'])
+    expect(groups.get('bandwidth')?.map((s) => s.name)).toEqual([
+      'disk_read_bandwidth',
+    ])
   })
 })
 

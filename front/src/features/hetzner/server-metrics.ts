@@ -71,6 +71,41 @@ function isBandwidthSeries(name: string) {
   return name.includes('bandwidth') || name.startsWith('network_')
 }
 
+function isPpsSeries(name: string) {
+  return name.includes('pps')
+}
+
+export type MetricUnitGroup = 'cpu' | 'iops' | 'bandwidth' | 'pps' | 'other'
+
+export function metricUnitGroup(name: string): MetricUnitGroup {
+  if (isCpuSeries(name)) return 'cpu'
+  if (isPpsSeries(name)) return 'pps'
+  if (isBandwidthSeries(name)) return 'bandwidth'
+  if (isIopsSeries(name)) return 'iops'
+  return 'other'
+}
+
+/** Groups metric series so each chart shares one unit (IOPS vs bytes/s vs pps). */
+export function groupMetricsSeriesByUnit(
+  series: HetznerMetricsSeries[]
+): Map<MetricUnitGroup, HetznerMetricsSeries[]> {
+  const groups = new Map<MetricUnitGroup, HetznerMetricsSeries[]>()
+  for (const s of series) {
+    const unit = metricUnitGroup(s.name)
+    const bucket = groups.get(unit)
+    if (bucket) {
+      bucket.push(s)
+    } else {
+      groups.set(unit, [s])
+    }
+  }
+  for (const [unit, bucket] of groups) {
+    bucket.sort((a, b) => a.name.localeCompare(b.name))
+    groups.set(unit, bucket)
+  }
+  return groups
+}
+
 /** Value formatter for tooltips and table cells. */
 export function formatMetricValue(name: string, value: number) {
   if (isCpuSeries(name)) return `${value.toFixed(1)}%`
