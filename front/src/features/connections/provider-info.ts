@@ -3,6 +3,7 @@ import {
   DatabaseBackup,
   Globe,
   Globe2,
+  Server,
   Users,
   type LucideIcon,
 } from 'lucide-react'
@@ -61,6 +62,14 @@ export const providerInfos: ProviderInfo[] = [
     description:
       'Read-only view of domains, expiry dates, nameservers, DNS records, URL forwards, DNSSEC and glue records.',
     icon: Globe2,
+  },
+  {
+    provider: Provider.HETZNER_CLOUD,
+    key: 'hetzner_cloud',
+    label: 'Hetzner Cloud',
+    description:
+      'Live read-only view of servers, storage, networking, and estimated monthly cost for one Hetzner Cloud project.',
+    icon: Server,
   },
 ]
 
