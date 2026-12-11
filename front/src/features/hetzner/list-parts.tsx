@@ -6,15 +6,16 @@ import {
   Search,
   ShieldAlert,
 } from 'lucide-react'
-import { Input } from '@/components/ui/input'
-import {
-  useHetznerFetching,
-  useRefreshHetzner,
-} from '@/api/hetzner'
+import { useHetznerFetching, useRefreshHetzner } from '@/api/hetzner'
 import { cn } from '@/lib/utils'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
 import { API_TOKEN_DOCS, hetznerProblem } from './format'
+
+export const UNATTACHED_BILLED_HINT =
+  'Still billed while unattached — detach or delete in Hetzner Cloud Console if unused.'
 
 /** A search box that reports its value once typing pauses. */
 export function SearchBox({
@@ -63,6 +64,65 @@ export function ListFrame({
       </div>
       {children}
     </div>
+  )
+}
+
+export function LabelBadges({ labels }: { labels: Record<string, string> }) {
+  const entries = Object.entries(labels).sort(([a], [b]) => a.localeCompare(b))
+  if (entries.length === 0) {
+    return <span className='text-muted-foreground'>—</span>
+  }
+  return (
+    <div className='flex max-w-md flex-wrap gap-1'>
+      {entries.map(([key, val]) => (
+        <Badge key={key} variant='outline' className='font-normal'>
+          {val ? `${key}=${val}` : key}
+        </Badge>
+      ))}
+    </div>
+  )
+}
+
+export function UnattachedHint() {
+  return (
+    <span className='mt-0.5 block text-xs text-amber-700 dark:text-amber-400'>
+      {UNATTACHED_BILLED_HINT}
+    </span>
+  )
+}
+
+export function ResourceSection({
+  title,
+  description,
+  action,
+  children,
+}: {
+  title: string
+  description?: string
+  action?: ReactNode
+  children: ReactNode
+}) {
+  return (
+    <section
+      className='space-y-3'
+      aria-labelledby={`hetzner-${title.replace(/\s+/g, '-')}`}
+    >
+      <div className='flex flex-wrap items-center justify-between gap-2'>
+        <div>
+          <h2
+            id={`hetzner-${title.replace(/\s+/g, '-')}`}
+            className='text-lg font-medium'
+          >
+            {title}
+          </h2>
+          {description && (
+            <p className='text-sm text-muted-foreground'>{description}</p>
+          )}
+        </div>
+        {action}
+      </div>
+      {children}
+    </section>
   )
 }
 
