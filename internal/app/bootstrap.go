@@ -21,6 +21,7 @@ import (
 	"go.orx.me/apps/neo-box/internal/connection"
 	"go.orx.me/apps/neo-box/internal/ent"
 	"go.orx.me/apps/neo-box/internal/googleworkspace"
+	"go.orx.me/apps/neo-box/internal/hetzneracct"
 	"go.orx.me/apps/neo-box/internal/notify"
 	"go.orx.me/apps/neo-box/internal/porkbunacct"
 	authpg "go.orx.me/apps/neo-box/internal/repo/auth/postgres"
@@ -86,6 +87,7 @@ func (h *Handlers) Bootstrap(ctx context.Context) error {
 	}
 	h.bootstrapCloudflare(client, conns)
 	h.bootstrapPorkbun(conns)
+	h.bootstrapHetzner(conns)
 	workspaceRepo := workspacepg.New(client)
 	conns.Register(googleworkspace.Provider{Repo: workspaceRepo})
 	h.workspaceSvcServer.SetDeps(workspaceRepo, conns)
@@ -201,6 +203,13 @@ func (h *Handlers) bootstrapPorkbun(conns *connection.Service) {
 	manager := porkbunacct.New(porkbunacct.Config{Endpoint: h.cfg.Porkbun.APIEndpoint}, conns)
 	conns.Register(manager.ConnectionProvider())
 	h.porkbunSvcServer.SetDeps(manager, conns)
+}
+
+// bootstrapHetzner registers the read-only Hetzner Cloud provider.
+func (h *Handlers) bootstrapHetzner(conns *connection.Service) {
+	manager := hetzneracct.New(hetzneracct.Config{Endpoint: h.cfg.Hetzner.APIEndpoint}, conns)
+	conns.Register(manager.ConnectionProvider())
+	h.hetznerSvcServer.SetDeps(manager, conns)
 }
 
 func (h *Handlers) bootstrapTelegram(runCtx context.Context, repo *telegrampg.Store, authRepo *authpg.Store, conns *connection.Service) error {

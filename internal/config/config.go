@@ -17,6 +17,7 @@ type AppConfig struct {
 	Wasabi     WasabiConfig     `yaml:"wasabi"`
 	Cloudflare CloudflareConfig `yaml:"cloudflare"`
 	Porkbun    PorkbunConfig    `yaml:"porkbun"`
+	Hetzner    HetznerConfig    `yaml:"hetzner"`
 	Notify     NotifyConfig     `yaml:"notify"`
 	Telegram   TelegramConfig   `yaml:"telegram"`
 }
@@ -79,6 +80,12 @@ type CloudflareConfig struct {
 type PorkbunConfig struct {
 	// APIEndpoint overrides the API base URL
 	// (https://api.porkbun.com/api/json/v3).
+	APIEndpoint string `yaml:"api_endpoint"`
+}
+
+// HetznerConfig tunes Hetzner Cloud API access.
+type HetznerConfig struct {
+	// APIEndpoint overrides the API base URL (https://api.hetzner.cloud/v1).
 	APIEndpoint string `yaml:"api_endpoint"`
 }
 
