@@ -25,7 +25,8 @@ type SSHKey struct {
 
 // Project is the state visible to one API token.
 type Project struct {
-	SSHKeys []SSHKey
+	SSHKeys  []SSHKey
+	Overview *OverviewData
 }
 
 // Server is a stateful fake Hetzner Cloud API server.
@@ -134,7 +135,7 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
 			s.writeConfiguredFail(w, "GET", "/servers")
 			return
 		}
-		s.listServers(w, r)
+		s.listServers(w, r, proj)
 	case r.Method == http.MethodGet && path == "/ssh_keys":
 		if s.consumeCounter(s.rateLimitRemaining) {
 			w.Header().Set("Retry-After", "0")
@@ -147,6 +148,9 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
 		}
 		s.listSSHKeys(w, r, proj)
 	default:
+		if s.serveOverviewRoutes(w, r, proj) {
+			return
+		}
 		writeError(w, http.StatusNotFound, "not_found", "resource not found")
 	}
 }
@@ -200,12 +204,23 @@ func (s *Server) writeConfiguredFail(w http.ResponseWriter, method, path string)
 	writeError(w, status, code, "injected failure")
 }
 
-func (s *Server) listServers(w http.ResponseWriter, r *http.Request) {
+func (s *Server) listServers(w http.ResponseWriter, r *http.Request, proj *Project) {
 	page, perPage := pageParams(r)
-	// Empty project: always return no servers with pagination meta.
-	meta := paginationMeta(page, perPage, 0)
+	var servers []schema.Server
+	if proj != nil && proj.Overview != nil {
+		servers = proj.Overview.Servers
+	}
+	meta := paginateSlice(page, perPage, len(servers))
+	start := (page - 1) * perPage
+	if start > len(servers) {
+		start = len(servers)
+	}
+	end := start + perPage
+	if end > len(servers) {
+		end = len(servers)
+	}
 	writeJSON(w, http.StatusOK, map[string]any{
-		"servers": []schema.Server{},
+		"servers": servers[start:end],
 		"meta":    meta,
 	})
 }
