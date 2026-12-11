@@ -178,6 +178,20 @@ shadcn/ui + Connect-Web on the frontend.
   provider database tables or background work), live domain portfolio listing
   with summary counts and filtering, plus per-domain nameservers, DNS records,
   URL forwards, DNSSEC DS records and glue records.
+- `internal/hetzner/` — read-only Hetzner Cloud API client wrapping
+  `hcloud-go/v2` (configurable `Endpoint`, per-connection token-bucket ~5
+  req/s burst 15, SDK exponential backoff retries on 429/5xx for reads),
+  connection settings, pagination helpers, and auth/permission/rate-limit
+  classification. `hetznertest/` is a stateful fake Hetzner REST API for
+  client and service tests.
+- `internal/hetzneracct/` — `Manager`: the read-only `hetzner_cloud`
+  Provider (`Verify` lists one server page; `Cleanup` drops the in-memory
+  limiter; no provider tables or background work), live reads for Overview
+  (concurrent aggregation, partial-read issues, EUR net monthly cost estimate,
+  in-memory findings), servers (list, detail, metrics windows), volumes,
+  user-owned images, firewalls, networks, load balancers, primary/floating
+  IPs and SSH keys. On HTTP 401 during a live read, marks connection health
+  error and returns `CredentialsRejectedError` (`docs/adr/0015`).
 - `internal/telegram/` — lightweight zero-dependency Telegram Bot API HTTP
   client (token redaction, 429 retry, HTML escaping/truncation, and
   `tgtest/` fake Bot API server).
@@ -252,6 +266,19 @@ and glue records. No edits or billable calls. `connection_id` must be the
 caller's Porkbun connection; rejected keys return FailedPrecondition (never
 Unauthenticated) and mark the connection error.
 
+**Hetzner Cloud** (`proto/neobox/v1/hetzner.proto`, `HetznerService`):
+strictly read-only live reads for one Hetzner Cloud project: `GetHetznerOverview`
+(counts, EUR net monthly cost estimate with completeness flag, findings,
+partial-read issues), `ListHetznerServers` / `GetHetznerServer` /
+`GetHetznerServerMetrics` (1h / 24h / 7d / 30d CPU, disk, network series),
+`ListHetznerVolumes`, `ListHetznerImages` (snapshots and backups only),
+`ListHetznerFirewalls`, `ListHetznerNetworks`, `ListHetznerLoadBalancers`,
+`ListHetznerPrimaryIPs`, `ListHetznerFloatingIPs`, `ListHetznerSSHKeys`.
+`connection_id` must be the caller's Hetzner Cloud connection; a rejected token
+returns FailedPrecondition (never Unauthenticated) and marks the connection
+error. Integration tests use `hetznertest.Server` with `hetzneracct.Config.Endpoint`
+injection (same seam as Cloudflare `cftest`).
+
 **Notifications** (`proto/neobox/v1/notification.proto`,
 `NotificationService`): channel list / create / update / delete / test
 (settings are a typed oneof, secrets write-only) and `ListAlerts`. Scoped
@@ -279,7 +306,12 @@ with a Vitest test; Email Routing UI is in `email-routing-tab.tsx`
 is `email-logs-tab.tsx`, and Zone Rules UI is in `zone-rules-tab.tsx`
 (`zone-rule-dialog.tsx`). `worker-page.tsx`
 and `pages-project-page.tsx` are the management pages; they share
-`manage-dialogs.tsx` (`FormDialog`, `ConfirmChangeDialog`).
+`manage-dialogs.tsx` (`FormDialog`, `ConfirmChangeDialog`). Hetzner Cloud's UI
+lives in `src/features/hetzner/` (connection form/summary, Overview, Servers
+with nested server detail and metrics charts, Storage, Networking, SSH Keys;
+pure helpers in `format.ts`, `servers.ts`, `server-metrics.ts`, `storage.ts`,
+`networking.ts`, `ssh-keys.ts`, each with Vitest tests). React Query hooks in
+`src/api/hetzner.ts` use a 30s `staleTime` and manual refresh per tab.
 
 ## Conventions
 

@@ -2,6 +2,7 @@ import { Provider } from '@/api/connections'
 import { cloudflareViews } from '@/features/cloudflare/provider'
 import { workspaceViews } from '@/features/google-workspace/provider'
 import { nocodbViews } from '@/features/nocodb/provider'
+import { hetznerViews } from '@/features/hetzner/provider'
 import { porkbunViews } from '@/features/porkbun/provider'
 import { wasabiViews } from '@/features/wasabi/provider'
 import { providerInfos, type ProviderInfo } from './provider-info'
@@ -15,6 +16,7 @@ const views: Partial<Record<Provider, ProviderViews>> = {
   [Provider.CLOUDFLARE]: cloudflareViews,
   [Provider.PORKBUN]: porkbunViews,
   [Provider.GOOGLE_WORKSPACE]: workspaceViews,
+  [Provider.HETZNER_CLOUD]: hetznerViews,
 }
 
 /** Every provider the dashboard can show, in sidebar order. */

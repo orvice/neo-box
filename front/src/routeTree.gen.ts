@@ -32,6 +32,7 @@ import { Route as authAuthOauthCallbackProviderRouteImport } from './routes/(aut
 import { Route as AuthenticatedConnectionsConnectionIdBucketsBucketRouteImport } from './routes/_authenticated/connections/$connectionId/buckets/$bucket'
 import { Route as AuthenticatedConnectionsConnectionIdDomainsDomainRouteImport } from './routes/_authenticated/connections/$connectionId/domains/$domain'
 import { Route as AuthenticatedConnectionsConnectionIdPagesNameRouteImport } from './routes/_authenticated/connections/$connectionId/pages/$name'
+import { Route as AuthenticatedConnectionsConnectionIdServersServerIdRouteImport } from './routes/_authenticated/connections/$connectionId/servers/$serverId'
 import { Route as AuthenticatedConnectionsConnectionIdSnapshotsSnapshotIdRouteImport } from './routes/_authenticated/connections/$connectionId/snapshots/$snapshotId'
 import { Route as AuthenticatedConnectionsConnectionIdTunnelsTunnelIdRouteImport } from './routes/_authenticated/connections/$connectionId/tunnels/$tunnelId'
 import { Route as AuthenticatedConnectionsConnectionIdWorkersNameRouteImport } from './routes/_authenticated/connections/$connectionId/workers/$name'
@@ -164,6 +165,12 @@ const AuthenticatedConnectionsConnectionIdPagesNameRoute =
     path: '/connections/$connectionId/pages/$name',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedConnectionsConnectionIdServersServerIdRoute =
+  AuthenticatedConnectionsConnectionIdServersServerIdRouteImport.update({
+    id: '/connections/$connectionId/servers/$serverId',
+    path: '/connections/$connectionId/servers/$serverId',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedConnectionsConnectionIdSnapshotsSnapshotIdRoute =
   AuthenticatedConnectionsConnectionIdSnapshotsSnapshotIdRouteImport.update({
     id: '/connections/$connectionId/snapshots/$snapshotId',
@@ -220,6 +227,7 @@ export interface FileRoutesByFullPath {
   '/connections/$connectionId/buckets/$bucket': typeof AuthenticatedConnectionsConnectionIdBucketsBucketRoute
   '/connections/$connectionId/domains/$domain': typeof AuthenticatedConnectionsConnectionIdDomainsDomainRoute
   '/connections/$connectionId/pages/$name': typeof AuthenticatedConnectionsConnectionIdPagesNameRoute
+  '/connections/$connectionId/servers/$serverId': typeof AuthenticatedConnectionsConnectionIdServersServerIdRoute
   '/connections/$connectionId/snapshots/$snapshotId': typeof AuthenticatedConnectionsConnectionIdSnapshotsSnapshotIdRoute
   '/connections/$connectionId/tunnels/$tunnelId': typeof AuthenticatedConnectionsConnectionIdTunnelsTunnelIdRoute
   '/connections/$connectionId/workers/$name': typeof AuthenticatedConnectionsConnectionIdWorkersNameRoute
@@ -248,6 +256,7 @@ export interface FileRoutesByTo {
   '/connections/$connectionId/buckets/$bucket': typeof AuthenticatedConnectionsConnectionIdBucketsBucketRoute
   '/connections/$connectionId/domains/$domain': typeof AuthenticatedConnectionsConnectionIdDomainsDomainRoute
   '/connections/$connectionId/pages/$name': typeof AuthenticatedConnectionsConnectionIdPagesNameRoute
+  '/connections/$connectionId/servers/$serverId': typeof AuthenticatedConnectionsConnectionIdServersServerIdRoute
   '/connections/$connectionId/snapshots/$snapshotId': typeof AuthenticatedConnectionsConnectionIdSnapshotsSnapshotIdRoute
   '/connections/$connectionId/tunnels/$tunnelId': typeof AuthenticatedConnectionsConnectionIdTunnelsTunnelIdRoute
   '/connections/$connectionId/workers/$name': typeof AuthenticatedConnectionsConnectionIdWorkersNameRoute
@@ -279,6 +288,7 @@ export interface FileRoutesById {
   '/_authenticated/connections/$connectionId/buckets/$bucket': typeof AuthenticatedConnectionsConnectionIdBucketsBucketRoute
   '/_authenticated/connections/$connectionId/domains/$domain': typeof AuthenticatedConnectionsConnectionIdDomainsDomainRoute
   '/_authenticated/connections/$connectionId/pages/$name': typeof AuthenticatedConnectionsConnectionIdPagesNameRoute
+  '/_authenticated/connections/$connectionId/servers/$serverId': typeof AuthenticatedConnectionsConnectionIdServersServerIdRoute
   '/_authenticated/connections/$connectionId/snapshots/$snapshotId': typeof AuthenticatedConnectionsConnectionIdSnapshotsSnapshotIdRoute
   '/_authenticated/connections/$connectionId/tunnels/$tunnelId': typeof AuthenticatedConnectionsConnectionIdTunnelsTunnelIdRoute
   '/_authenticated/connections/$connectionId/workers/$name': typeof AuthenticatedConnectionsConnectionIdWorkersNameRoute
@@ -310,6 +320,7 @@ export interface FileRouteTypes {
     | '/connections/$connectionId/buckets/$bucket'
     | '/connections/$connectionId/domains/$domain'
     | '/connections/$connectionId/pages/$name'
+    | '/connections/$connectionId/servers/$serverId'
     | '/connections/$connectionId/snapshots/$snapshotId'
     | '/connections/$connectionId/tunnels/$tunnelId'
     | '/connections/$connectionId/workers/$name'
@@ -338,6 +349,7 @@ export interface FileRouteTypes {
     | '/connections/$connectionId/buckets/$bucket'
     | '/connections/$connectionId/domains/$domain'
     | '/connections/$connectionId/pages/$name'
+    | '/connections/$connectionId/servers/$serverId'
     | '/connections/$connectionId/snapshots/$snapshotId'
     | '/connections/$connectionId/tunnels/$tunnelId'
     | '/connections/$connectionId/workers/$name'
@@ -368,6 +380,7 @@ export interface FileRouteTypes {
     | '/_authenticated/connections/$connectionId/buckets/$bucket'
     | '/_authenticated/connections/$connectionId/domains/$domain'
     | '/_authenticated/connections/$connectionId/pages/$name'
+    | '/_authenticated/connections/$connectionId/servers/$serverId'
     | '/_authenticated/connections/$connectionId/snapshots/$snapshotId'
     | '/_authenticated/connections/$connectionId/tunnels/$tunnelId'
     | '/_authenticated/connections/$connectionId/workers/$name'
@@ -549,6 +562,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedConnectionsConnectionIdPagesNameRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/connections/$connectionId/servers/$serverId': {
+      id: '/_authenticated/connections/$connectionId/servers/$serverId'
+      path: '/connections/$connectionId/servers/$serverId'
+      fullPath: '/connections/$connectionId/servers/$serverId'
+      preLoaderRoute: typeof AuthenticatedConnectionsConnectionIdServersServerIdRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/connections/$connectionId/snapshots/$snapshotId': {
       id: '/_authenticated/connections/$connectionId/snapshots/$snapshotId'
       path: '/connections/$connectionId/snapshots/$snapshotId'
@@ -621,6 +641,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedConnectionsConnectionIdBucketsBucketRoute: typeof AuthenticatedConnectionsConnectionIdBucketsBucketRoute
   AuthenticatedConnectionsConnectionIdDomainsDomainRoute: typeof AuthenticatedConnectionsConnectionIdDomainsDomainRoute
   AuthenticatedConnectionsConnectionIdPagesNameRoute: typeof AuthenticatedConnectionsConnectionIdPagesNameRoute
+  AuthenticatedConnectionsConnectionIdServersServerIdRoute: typeof AuthenticatedConnectionsConnectionIdServersServerIdRoute
   AuthenticatedConnectionsConnectionIdSnapshotsSnapshotIdRoute: typeof AuthenticatedConnectionsConnectionIdSnapshotsSnapshotIdRoute
   AuthenticatedConnectionsConnectionIdTunnelsTunnelIdRoute: typeof AuthenticatedConnectionsConnectionIdTunnelsTunnelIdRoute
   AuthenticatedConnectionsConnectionIdWorkersNameRoute: typeof AuthenticatedConnectionsConnectionIdWorkersNameRoute
@@ -643,6 +664,8 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
     AuthenticatedConnectionsConnectionIdDomainsDomainRoute,
   AuthenticatedConnectionsConnectionIdPagesNameRoute:
     AuthenticatedConnectionsConnectionIdPagesNameRoute,
+  AuthenticatedConnectionsConnectionIdServersServerIdRoute:
+    AuthenticatedConnectionsConnectionIdServersServerIdRoute,
   AuthenticatedConnectionsConnectionIdSnapshotsSnapshotIdRoute:
     AuthenticatedConnectionsConnectionIdSnapshotsSnapshotIdRoute,
   AuthenticatedConnectionsConnectionIdTunnelsTunnelIdRoute:

@@ -36,6 +36,7 @@ enum Provider {
   PROVIDER_CLOUDFLARE = 3;
   PROVIDER_GOOGLE_WORKSPACE = 4;
   PROVIDER_PORKBUN = 5;
+  PROVIDER_HETZNER_CLOUD = 6;
 }
 
 // ConnectionStatus is the outcome of the last credential check or
@@ -63,6 +64,7 @@ message Connection {
     CloudflareConnectionConfig cloudflare = 22;
     GoogleWorkspaceConnectionConfig google_workspace = 23;
     PorkbunConnectionConfig porkbun = 24;
+    HetznerCloudConnectionConfig hetzner_cloud = 25;
   }
 }
 
@@ -156,6 +158,7 @@ message CreateConnectionRequest {
     CloudflareConnectionSettings cloudflare = 22;
     GoogleWorkspaceConnectionSettings google_workspace = 23;
     PorkbunConnectionSettings porkbun = 24;
+    HetznerCloudConnectionSettings hetzner_cloud = 25;
   }
 }
 
@@ -173,6 +176,7 @@ message UpdateConnectionRequest {
     CloudflareConnectionSettings cloudflare = 22;
     GoogleWorkspaceConnectionSettings google_workspace = 23;
     PorkbunConnectionSettings porkbun = 24;
+    HetznerCloudConnectionSettings hetzner_cloud = 25;
   }
 }
 
@@ -221,4 +225,16 @@ message PorkbunConnectionSettings {
   string api_key = 1 [(validate.rules).string.min_len = 1];
   // Secret API key. Required on create; on update, empty keeps the stored key.
   string secret_api_key = 2;
+}
+
+// HetznerCloudConnectionConfig is the non-secret part of a Hetzner Cloud
+// connection. A connection maps to one Hetzner Cloud project.
+message HetznerCloudConnectionConfig {}
+
+// HetznerCloudConnectionSettings is what a user enters for a Hetzner Cloud
+// connection. A read-only project API token is recommended.
+message HetznerCloudConnectionSettings {
+  // Project API token. Required on create; on update, empty keeps the stored
+  // token.
+  string api_token = 1;
 }

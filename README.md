@@ -35,6 +35,11 @@ protobuf contracts generated with buf, all in one monorepo.
   routes, cron triggers, secrets, rollback, delete) and Pages projects
   (settings, variables, deployments, domains, delete) can be managed, with a
   log of every change. See [Cloudflare](#cloudflare).
+- **Hetzner Cloud** (read-only): one Connection per Hetzner Cloud project;
+  live overview (resource counts, EUR net monthly cost estimate, findings),
+  servers with metrics charts, volumes, user-owned snapshots and backups,
+  networking (firewalls, networks, load balancers, IPs), and SSH keys. See
+  [ADR 0015](docs/adr/0015-hetzner-cloud-readonly-live-provider.md).
 - Stores users, sessions, and metadata in PostgreSQL, and snapshot content in
   S3-compatible object storage.
 
@@ -595,6 +600,8 @@ internal/notify/       notification channels (Telegram), alert log and delivery
 internal/snapshot/     snapshot document format, restore into a new Base
 internal/wasabi/       Wasabi Stats API client, settings, cost estimate
 internal/wasabisync/   Wasabi usage sync: backfill, daily run, provider
+internal/hetzner/      Hetzner Cloud API client (hcloud-go wrapper)
+internal/hetzneracct/  Hetzner Cloud provider and live reads
 internal/ent/          ent schema (schema/) + generated client (do not edit)
 internal/repo/         repositories (PostgreSQL via ent)
 proto/neobox/v1/       protobuf API

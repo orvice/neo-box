@@ -1,0 +1,489 @@
+syntax = "proto3";
+
+package neobox.v1;
+
+import "google/protobuf/timestamp.proto";
+import "validate/validate.proto";
+
+option go_package = "go.orx.me/apps/neo-box/pkg/proto/neobox/v1;neoboxv1";
+
+// HetznerService reads a Hetzner Cloud project's resources live from the
+// Hetzner Cloud API. All RPCs are strictly read-only. connection_id must
+// belong to the calling user and name a Hetzner Cloud connection.
+service HetznerService {
+  // GetHetznerOverview aggregates live resource counts, an estimated monthly
+  // cost in EUR net, read-only findings, and partial-read issues when one
+  // resource category or pricing could not be loaded.
+  rpc GetHetznerOverview(GetHetznerOverviewRequest) returns (GetHetznerOverviewResponse);
+  rpc ListHetznerServers(ListHetznerServersRequest) returns (ListHetznerServersResponse);
+  rpc GetHetznerServer(GetHetznerServerRequest) returns (GetHetznerServerResponse);
+  // GetHetznerServerMetrics reads CPU, disk and network time series for one
+  // server from Hetzner's metrics API.
+  rpc GetHetznerServerMetrics(GetHetznerServerMetricsRequest) returns (GetHetznerServerMetricsResponse);
+  rpc ListHetznerVolumes(ListHetznerVolumesRequest) returns (ListHetznerVolumesResponse);
+  // ListHetznerImages lists user-owned snapshots and backups only (never
+  // public system or app catalog images).
+  rpc ListHetznerImages(ListHetznerImagesRequest) returns (ListHetznerImagesResponse);
+  rpc ListHetznerFirewalls(ListHetznerFirewallsRequest) returns (ListHetznerFirewallsResponse);
+  rpc ListHetznerNetworks(ListHetznerNetworksRequest) returns (ListHetznerNetworksResponse);
+  rpc ListHetznerLoadBalancers(ListHetznerLoadBalancersRequest) returns (ListHetznerLoadBalancersResponse);
+  rpc ListHetznerPrimaryIPs(ListHetznerPrimaryIPsRequest) returns (ListHetznerPrimaryIPsResponse);
+  rpc ListHetznerFloatingIPs(ListHetznerFloatingIPsRequest) returns (ListHetznerFloatingIPsResponse);
+  rpc ListHetznerSSHKeys(ListHetznerSSHKeysRequest) returns (ListHetznerSSHKeysResponse);
+}
+
+// HetznerMetricsWindow selects the time range for server metrics charts.
+enum HetznerMetricsWindow {
+  HETZNER_METRICS_WINDOW_UNSPECIFIED = 0;
+  HETZNER_METRICS_WINDOW_ONE_HOUR = 1;
+  HETZNER_METRICS_WINDOW_TWENTY_FOUR_HOURS = 2;
+  HETZNER_METRICS_WINDOW_SEVEN_DAYS = 3;
+  HETZNER_METRICS_WINDOW_THIRTY_DAYS = 4;
+}
+
+// HetznerFindingKind classifies read-only overview findings computed in
+// memory (not Neo Box notifications).
+enum HetznerFindingKind {
+  HETZNER_FINDING_KIND_UNSPECIFIED = 0;
+  HETZNER_FINDING_KIND_UNATTACHED_VOLUME = 1;
+  HETZNER_FINDING_KIND_UNATTACHED_PRIMARY_IP = 2;
+  HETZNER_FINDING_KIND_UNATTACHED_FLOATING_IP = 3;
+  // Outgoing traffic exceeds 80% of included monthly quota.
+  HETZNER_FINDING_KIND_SERVER_TRAFFIC_QUOTA_HIGH = 4;
+  // Server is powered off but still incurs monthly charges.
+  HETZNER_FINDING_KIND_SERVER_POWERED_OFF = 5;
+}
+
+enum HetznerImageType {
+  HETZNER_IMAGE_TYPE_UNSPECIFIED = 0;
+  HETZNER_IMAGE_TYPE_SNAPSHOT = 1;
+  HETZNER_IMAGE_TYPE_BACKUP = 2;
+}
+
+enum HetznerFirewallDirection {
+  HETZNER_FIREWALL_DIRECTION_UNSPECIFIED = 0;
+  HETZNER_FIREWALL_DIRECTION_INBOUND = 1;
+  HETZNER_FIREWALL_DIRECTION_OUTBOUND = 2;
+}
+
+enum HetznerIpType {
+  HETZNER_IP_TYPE_UNSPECIFIED = 0;
+  HETZNER_IP_TYPE_IPV4 = 1;
+  HETZNER_IP_TYPE_IPV6 = 2;
+}
+
+enum HetznerLoadBalancerHealthStatus {
+  HETZNER_LOAD_BALANCER_HEALTH_STATUS_UNSPECIFIED = 0;
+  HETZNER_LOAD_BALANCER_HEALTH_STATUS_UNKNOWN = 1;
+  HETZNER_LOAD_BALANCER_HEALTH_STATUS_HEALTHY = 2;
+  HETZNER_LOAD_BALANCER_HEALTH_STATUS_UNHEALTHY = 3;
+}
+
+// HetznerReadIssue records one resource category or pricing call that failed
+// during a live read while other data still returned.
+message HetznerReadIssue {
+  // e.g. "servers", "pricing", "volumes".
+  string source = 1;
+  string message = 2;
+}
+
+message HetznerResourceCounts {
+  int32 servers = 1;
+  int32 volumes = 2;
+  // User snapshots plus backups (storage tab images).
+  int32 images = 3;
+  int32 firewalls = 4;
+  int32 networks = 5;
+  int32 load_balancers = 6;
+  int32 primary_ips = 7;
+  int32 floating_ips = 8;
+  int32 ssh_keys = 9;
+}
+
+// HetznerMonthlyCostEstimate is a live-resource monthly estimate from
+// Hetzner's pricing API in EUR net, excluding VAT and overage traffic. It is
+// not an invoice. Amount fields use the same double representation as
+// WasabiCostEstimate (USD).
+message HetznerMonthlyCostEstimate {
+  // False when pricing or a billable resource list needed for the estimate
+  // could not be read.
+  bool complete = 1;
+  // EUR net.
+  double total_eur_net = 2;
+  double servers_eur_net = 3;
+  // Automatic backup surcharge (+20% of server price when enabled).
+  double backups_eur_net = 4;
+  // Billable IPv4 primary IPs (IPv6 primary IPs are free).
+  double primary_ipv4_eur_net = 5;
+  double volumes_eur_net = 6;
+  double snapshots_eur_net = 7;
+  double load_balancers_eur_net = 8;
+  double floating_ips_eur_net = 9;
+}
+
+message HetznerFinding {
+  HetznerFindingKind kind = 1;
+  // Short title for the UI.
+  string title = 2;
+  string detail = 3;
+  // Resource the finding refers to, when applicable.
+  string resource_id = 4;
+  string resource_name = 5;
+}
+
+message HetznerServerProtection {
+  bool delete = 1;
+  bool rebuild = 2;
+}
+
+message HetznerServerType {
+  string name = 1;
+  string description = 2;
+  int32 cores = 3;
+  // Mebibytes.
+  int64 memory_mb = 4;
+  // Gibibytes of local disk.
+  int64 disk_gb = 5;
+}
+
+message HetznerServerImage {
+  string id = 1;
+  string name = 2;
+  string description = 3;
+  // e.g. ubuntu-24.04, debian-12.
+  string os_flavor = 4;
+  string os_version = 5;
+}
+
+message HetznerServerTraffic {
+  int64 outgoing_bytes = 1;
+  int64 ingoing_bytes = 2;
+  // Monthly included traffic in bytes; 0 when unknown or unlimited.
+  int64 included_bytes = 3;
+}
+
+message HetznerServerSummary {
+  string id = 1;
+  string name = 2;
+  // running, off, initializing, starting, stopping, deleting, rebuilding,
+  // migrating, unknown.
+  string status = 3;
+  HetznerServerType server_type = 4;
+  string location = 5;
+  string datacenter = 6;
+  string ipv4 = 7;
+  string ipv6 = 8;
+  repeated string private_ips = 9;
+  HetznerServerTraffic traffic = 10;
+  bool backup_enabled = 11;
+  HetznerServerProtection protection = 12;
+  HetznerServerImage image = 13;
+  map<string, string> labels = 14;
+  repeated string volume_ids = 15;
+  repeated string firewall_ids = 16;
+  repeated string network_ids = 17;
+}
+
+message HetznerServerDetail {
+  HetznerServerSummary server = 1;
+  google.protobuf.Timestamp created_at = 2;
+}
+
+message HetznerMetricsPoint {
+  google.protobuf.Timestamp timestamp = 1;
+  double value = 2;
+}
+
+// HetznerMetricsSeries is one named metric (e.g. cpu, disk_read, network_in).
+message HetznerMetricsSeries {
+  string name = 1;
+  repeated HetznerMetricsPoint points = 2;
+}
+
+message HetznerVolume {
+  string id = 1;
+  string name = 2;
+  int64 size_gb = 3;
+  string location = 4;
+  // available, creating, deleting.
+  string status = 5;
+  // Empty when unattached.
+  string server_id = 6;
+  string server_name = 7;
+  string format = 8;
+  string linux_device = 9;
+  map<string, string> labels = 10;
+  // EUR net monthly estimate for this volume; 0 when pricing was incomplete.
+  double estimated_monthly_eur_net = 11;
+}
+
+message HetznerImage {
+  string id = 1;
+  string name = 2;
+  string description = 3;
+  HetznerImageType type = 4;
+  // Compressed image size in gibibytes.
+  double image_size_gb = 5;
+  // Source disk size in gibibytes.
+  int64 disk_size_gb = 6;
+  string source_server_id = 7;
+  string source_server_name = 8;
+  google.protobuf.Timestamp created_at = 9;
+  string status = 10;
+  map<string, string> labels = 11;
+}
+
+message HetznerFirewallRule {
+  HetznerFirewallDirection direction = 1;
+  string protocol = 2;
+  // Port or range as Hetzner returns it (e.g. "80", "443", "3000-4000").
+  string port = 3;
+  repeated string source_ips = 4;
+  repeated string destination_ips = 5;
+  string description = 6;
+}
+
+message HetznerFirewallLabelSelector {
+  string selector = 1;
+}
+
+message HetznerFirewallAppliedTo {
+  repeated string server_ids = 1;
+  repeated HetznerFirewallLabelSelector label_selectors = 2;
+}
+
+message HetznerFirewall {
+  string id = 1;
+  string name = 2;
+  repeated HetznerFirewallRule rules = 3;
+  HetznerFirewallAppliedTo applied_to = 4;
+  map<string, string> labels = 5;
+}
+
+message HetznerNetworkSubnet {
+  string type = 1;
+  string ip_range = 2;
+  string network_zone = 3;
+  string gateway = 4;
+}
+
+message HetznerNetworkRoute {
+  string destination = 1;
+  string gateway = 2;
+}
+
+message HetznerNetworkServer {
+  string id = 1;
+  string name = 2;
+  string ip = 3;
+}
+
+message HetznerNetwork {
+  string id = 1;
+  string name = 2;
+  string ip_range = 3;
+  repeated HetznerNetworkSubnet subnets = 4;
+  repeated HetznerNetworkRoute routes = 5;
+  repeated HetznerNetworkServer servers = 6;
+  map<string, string> labels = 7;
+}
+
+message HetznerLoadBalancerServiceHealthCheck {
+  string protocol = 1;
+  int32 port = 2;
+  string interval = 3;
+  string timeout = 4;
+  int32 retries = 5;
+  string http_domain = 6;
+  string http_path = 7;
+}
+
+message HetznerLoadBalancerService {
+  string protocol = 1;
+  int32 listen_port = 2;
+  int32 destination_port = 3;
+  bool proxyprotocol = 4;
+  bool http_redirect_https = 5;
+  HetznerLoadBalancerServiceHealthCheck health_check = 6;
+}
+
+message HetznerLoadBalancerTarget {
+  string type = 1;
+  string server_id = 2;
+  string label_selector = 3;
+  string ip = 4;
+  HetznerLoadBalancerHealthStatus health_status = 5;
+}
+
+message HetznerLoadBalancer {
+  string id = 1;
+  string name = 2;
+  string load_balancer_type = 3;
+  string location = 4;
+  repeated string ipv4 = 5;
+  repeated string ipv6 = 6;
+  // round_robin, least_connections.
+  string algorithm = 7;
+  repeated HetznerLoadBalancerService services = 8;
+  repeated HetznerLoadBalancerTarget targets = 9;
+  int64 outgoing_bytes = 10;
+  int64 ingoing_bytes = 11;
+  int64 included_bytes = 12;
+  map<string, string> labels = 13;
+  repeated string private_ips = 14;
+}
+
+message HetznerPrimaryIp {
+  string id = 1;
+  string name = 2;
+  string ip = 3;
+  HetznerIpType type = 4;
+  string datacenter = 5;
+  // Attached server id; empty when unattached.
+  string server_id = 6;
+  string server_name = 7;
+  string dns_ptr = 8;
+  bool auto_delete = 9;
+  map<string, string> labels = 10;
+}
+
+message HetznerFloatingIp {
+  string id = 1;
+  string name = 2;
+  string ip = 3;
+  HetznerIpType type = 4;
+  string home_location = 5;
+  string server_id = 6;
+  string server_name = 7;
+  string dns_ptr = 8;
+  map<string, string> labels = 9;
+}
+
+message HetznerSshKey {
+  string id = 1;
+  string name = 2;
+  string fingerprint = 3;
+  string public_key = 4;
+  map<string, string> labels = 5;
+  google.protobuf.Timestamp created_at = 6;
+}
+
+message GetHetznerOverviewRequest {
+  string connection_id = 1 [(validate.rules).string.min_len = 1];
+}
+
+message GetHetznerOverviewResponse {
+  HetznerResourceCounts counts = 1;
+  HetznerMonthlyCostEstimate cost_estimate = 2;
+  repeated HetznerFinding findings = 3;
+  repeated HetznerReadIssue issues = 4;
+}
+
+message ListHetznerServersRequest {
+  string connection_id = 1 [(validate.rules).string.min_len = 1];
+  // Optional substring matched against name, public IPs or label values.
+  string query = 2;
+  string status = 3;
+  string location = 4;
+  // When set, only servers with this label key (and optional label_value).
+  string label_key = 5;
+  string label_value = 6;
+}
+
+message ListHetznerServersResponse {
+  repeated HetznerServerSummary servers = 1;
+}
+
+message GetHetznerServerRequest {
+  string connection_id = 1 [(validate.rules).string.min_len = 1];
+  string server_id = 2 [(validate.rules).string.min_len = 1];
+}
+
+message GetHetznerServerResponse {
+  HetznerServerDetail server = 1;
+}
+
+message GetHetznerServerMetricsRequest {
+  string connection_id = 1 [(validate.rules).string.min_len = 1];
+  string server_id = 2 [(validate.rules).string.min_len = 1];
+  HetznerMetricsWindow window = 3;
+}
+
+message GetHetznerServerMetricsResponse {
+  repeated HetznerMetricsSeries cpu = 1;
+  repeated HetznerMetricsSeries disk = 2;
+  repeated HetznerMetricsSeries network = 3;
+}
+
+message ListHetznerVolumesRequest {
+  string connection_id = 1 [(validate.rules).string.min_len = 1];
+  string query = 2;
+}
+
+message ListHetznerVolumesResponse {
+  repeated HetznerVolume volumes = 1;
+}
+
+message ListHetznerImagesRequest {
+  string connection_id = 1 [(validate.rules).string.min_len = 1];
+  string query = 2;
+  HetznerImageType type = 3;
+}
+
+message ListHetznerImagesResponse {
+  repeated HetznerImage images = 1;
+}
+
+message ListHetznerFirewallsRequest {
+  string connection_id = 1 [(validate.rules).string.min_len = 1];
+  string query = 2;
+}
+
+message ListHetznerFirewallsResponse {
+  repeated HetznerFirewall firewalls = 1;
+}
+
+message ListHetznerNetworksRequest {
+  string connection_id = 1 [(validate.rules).string.min_len = 1];
+  string query = 2;
+}
+
+message ListHetznerNetworksResponse {
+  repeated HetznerNetwork networks = 1;
+}
+
+message ListHetznerLoadBalancersRequest {
+  string connection_id = 1 [(validate.rules).string.min_len = 1];
+  string query = 2;
+}
+
+message ListHetznerLoadBalancersResponse {
+  repeated HetznerLoadBalancer load_balancers = 1;
+}
+
+message ListHetznerPrimaryIPsRequest {
+  string connection_id = 1 [(validate.rules).string.min_len = 1];
+  string query = 2;
+}
+
+message ListHetznerPrimaryIPsResponse {
+  repeated HetznerPrimaryIp primary_ips = 1;
+}
+
+message ListHetznerFloatingIPsRequest {
+  string connection_id = 1 [(validate.rules).string.min_len = 1];
+  string query = 2;
+}
+
+message ListHetznerFloatingIPsResponse {
+  repeated HetznerFloatingIp floating_ips = 1;
+}
+
+message ListHetznerSSHKeysRequest {
+  string connection_id = 1 [(validate.rules).string.min_len = 1];
+  string query = 2;
+}
+
+message ListHetznerSSHKeysResponse {
+  repeated HetznerSshKey ssh_keys = 1;
+}

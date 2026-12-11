@@ -34,6 +34,7 @@ type Handlers struct {
 	wasabiSvcServer     *application.WasabiServiceServer
 	cloudflareSvcServer *application.CloudflareServiceServer
 	porkbunSvcServer    *application.PorkbunServiceServer
+	hetznerSvcServer    *application.HetznerServiceServer
 	workspaceSvcServer  *application.GoogleWorkspaceServiceServer
 	notifySvcServer     *application.NotificationServiceServer
 	telegramSvcServer   *application.TelegramServiceServer
@@ -89,6 +90,7 @@ func SetupRoutes(cfg *config.AppConfig) (func(r *gin.Engine), *Handlers) {
 	wasabiSvcServer := application.NewWasabiServiceServer()
 	cloudflareSvcServer := application.NewCloudflareServiceServer()
 	porkbunSvcServer := application.NewPorkbunServiceServer()
+	hetznerSvcServer := application.NewHetznerServiceServer()
 	workspaceSvcServer := application.NewGoogleWorkspaceServiceServer()
 	notifySvcServer := application.NewNotificationServiceServer()
 	telegramSvcServer := application.NewTelegramServiceServer()
@@ -102,6 +104,7 @@ func SetupRoutes(cfg *config.AppConfig) (func(r *gin.Engine), *Handlers) {
 	neoboxv1connect.RegisterWasabiServiceHandler(server, wasabiSvcServer)
 	neoboxv1connect.RegisterCloudflareServiceHandler(server, cloudflareSvcServer)
 	neoboxv1connect.RegisterPorkbunServiceHandler(server, porkbunSvcServer)
+	neoboxv1connect.RegisterHetznerServiceHandler(server, hetznerSvcServer)
 	neoboxv1connect.RegisterGoogleWorkspaceServiceHandler(server, workspaceSvcServer)
 	neoboxv1connect.RegisterNotificationServiceHandler(server, notifySvcServer)
 	neoboxv1connect.RegisterTelegramServiceHandler(server, telegramSvcServer)
@@ -118,6 +121,7 @@ func SetupRoutes(cfg *config.AppConfig) (func(r *gin.Engine), *Handlers) {
 		neoboxv1connect.WasabiServiceName,
 		neoboxv1connect.CloudflareServiceName,
 		neoboxv1connect.PorkbunServiceName,
+		neoboxv1connect.HetznerServiceName,
 		neoboxv1connect.GoogleWorkspaceServiceName,
 		neoboxv1connect.NotificationServiceName,
 		neoboxv1connect.TelegramServiceName,
@@ -132,6 +136,7 @@ func SetupRoutes(cfg *config.AppConfig) (func(r *gin.Engine), *Handlers) {
 		wasabiSvcServer:     wasabiSvcServer,
 		cloudflareSvcServer: cloudflareSvcServer,
 		porkbunSvcServer:    porkbunSvcServer,
+		hetznerSvcServer:    hetznerSvcServer,
 		notifySvcServer:     notifySvcServer,
 		telegramSvcServer:   telegramSvcServer,
 	}
