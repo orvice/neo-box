@@ -46,9 +46,35 @@ func TestValidateInputs(t *testing.T) {
 		{"domain", ValidateDomainName("app.example.com"), true},
 		{"domain wildcard", ValidateDomainName("*.example.com"), false},
 		{"domain scheme", ValidateDomainName("https://app.example.com"), false},
+		{"compat date", ValidateCompatibilityDate("2026-02-29"), false},
+		{"compat date ok", ValidateCompatibilityDate("2026-02-28"), true},
+		{"compat date empty", ValidateCompatibilityDate(""), true},
+		{"compat date text", ValidateCompatibilityDate("tomorrow"), false},
 	} {
 		if (c.err == nil) != c.ok {
 			t.Errorf("%s: err = %v, want ok=%v", c.name, c.err, c.ok)
 		}
+	}
+}
+
+func TestNormalizeCompatibilityFlags(t *testing.T) {
+	got, err := NormalizeCompatibilityFlags([]string{" nodejs_compat", "", "nodejs_als", "nodejs_compat"})
+	if err != nil || strings.Join(got, ",") != "nodejs_compat,nodejs_als" {
+		t.Fatalf("flags = %v, %v", got, err)
+	}
+	if got, err := NormalizeCompatibilityFlags(nil); err != nil || got == nil || len(got) != 0 {
+		t.Fatalf("no flags = %#v, %v", got, err)
+	}
+	for _, bad := range []string{"Bad", "has space", "1abc", "a-b"} {
+		if _, err := NormalizeCompatibilityFlags([]string{bad}); err == nil {
+			t.Errorf("flag %q was accepted", bad)
+		}
+	}
+	many := make([]string, 0, 70)
+	for i := 0; i < 70; i++ {
+		many = append(many, "flag_"+strings.Repeat("a", i%3)+string(rune('a'+i%26))+string(rune('a'+i/26)))
+	}
+	if _, err := NormalizeCompatibilityFlags(many); err == nil {
+		t.Error("too many flags were accepted")
 	}
 }

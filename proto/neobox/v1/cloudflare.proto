@@ -93,6 +93,22 @@ service CloudflareService {
   // environment variables (secrets without values) and custom domains.
   rpc GetCloudflarePagesProject(GetCloudflarePagesProjectRequest) returns (GetCloudflarePagesProjectResponse);
   rpc ListCloudflarePagesDeployments(ListCloudflarePagesDeploymentsRequest) returns (ListCloudflarePagesDeploymentsResponse);
+  // GetCloudflarePagesDeployment reads one deployment with its build stages
+  // and whether it is the live production deployment.
+  rpc GetCloudflarePagesDeployment(GetCloudflarePagesDeploymentRequest) returns (GetCloudflarePagesDeploymentResponse);
+  // GetCloudflarePagesDeploymentLogs reads a deployment's build log live
+  // (the last lines when it is long). Needs Cloudflare Pages Read; stores
+  // and logs nothing.
+  rpc GetCloudflarePagesDeploymentLogs(GetCloudflarePagesDeploymentLogsRequest) returns (GetCloudflarePagesDeploymentLogsResponse);
+  // PurgeCloudflarePagesBuildCache clears the project's build cache.
+  rpc PurgeCloudflarePagesBuildCache(PurgeCloudflarePagesBuildCacheRequest) returns (PurgeCloudflarePagesBuildCacheResponse);
+  // RetryCloudflarePagesDomainValidation asks Cloudflare to validate a
+  // custom domain again; an active domain is a no-op.
+  rpc RetryCloudflarePagesDomainValidation(RetryCloudflarePagesDomainValidationRequest) returns (RetryCloudflarePagesDomainValidationResponse);
+  // UpdateCloudflarePagesRuntimeConfig changes one environment's
+  // compatibility date, compatibility flags and fail-open setting. It never
+  // touches environment variables or bindings.
+  rpc UpdateCloudflarePagesRuntimeConfig(UpdateCloudflarePagesRuntimeConfigRequest) returns (UpdateCloudflarePagesRuntimeConfigResponse);
   // CreateCloudflarePagesProject creates an empty Direct Upload project;
   // Neo Box does not upload files.
   rpc CreateCloudflarePagesProject(CreateCloudflarePagesProjectRequest) returns (CreateCloudflarePagesProjectResponse);
@@ -947,6 +963,29 @@ message CloudflarePagesDomain {
   string name = 1;
   // e.g. active, pending.
   string status = 2;
+  // Unset when Cloudflare does not say.
+  google.protobuf.Timestamp created_at = 3;
+  string certificate_authority = 4;
+  // Unset when Cloudflare sends none.
+  CloudflarePagesDomainValidation validation = 5;
+  CloudflarePagesDomainVerification verification = 6;
+}
+
+// CloudflarePagesDomainValidation is how a custom domain's certificate is
+// validated; the TXT record is what to add when the method needs one.
+message CloudflarePagesDomainValidation {
+  string status = 1;
+  string method = 2;
+  string txt_name = 3;
+  string txt_value = 4;
+  string error_message = 5;
+}
+
+// CloudflarePagesDomainVerification is whether the hostname points at the
+// project.
+message CloudflarePagesDomainVerification {
+  string status = 1;
+  string error_message = 2;
 }
 
 message CloudflarePagesBuildConfig {
@@ -971,6 +1010,40 @@ message CloudflarePagesDeployment {
   string stage_status = 10;
   bool is_skipped = 11;
   repeated string aliases = 12;
+  // Build stages in order; empty in lists that omit them.
+  repeated CloudflarePagesStage stages = 13;
+  // This is the production deployment currently serving traffic.
+  bool is_live_production = 14;
+}
+
+// CloudflarePagesStage is one build stage of a deployment: queued,
+// initialize, clone_repo, build or deploy.
+message CloudflarePagesStage {
+  string name = 1;
+  // success, active, failure, idle, canceled or skipped.
+  string status = 2;
+  // Unset for a stage not reached or not finished.
+  google.protobuf.Timestamp started_at = 3;
+  google.protobuf.Timestamp ended_at = 4;
+}
+
+// CloudflarePagesBinding is a Pages Functions binding's name and kind
+// (kv_namespace, d1, r2_bucket, durable_object, service, queue, ai,
+// hyperdrive, vectorize, analytics_engine, mtls_certificate, browser).
+// Nothing else about it is shown.
+message CloudflarePagesBinding {
+  string name = 1;
+  string type = 2;
+}
+
+// CloudflarePagesRuntime is one environment's Functions runtime settings.
+message CloudflarePagesRuntime {
+  string compatibility_date = 1;
+  repeated string compatibility_flags = 2;
+  // Unset when Cloudflare does not say.
+  optional bool always_use_latest_compatibility_date = 3;
+  optional bool fail_open = 4;
+  repeated CloudflarePagesBinding bindings = 5;
 }
 
 message GetCloudflarePagesProjectRequest {
@@ -991,6 +1064,10 @@ message GetCloudflarePagesProjectResponse {
   repeated CloudflarePagesEnvVar preview_env_vars = 9;
   repeated CloudflarePagesDomain domains = 10;
   repeated CloudflareReadIssue issues = 11;
+  CloudflarePagesRuntime production_runtime = 12;
+  CloudflarePagesRuntime preview_runtime = 13;
+  // The production deployment serving traffic; empty when none.
+  string live_deployment_id = 14;
 }
 
 message ListCloudflarePagesDeploymentsRequest {
@@ -1006,6 +1083,81 @@ message ListCloudflarePagesDeploymentsRequest {
 message ListCloudflarePagesDeploymentsResponse {
   repeated CloudflarePagesDeployment deployments = 1;
   CloudflarePageInfo page_info = 2;
+}
+
+message GetCloudflarePagesDeploymentRequest {
+  string connection_id = 1 [(validate.rules).string.min_len = 1];
+  string name = 2 [(validate.rules).string.min_len = 1];
+  string deployment_id = 3 [(validate.rules).string.min_len = 1];
+}
+
+message GetCloudflarePagesDeploymentResponse {
+  CloudflarePagesDeployment deployment = 1;
+}
+
+message CloudflarePagesLogLine {
+  // Unset when Cloudflare's timestamp could not be read.
+  google.protobuf.Timestamp time = 1;
+  string text = 2;
+}
+
+message GetCloudflarePagesDeploymentLogsRequest {
+  string connection_id = 1 [(validate.rules).string.min_len = 1];
+  string name = 2 [(validate.rules).string.min_len = 1];
+  string deployment_id = 3 [(validate.rules).string.min_len = 1];
+}
+
+message GetCloudflarePagesDeploymentLogsResponse {
+  // Oldest first.
+  repeated CloudflarePagesLogLine lines = 1;
+  // How many lines the build log has.
+  int32 total = 2;
+  // The early lines were left out; only the last ones are returned.
+  bool truncated = 3;
+}
+
+message PurgeCloudflarePagesBuildCacheRequest {
+  string connection_id = 1 [(validate.rules).string.min_len = 1];
+  string name = 2 [(validate.rules).string.min_len = 1];
+}
+
+message PurgeCloudflarePagesBuildCacheResponse {
+  CloudflareChangeResult result = 1;
+}
+
+message RetryCloudflarePagesDomainValidationRequest {
+  string connection_id = 1 [(validate.rules).string.min_len = 1];
+  string name = 2 [(validate.rules).string.min_len = 1];
+  string hostname = 3 [(validate.rules).string.min_len = 1];
+}
+
+message RetryCloudflarePagesDomainValidationResponse {
+  CloudflareChangeResult result = 1;
+}
+
+// CloudflarePagesCompatibilityFlags wraps the list so that an empty one can
+// be told from "leave the flags as they are".
+message CloudflarePagesCompatibilityFlags {
+  repeated string flags = 1;
+}
+
+message UpdateCloudflarePagesRuntimeConfigRequest {
+  string connection_id = 1 [(validate.rules).string.min_len = 1];
+  string name = 2 [(validate.rules).string.min_len = 1];
+  CloudflarePagesEnvironment environment = 3 [(validate.rules).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  // Fields left unset stay as they are.
+  // YYYY-MM-DD.
+  optional string compatibility_date = 4;
+  // Replaces the whole list.
+  optional CloudflarePagesCompatibilityFlags compatibility_flags = 5;
+  optional bool fail_open = 6;
+}
+
+message UpdateCloudflarePagesRuntimeConfigResponse {
+  CloudflareChangeResult result = 1;
 }
 
 message CreateCloudflarePagesProjectRequest {
@@ -1028,6 +1180,7 @@ message UpdateCloudflarePagesProjectRequest {
   optional string build_command = 4;
   optional string destination_dir = 5;
   optional string root_dir = 6;
+  optional bool build_caching = 7;
 }
 
 message UpdateCloudflarePagesProjectResponse {
@@ -1091,10 +1244,15 @@ message DeleteCloudflarePagesDomainRequest {
   string connection_id = 1 [(validate.rules).string.min_len = 1];
   string name = 2 [(validate.rules).string.min_len = 1];
   string hostname = 3 [(validate.rules).string.min_len = 1];
+  // Also delete the hostname's CNAME to the project's pages.dev address
+  // (and only that record) from the Account's Zone.
+  bool delete_dns = 4;
 }
 
 message DeleteCloudflarePagesDomainResponse {
   CloudflareChangeResult result = 1;
+  // What happened to the DNS record; the domain was removed whatever it says.
+  CloudflareTunnelRecordResult record = 2;
 }
 
 message SetCloudflarePagesEnvVarRequest {
