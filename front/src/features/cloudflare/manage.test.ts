@@ -1,10 +1,15 @@
 import {
+  CloudflarePagesBindingSchema,
   CloudflarePagesDeploymentSchema,
+  CloudflarePagesDomainSchema,
+  CloudflarePagesLogLineSchema,
+  CloudflarePagesStageSchema,
   CloudflareResourceOperationSchema,
   CloudflareTunnelRecordResultSchema,
   CloudflareWorkerDeploymentSchema,
 } from '@/gen/neobox/v1/cloudflare_pb'
 import { create } from '@bufbuild/protobuf'
+import { timestampFromDate } from '@bufbuild/protobuf/wkt'
 import { describe, expect, it } from 'vitest'
 import { CloudflareTunnelRecordStatus as RecordStatus } from '@/api/cloudflare'
 import {
@@ -12,18 +17,31 @@ import {
   actionLabel,
   bindingNameProblem,
   branchProblem,
+  buildLogText,
+  canRetryDomainValidation,
   canRollbackTo,
   changeOutcome,
+  compatibilityDateProblem,
+  compatibilityFlagsProblem,
   cronProblem,
   deploymentStatus,
   deploymentSucceeded,
+  domainDiagnosis,
   domainProblem,
+  domainStatus,
+  failedStage,
+  groupBindings,
   nameConfirmed,
   pagesRecordOutcome,
+  parseFlags,
   projectNameProblem,
   routeProblem,
+  sameFlags,
   secretValueProblem,
   servedVersions,
+  stageDuration,
+  stageLabel,
+  stageStatus,
   stateSummary,
   workersDevUrl,
 } from './manage'
@@ -258,5 +276,209 @@ describe('zone rules log wording', () => {
     expect(actionLabel({ action: 'reorder_http_rules' })).toBe(
       'Reordered HTTP rules'
     )
+  })
+})
+
+describe('Pages log wording', () => {
+  it('words the new Pages actions', () => {
+    expect(actionLabel({ action: 'purge_build_cache' })).toBe(
+      'Purged build cache'
+    )
+    expect(actionLabel({ action: 'retry_domain_validation' })).toBe(
+      'Retried domain validation'
+    )
+    expect(actionLabel({ action: 'update_runtime_config' })).toBe(
+      'Changed runtime settings'
+    )
+  })
+
+  it('tells that a Pages domain CNAME was deleted', () => {
+    const r = create(CloudflareTunnelRecordResultSchema, {
+      status: RecordStatus.DELETED,
+    })
+    expect(pagesRecordOutcome(r)).toEqual({
+      tone: 'success',
+      message: 'The CNAME to the project was deleted.',
+    })
+    const kept = create(CloudflareTunnelRecordResultSchema, {
+      status: RecordStatus.KEPT,
+      message: 'left alone',
+    })
+    expect(pagesRecordOutcome(kept)).toEqual({
+      tone: 'warning',
+      message: 'left alone',
+    })
+  })
+})
+
+describe('Pages deployment stages and build logs', () => {
+  const at = (s: number, ms = 0) => timestampFromDate(new Date(s * 1000 + ms))
+  const stage = (over: object) =>
+    create(CloudflarePagesStageSchema, { name: 'build', ...over })
+
+  it('words stages and their status', () => {
+    expect(stageLabel('clone_repo')).toBe('Clone repository')
+    expect(stageLabel('some_new_stage')).toBe('some new stage')
+    expect(stageStatus(stage({ status: 'success' })).label).toBe('Success')
+    expect(stageStatus(stage({ status: 'failure' })).label).toBe('Failed')
+    expect(stageStatus(stage({ status: 'active' })).label).toBe('Running')
+    expect(stageStatus(stage({ status: 'idle' })).label).toBe('Not started')
+    expect(stageStatus(stage({ status: 'weird' })).label).toBe('weird')
+  })
+
+  it('measures how long a stage took', () => {
+    expect(stageDuration(stage({}))).toBe('-')
+    expect(stageDuration(stage({ startedAt: at(10) }))).toBe('-')
+    expect(
+      stageDuration(stage({ startedAt: at(10), endedAt: at(10, 250) }))
+    ).toBe('250ms')
+    expect(stageDuration(stage({ startedAt: at(10), endedAt: at(22) }))).toBe(
+      '12s'
+    )
+    expect(stageDuration(stage({ startedAt: at(0), endedAt: at(65) }))).toBe(
+      '1m 05s'
+    )
+    expect(stageDuration(stage({ startedAt: at(10), endedAt: at(5) }))).toBe(
+      '-'
+    )
+  })
+
+  it('finds the failed stage', () => {
+    const ok = stage({ name: 'clone_repo', status: 'success' })
+    const bad = stage({ name: 'build', status: 'failure' })
+    expect(failedStage([ok, bad])?.name).toBe('build')
+    expect(failedStage([ok])).toBeUndefined()
+    expect(failedStage([])).toBeUndefined()
+  })
+
+  it('renders the build log as text, with times when known', () => {
+    const line = (text: string, time?: ReturnType<typeof at>) =>
+      create(CloudflarePagesLogLineSchema, { text, time })
+    expect(buildLogText([])).toBe('')
+    expect(
+      buildLogText([
+        line('Cloning', at(1_800_000_000, 5)),
+        line('no time here'),
+      ])
+    ).toBe('08:00:00.005  Cloning\nno time here')
+  })
+})
+
+describe('Pages domain diagnostics', () => {
+  const dom = (over: object) =>
+    create(CloudflarePagesDomainSchema, { name: 'www.example.com', ...over })
+
+  it('offers a retry for a domain that is not active', () => {
+    expect(canRetryDomainValidation(dom({ status: 'active' }))).toBe(false)
+    expect(canRetryDomainValidation(dom({ status: 'pending' }))).toBe(true)
+    expect(canRetryDomainValidation(dom({ status: 'error' }))).toBe(true)
+    expect(canRetryDomainValidation(dom({ status: '' }))).toBe(true)
+  })
+
+  it('colours the domain status', () => {
+    expect(domainStatus(dom({ status: 'active' })).label).toBe('active')
+    expect(domainStatus(dom({ status: 'active' })).className).toMatch(/success/)
+    expect(domainStatus(dom({ status: 'error' })).className).toMatch(/danger/)
+    expect(domainStatus(dom({ status: 'pending' })).className).toMatch(
+      /warning/
+    )
+    expect(domainStatus(dom({ status: '' })).label).toBe('unknown')
+  })
+
+  it('explains why a domain is not active, and what to add to DNS', () => {
+    expect(domainDiagnosis(dom({ status: 'active' }))).toEqual({ lines: [] })
+    const d = dom({
+      status: 'pending',
+      validation: {
+        status: 'pending',
+        method: 'txt',
+        txtName: '_acme-challenge.www.example.com',
+        txtValue: 'token-abc',
+        errorMessage: 'waiting for the TXT record',
+      },
+      verification: { status: 'pending', errorMessage: 'CNAME not found' },
+    })
+    expect(domainDiagnosis(d)).toEqual({
+      lines: [
+        'Verification: CNAME not found',
+        'Certificate: waiting for the TXT record',
+      ],
+      txt: { name: '_acme-challenge.www.example.com', value: 'token-abc' },
+    })
+    // Without error messages the statuses are all there is to say.
+    const quiet = dom({
+      status: 'pending',
+      validation: { status: 'initializing', method: 'http' },
+      verification: { status: 'pending' },
+    })
+    expect(domainDiagnosis(quiet)).toEqual({
+      lines: [
+        'Verification pending',
+        'Certificate validation initializing (http)',
+      ],
+    })
+    expect(domainDiagnosis(dom({ status: 'pending' }))).toEqual({ lines: [] })
+  })
+})
+
+describe('Pages runtime and bindings', () => {
+  it('groups bindings by kind', () => {
+    const b = (name: string, type: string) =>
+      create(CloudflarePagesBindingSchema, { name, type })
+    expect(groupBindings([])).toEqual([])
+    expect(
+      groupBindings([
+        b('CACHE', 'kv_namespace'),
+        b('SESSIONS', 'kv_namespace'),
+        b('DB', 'd1'),
+        b('X', 'brand_new'),
+      ])
+    ).toEqual([
+      {
+        type: 'kv_namespace',
+        label: 'KV namespace',
+        names: ['CACHE', 'SESSIONS'],
+      },
+      { type: 'd1', label: 'D1 database', names: ['DB'] },
+      { type: 'brand_new', label: 'brand new', names: ['X'] },
+    ])
+  })
+
+  it('checks the compatibility date', () => {
+    expect(compatibilityDateProblem('2026-01-31')).toBeUndefined()
+    expect(compatibilityDateProblem(' 2026-01-31 ')).toBeUndefined()
+    expect(compatibilityDateProblem('')).toBeUndefined()
+    expect(compatibilityDateProblem('2026-02-30')).toMatch(/calendar/)
+    expect(compatibilityDateProblem('2026-13-01')).toBeTruthy()
+    expect(compatibilityDateProblem('31/01/2026')).toMatch(/2026-01-31/)
+    expect(compatibilityDateProblem('tomorrow')).toBeTruthy()
+  })
+
+  it('parses and checks compatibility flags', () => {
+    expect(parseFlags('')).toEqual([])
+    expect(parseFlags(' nodejs_compat,nodejs_als  nodejs_compat\n x ')).toEqual(
+      ['nodejs_compat', 'nodejs_als', 'x']
+    )
+    expect(
+      compatibilityFlagsProblem('nodejs_compat, nodejs_als')
+    ).toBeUndefined()
+    expect(compatibilityFlagsProblem('')).toBeUndefined()
+    expect(compatibilityFlagsProblem('Bad-Flag')).toMatch(/Bad-Flag/)
+    expect(compatibilityFlagsProblem('1abc')).toBeTruthy()
+    expect(
+      compatibilityFlagsProblem(
+        Array.from(
+          { length: 65 },
+          (_, i) =>
+            `f_${String.fromCharCode(97 + (i % 26))}${String.fromCharCode(97 + Math.floor(i / 26))}`
+        ).join(' ')
+      )
+    ).toMatch(/64/)
+  })
+
+  it('compares flag lists', () => {
+    expect(sameFlags(['a', 'b'], ['a', 'b'])).toBe(true)
+    expect(sameFlags(['a', 'b'], ['b', 'a'])).toBe(false)
+    expect(sameFlags([], ['a'])).toBe(false)
   })
 })

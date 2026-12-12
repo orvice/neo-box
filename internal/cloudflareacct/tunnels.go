@@ -399,10 +399,6 @@ func pointsAt(r cloudflare.DNSRecord, target string) bool {
 	return r.Type == "CNAME" && strings.EqualFold(strings.TrimSuffix(r.Content, "."), target)
 }
 
-func pointsAtTunnel(r cloudflare.DNSRecord, tunnelID string) bool {
-	return pointsAt(r, cloudflare.TunnelCNAMETarget(tunnelID))
-}
-
 // pointHostnameAtTunnel makes sure hostname has a proxied CNAME to the
 // Tunnel. It never replaces a record that is something else.
 func (a *Account) pointHostnameAtTunnel(ctx context.Context, actor Actor, tunnelID, hostname string) RecordResult {
@@ -445,6 +441,13 @@ func (a *Account) pointHostnameAt(ctx context.Context, actor Actor, hostname, ta
 // removeHostnameRecord deletes hostname's CNAME to the Tunnel, and only
 // that.
 func (a *Account) removeHostnameRecord(ctx context.Context, actor Actor, tunnelID, hostname string) RecordResult {
+	return a.removeCNAMETo(ctx, actor, hostname, cloudflare.TunnelCNAMETarget(tunnelID), "this tunnel")
+}
+
+// removeCNAMETo deletes hostname's CNAME to target, in whichever Zone of
+// the Account holds it, and only that: any other record of the hostname
+// stays. subject says what target is, for messages.
+func (a *Account) removeCNAMETo(ctx context.Context, actor Actor, hostname, target, subject string) RecordResult {
 	zone, err := a.zoneFor(ctx, hostname)
 	switch {
 	case errors.Is(err, ErrZoneNotFound):
@@ -457,7 +460,7 @@ func (a *Account) removeHostnameRecord(ctx context.Context, actor Actor, tunnelI
 		return RecordResult{Status: RecordFailed, Message: dnsProblem(a.classify(ctx, err, "read DNS records", "DNS Read"))}
 	}
 	for _, r := range existing {
-		if !pointsAtTunnel(r, tunnelID) {
+		if !pointsAt(r, target) {
 			continue
 		}
 		if _, err := a.DeleteRecord(ctx, actor, zone.ID, r.ID); err != nil {
@@ -465,7 +468,7 @@ func (a *Account) removeHostnameRecord(ctx context.Context, actor Actor, tunnelI
 		}
 		return RecordResult{Status: RecordDeleted, RecordID: r.ID}
 	}
-	return RecordResult{Status: RecordKept, Message: hostname + " has no CNAME to this tunnel, so no DNS record was deleted"}
+	return RecordResult{Status: RecordKept, Message: hostname + " has no CNAME to " + subject + ", so no DNS record was deleted"}
 }
 
 func dnsProblem(err error) string { return truncate(err.Error(), maxErrorChars) }

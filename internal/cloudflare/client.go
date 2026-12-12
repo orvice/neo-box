@@ -635,6 +635,7 @@ type PagesProject struct {
 	CreatedOn        time.Time `json:"created_on"`
 	// CanonicalDeployment is the newest production deployment.
 	CanonicalDeployment *struct {
+		ID  string `json:"id"`
 		URL string `json:"url"`
 	} `json:"canonical_deployment"`
 	// The rest is filled by GetPagesProject; the list leaves it out.
@@ -657,10 +658,33 @@ func (c *Client) ListPagesProjects(ctx context.Context, accountID string) ([]Pag
 	return all, err
 }
 
-// PagesDomain is a custom domain of a Pages project.
+// PagesDomain is a custom domain of a Pages project, with what Cloudflare
+// reports about validating it.
 type PagesDomain struct {
 	Name   string `json:"name"`
 	Status string `json:"status"`
+	// CreatedOn is zero when Cloudflare does not say.
+	CreatedOn            time.Time `json:"created_on"`
+	CertificateAuthority string    `json:"certificate_authority"`
+	// ValidationData and VerificationData are nil when Cloudflare sends none
+	// (e.g. for an active domain on some plans).
+	ValidationData   *PagesDomainValidation   `json:"validation_data"`
+	VerificationData *PagesDomainVerification `json:"verification_data"`
+}
+
+// PagesDomainValidation is how the domain's certificate is validated.
+type PagesDomainValidation struct {
+	Status       string `json:"status"`
+	Method       string `json:"method"`
+	TXTName      string `json:"txt_name"`
+	TXTValue     string `json:"txt_value"`
+	ErrorMessage string `json:"error_message"`
+}
+
+// PagesDomainVerification is whether the hostname points at the project.
+type PagesDomainVerification struct {
+	Status       string `json:"status"`
+	ErrorMessage string `json:"error_message"`
 }
 
 func (c *Client) ListPagesDomains(ctx context.Context, accountID, project string) ([]PagesDomain, error) {

@@ -109,6 +109,39 @@ type PagesProject struct {
 	ProductionEnv, PreviewEnv             map[string]EnvVar
 	Deployments                           []*PagesDeployment
 	CanonicalID                           string
+	// BuildCaching is nil until set: the fake then reports it on.
+	BuildCaching *bool
+	// PurgedCaches counts the build cache purges received.
+	PurgedCaches int
+	// ProductionRuntime and PreviewRuntime are the Functions runtime
+	// settings and bindings of each environment.
+	ProductionRuntime, PreviewRuntime PagesRuntime
+	// DomainDetails holds what the fake reports about validating a custom
+	// domain; DomainRetries counts the validation retries received, and
+	// RetryStatus is the status a retry moves the domain to (none: stays).
+	DomainDetails map[string]PagesDomainDetail
+	DomainRetries map[string]int
+	RetryStatus   map[string]string
+}
+
+// PagesRuntime is one environment's Functions runtime settings. Bindings
+// maps Cloudflare's binding key (kv_namespaces, d1_databases, ...) to the
+// bindings of that kind by name; the fake returns their settings as given.
+type PagesRuntime struct {
+	CompatibilityDate  string
+	CompatibilityFlags []string
+	FailOpen           *bool
+	AlwaysUseLatest    *bool
+	Bindings           map[string]map[string]map[string]any
+}
+
+// PagesDomainDetail is a custom domain's validation report.
+type PagesDomainDetail struct {
+	CertificateAuthority                  string
+	ValidationStatus, ValidationMethod    string
+	TXTName, TXTValue, ValidationError    string
+	VerificationStatus, VerificationError string
+	NoValidation, NoVerification          bool
 }
 
 // Request is one request the fake received.
@@ -769,7 +802,7 @@ func (s *Server) pages(w http.ResponseWriter, r *http.Request, tok *Token, parts
 				if status == "" {
 					status = "active"
 				}
-				out = append(out, map[string]any{"name": d, "status": status})
+				out = append(out, domainJSON(p, d, status))
 			}
 			ok(w, out, nil)
 			return

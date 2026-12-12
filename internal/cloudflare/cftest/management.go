@@ -17,6 +17,12 @@ type PagesDeployment struct {
 	// Status is the status of the last stage: "success", "failure" or
 	// "active".
 	Status string
+	// Logs are the build log lines; NoLogs makes the log answer 404 as
+	// Cloudflare does for a deployment that never built.
+	Logs   []string
+	NoLogs bool
+	// LogsTotal overrides the reported total (0: the number of lines).
+	LogsTotal int
 }
 
 // --- Workers: management ---
@@ -451,6 +457,12 @@ type PagesProjectState struct {
 	ProductionEnv, PreviewEnv map[string]EnvVar
 	CanonicalID               string
 	DeploymentIDs             []string
+	BuildCaching              *bool
+	PurgedCaches              int
+	ProductionRuntime         PagesRuntime
+	PreviewRuntime            PagesRuntime
+	DomainRetries             map[string]int
+	DomainStatus              map[string]string
 }
 
 func (s *Server) project(account, name string) *PagesProject {
@@ -474,6 +486,18 @@ func (s *Server) Project(account, name string) PagesProjectState {
 		Exists: true, ProductionBranch: p.ProductionBranch, BuildCommand: p.BuildCommand, DestDir: p.DestinationDir,
 		Domains: append([]string(nil), p.Domains...), CanonicalID: p.CanonicalID,
 		ProductionEnv: copyEnv(p.ProductionEnv), PreviewEnv: copyEnv(p.PreviewEnv),
+		PurgedCaches: p.PurgedCaches, ProductionRuntime: p.ProductionRuntime, PreviewRuntime: p.PreviewRuntime,
+		DomainRetries: map[string]int{}, DomainStatus: map[string]string{},
+	}
+	if p.BuildCaching != nil {
+		v := *p.BuildCaching
+		st.BuildCaching = &v
+	}
+	for k, v := range p.DomainRetries {
+		st.DomainRetries[k] = v
+	}
+	for k, v := range p.DomainStatus {
+		st.DomainStatus[k] = v
 	}
 	for _, d := range p.Deployments {
 		st.DeploymentIDs = append(st.DeploymentIDs, d.ID)
@@ -542,7 +566,9 @@ func (s *Server) managePages(w http.ResponseWriter, r *http.Request, tok *Token,
 		handled = true
 	case rest == "domains" && r.Method == http.MethodPost:
 		handled = true
-	case strings.HasPrefix(rest, "domains/") && r.Method == http.MethodDelete:
+	case strings.HasPrefix(rest, "domains/") && (r.Method == http.MethodDelete || r.Method == http.MethodPatch):
+		handled = true
+	case rest == "purge_build_cache" && r.Method == http.MethodPost:
 		handled = true
 	}
 	if !handled {
@@ -602,6 +628,30 @@ func (s *Server) managePages(w http.ResponseWriter, r *http.Request, tok *Token,
 		}
 		p.DomainStatus[name] = "pending"
 		ok(w, map[string]any{"name": name, "status": "pending"}, nil)
+	case rest == "purge_build_cache":
+		p.PurgedCaches++
+		ok(w, nil, nil)
+	case r.Method == http.MethodPatch: // domains/{name} retries validation
+		name := strings.TrimPrefix(rest, "domains/")
+		if !containsStr(p.Domains, name) || strings.HasSuffix(name, ".pages.dev") {
+			Fail(w, http.StatusNotFound, 8000018, "Domain not found")
+			return true
+		}
+		if p.DomainRetries == nil {
+			p.DomainRetries = map[string]int{}
+		}
+		p.DomainRetries[name]++
+		if st := p.RetryStatus[name]; st != "" {
+			if p.DomainStatus == nil {
+				p.DomainStatus = map[string]string{}
+			}
+			p.DomainStatus[name] = st
+		}
+		status := p.DomainStatus[name]
+		if status == "" {
+			status = "active"
+		}
+		ok(w, domainJSON(p, name, status), nil)
 	default: // domains/{name} DELETE
 		name := strings.TrimPrefix(rest, "domains/")
 		if !containsStr(p.Domains, name) || strings.HasSuffix(name, ".pages.dev") {
@@ -646,6 +696,20 @@ func (s *Server) deploymentRoute(w http.ResponseWriter, r *http.Request, p *Page
 			}
 		}
 		ok(w, nil, nil)
+	case len(parts) == 3 && parts[1] == "history" && parts[2] == "logs" && r.Method == http.MethodGet:
+		if d.NoLogs {
+			Fail(w, http.StatusNotFound, 8000009, "Logs not found.")
+			return
+		}
+		data := []map[string]any{}
+		for i, l := range d.Logs {
+			data = append(data, map[string]any{"line": l, "ts": fmt.Sprintf("2026-09-01T00:00:%02d.000Z", i%60)})
+		}
+		total := d.LogsTotal
+		if total == 0 {
+			total = len(data)
+		}
+		ok(w, map[string]any{"data": data, "total": total, "includes_container_logs": true}, nil)
 	case len(parts) == 2 && parts[1] == "retry" && r.Method == http.MethodPost:
 		s.nextID++
 		nd := &PagesDeployment{ID: fmt.Sprintf("dpl-%d", s.nextID), Environment: d.Environment, Branch: d.Branch, Status: "active"}
@@ -671,10 +735,29 @@ func (s *Server) patchProject(w http.ResponseWriter, p *PagesProject, body map[s
 		p.BuildCommand, _ = bc["build_command"].(string)
 		p.DestinationDir, _ = bc["destination_dir"].(string)
 		p.RootDir, _ = bc["root_dir"].(string)
+		if v, has := bc["build_caching"].(bool); has {
+			p.BuildCaching = &v
+		}
 	}
 	if dc, has := body["deployment_configs"].(map[string]any); has {
 		for env, target := range map[string]*map[string]EnvVar{"production": &p.ProductionEnv, "preview": &p.PreviewEnv} {
 			cfg, _ := dc[env].(map[string]any)
+			rt := &p.ProductionRuntime
+			if env == "preview" {
+				rt = &p.PreviewRuntime
+			}
+			if v, has := cfg["compatibility_date"].(string); has {
+				rt.CompatibilityDate = v
+			}
+			if v, has := cfg["compatibility_flags"].([]any); has {
+				rt.CompatibilityFlags = nil
+				for _, f := range v {
+					rt.CompatibilityFlags = append(rt.CompatibilityFlags, f.(string))
+				}
+			}
+			if v, has := cfg["fail_open"].(bool); has {
+				rt.FailOpen = &v
+			}
 			vars, _ := cfg["env_vars"].(map[string]any)
 			if *target == nil {
 				*target = map[string]EnvVar{}
@@ -722,11 +805,11 @@ func (s *Server) projectJSON(p *PagesProject) map[string]any {
 		"production_branch": p.ProductionBranch, "created_on": "2026-08-01T00:00:00Z",
 		"build_config": map[string]any{
 			"build_command": p.BuildCommand, "destination_dir": p.DestinationDir, "root_dir": p.RootDir,
-			"build_caching": true,
+			"build_caching": p.BuildCaching == nil || *p.BuildCaching,
 		},
 		"deployment_configs": map[string]any{
-			"production": map[string]any{"env_vars": envJSON(p.ProductionEnv), "compatibility_date": "2026-01-01"},
-			"preview":    map[string]any{"env_vars": envJSON(p.PreviewEnv), "compatibility_date": "2026-01-01"},
+			"production": runtimeJSON(p.ProductionRuntime, envJSON(p.ProductionEnv)),
+			"preview":    runtimeJSON(p.PreviewRuntime, envJSON(p.PreviewEnv)),
 		},
 	}
 	if p.Repo != "" {
@@ -735,8 +818,53 @@ func (s *Server) projectJSON(p *PagesProject) map[string]any {
 			"owner": owner, "repo_name": name, "production_branch": p.ProductionBranch,
 		}}
 	}
-	if p.CanonicalURL != "" {
-		out["canonical_deployment"] = map[string]any{"url": p.CanonicalURL}
+	if p.CanonicalURL != "" || p.CanonicalID != "" {
+		cd := map[string]any{}
+		if p.CanonicalURL != "" {
+			cd["url"] = p.CanonicalURL
+		}
+		if p.CanonicalID != "" {
+			cd["id"] = p.CanonicalID
+		}
+		out["canonical_deployment"] = cd
+	}
+	return out
+}
+
+func runtimeJSON(rt PagesRuntime, env map[string]any) map[string]any {
+	date := rt.CompatibilityDate
+	if date == "" {
+		date = "2026-01-01"
+	}
+	out := map[string]any{"env_vars": env, "compatibility_date": date, "compatibility_flags": append([]string{}, rt.CompatibilityFlags...)}
+	if rt.FailOpen != nil {
+		out["fail_open"] = *rt.FailOpen
+	}
+	if rt.AlwaysUseLatest != nil {
+		out["always_use_latest_compatibility_date"] = *rt.AlwaysUseLatest
+	}
+	for kind, byName := range rt.Bindings {
+		out[kind] = byName
+	}
+	return out
+}
+
+func domainJSON(p *PagesProject, name, status string) map[string]any {
+	out := map[string]any{"name": name, "status": status}
+	det, has := p.DomainDetails[name]
+	if !has {
+		return out
+	}
+	out["created_on"] = "2026-09-02T00:00:00Z"
+	out["certificate_authority"] = det.CertificateAuthority
+	if !det.NoValidation {
+		out["validation_data"] = map[string]any{
+			"status": det.ValidationStatus, "method": det.ValidationMethod,
+			"txt_name": det.TXTName, "txt_value": det.TXTValue, "error_message": det.ValidationError,
+		}
+	}
+	if !det.NoVerification {
+		out["verification_data"] = map[string]any{"status": det.VerificationStatus, "error_message": det.VerificationError}
 	}
 	return out
 }
@@ -754,7 +882,35 @@ func deploymentJSONPages(p *PagesProject, d *PagesDeployment) map[string]any {
 			"branch": d.Branch, "commit_hash": "abc123", "commit_message": "deploy " + d.ID,
 		}},
 		"latest_stage": map[string]any{"name": stage, "status": d.Status},
+		"stages":       stagesJSON(d),
 	}
 }
 
 func containsStr(list []string, v string) bool { return contains(list, v) }
+
+// stagesJSON are a deployment's stages: every stage before the last
+// succeeded; the last one has the deployment's status.
+func stagesJSON(d *PagesDeployment) []map[string]any {
+	names := []string{"queued", "initialize", "clone_repo", "build", "deploy"}
+	last := len(names) - 1
+	if d.Status == "active" {
+		last = 3
+	}
+	out := []map[string]any{}
+	for i, n := range names {
+		st := map[string]any{"name": n, "status": "idle", "started_on": nil, "ended_on": nil}
+		switch {
+		case i < last:
+			st["status"] = "success"
+			st["started_on"], st["ended_on"] = fmt.Sprintf("2026-09-01T00:00:%02dZ", i), fmt.Sprintf("2026-09-01T00:00:%02dZ", i+1)
+		case i == last:
+			st["status"] = d.Status
+			st["started_on"] = fmt.Sprintf("2026-09-01T00:00:%02dZ", i)
+			if d.Status != "active" {
+				st["ended_on"] = fmt.Sprintf("2026-09-01T00:00:%02dZ", i+1)
+			}
+		}
+		out = append(out, st)
+	}
+	return out
+}

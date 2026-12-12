@@ -123,6 +123,21 @@ const (
 	// CloudflareServiceListCloudflarePagesDeploymentsProcedure is the procedure name of the
 	// CloudflareService's ListCloudflarePagesDeployments RPC.
 	CloudflareServiceListCloudflarePagesDeploymentsProcedure = "/neobox.v1.CloudflareService/ListCloudflarePagesDeployments"
+	// CloudflareServiceGetCloudflarePagesDeploymentProcedure is the procedure name of the
+	// CloudflareService's GetCloudflarePagesDeployment RPC.
+	CloudflareServiceGetCloudflarePagesDeploymentProcedure = "/neobox.v1.CloudflareService/GetCloudflarePagesDeployment"
+	// CloudflareServiceGetCloudflarePagesDeploymentLogsProcedure is the procedure name of the
+	// CloudflareService's GetCloudflarePagesDeploymentLogs RPC.
+	CloudflareServiceGetCloudflarePagesDeploymentLogsProcedure = "/neobox.v1.CloudflareService/GetCloudflarePagesDeploymentLogs"
+	// CloudflareServicePurgeCloudflarePagesBuildCacheProcedure is the procedure name of the
+	// CloudflareService's PurgeCloudflarePagesBuildCache RPC.
+	CloudflareServicePurgeCloudflarePagesBuildCacheProcedure = "/neobox.v1.CloudflareService/PurgeCloudflarePagesBuildCache"
+	// CloudflareServiceRetryCloudflarePagesDomainValidationProcedure is the procedure name of the
+	// CloudflareService's RetryCloudflarePagesDomainValidation RPC.
+	CloudflareServiceRetryCloudflarePagesDomainValidationProcedure = "/neobox.v1.CloudflareService/RetryCloudflarePagesDomainValidation"
+	// CloudflareServiceUpdateCloudflarePagesRuntimeConfigProcedure is the procedure name of the
+	// CloudflareService's UpdateCloudflarePagesRuntimeConfig RPC.
+	CloudflareServiceUpdateCloudflarePagesRuntimeConfigProcedure = "/neobox.v1.CloudflareService/UpdateCloudflarePagesRuntimeConfig"
 	// CloudflareServiceCreateCloudflarePagesProjectProcedure is the procedure name of the
 	// CloudflareService's CreateCloudflarePagesProject RPC.
 	CloudflareServiceCreateCloudflarePagesProjectProcedure = "/neobox.v1.CloudflareService/CreateCloudflarePagesProject"
@@ -435,6 +450,41 @@ var (
 			Procedure:  CloudflareServiceListCloudflarePagesDeploymentsProcedure,
 		}
 	})
+	cloudflareServiceGetCloudflarePagesDeploymentSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_neobox_v1_cloudflare_proto.Services().ByName("CloudflareService").Methods().ByName("GetCloudflarePagesDeployment"),
+			Procedure:  CloudflareServiceGetCloudflarePagesDeploymentProcedure,
+		}
+	})
+	cloudflareServiceGetCloudflarePagesDeploymentLogsSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_neobox_v1_cloudflare_proto.Services().ByName("CloudflareService").Methods().ByName("GetCloudflarePagesDeploymentLogs"),
+			Procedure:  CloudflareServiceGetCloudflarePagesDeploymentLogsProcedure,
+		}
+	})
+	cloudflareServicePurgeCloudflarePagesBuildCacheSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_neobox_v1_cloudflare_proto.Services().ByName("CloudflareService").Methods().ByName("PurgeCloudflarePagesBuildCache"),
+			Procedure:  CloudflareServicePurgeCloudflarePagesBuildCacheProcedure,
+		}
+	})
+	cloudflareServiceRetryCloudflarePagesDomainValidationSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_neobox_v1_cloudflare_proto.Services().ByName("CloudflareService").Methods().ByName("RetryCloudflarePagesDomainValidation"),
+			Procedure:  CloudflareServiceRetryCloudflarePagesDomainValidationProcedure,
+		}
+	})
+	cloudflareServiceUpdateCloudflarePagesRuntimeConfigSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_neobox_v1_cloudflare_proto.Services().ByName("CloudflareService").Methods().ByName("UpdateCloudflarePagesRuntimeConfig"),
+			Procedure:  CloudflareServiceUpdateCloudflarePagesRuntimeConfigProcedure,
+		}
+	})
 	cloudflareServiceCreateCloudflarePagesProjectSpec = sync.OnceValue(func() connect.Spec {
 		return connect.Spec{
 			StreamType: connect.StreamTypeUnary,
@@ -693,6 +743,22 @@ type CloudflareServiceClient interface {
 	// environment variables (secrets without values) and custom domains.
 	GetCloudflarePagesProject(context.Context, *v1.GetCloudflarePagesProjectRequest) (*v1.GetCloudflarePagesProjectResponse, error)
 	ListCloudflarePagesDeployments(context.Context, *v1.ListCloudflarePagesDeploymentsRequest) (*v1.ListCloudflarePagesDeploymentsResponse, error)
+	// GetCloudflarePagesDeployment reads one deployment with its build stages
+	// and whether it is the live production deployment.
+	GetCloudflarePagesDeployment(context.Context, *v1.GetCloudflarePagesDeploymentRequest) (*v1.GetCloudflarePagesDeploymentResponse, error)
+	// GetCloudflarePagesDeploymentLogs reads a deployment's build log live
+	// (the last lines when it is long). Needs Cloudflare Pages Read; stores
+	// and logs nothing.
+	GetCloudflarePagesDeploymentLogs(context.Context, *v1.GetCloudflarePagesDeploymentLogsRequest) (*v1.GetCloudflarePagesDeploymentLogsResponse, error)
+	// PurgeCloudflarePagesBuildCache clears the project's build cache.
+	PurgeCloudflarePagesBuildCache(context.Context, *v1.PurgeCloudflarePagesBuildCacheRequest) (*v1.PurgeCloudflarePagesBuildCacheResponse, error)
+	// RetryCloudflarePagesDomainValidation asks Cloudflare to validate a
+	// custom domain again; an active domain is a no-op.
+	RetryCloudflarePagesDomainValidation(context.Context, *v1.RetryCloudflarePagesDomainValidationRequest) (*v1.RetryCloudflarePagesDomainValidationResponse, error)
+	// UpdateCloudflarePagesRuntimeConfig changes one environment's
+	// compatibility date, compatibility flags and fail-open setting. It never
+	// touches environment variables or bindings.
+	UpdateCloudflarePagesRuntimeConfig(context.Context, *v1.UpdateCloudflarePagesRuntimeConfigRequest) (*v1.UpdateCloudflarePagesRuntimeConfigResponse, error)
 	// CreateCloudflarePagesProject creates an empty Direct Upload project;
 	// Neo Box does not upload files.
 	CreateCloudflarePagesProject(context.Context, *v1.CreateCloudflarePagesProjectRequest) (*v1.CreateCloudflarePagesProjectResponse, error)
@@ -836,6 +902,22 @@ type CloudflareServiceHandler interface {
 	// environment variables (secrets without values) and custom domains.
 	GetCloudflarePagesProject(context.Context, *v1.GetCloudflarePagesProjectRequest) (*v1.GetCloudflarePagesProjectResponse, error)
 	ListCloudflarePagesDeployments(context.Context, *v1.ListCloudflarePagesDeploymentsRequest) (*v1.ListCloudflarePagesDeploymentsResponse, error)
+	// GetCloudflarePagesDeployment reads one deployment with its build stages
+	// and whether it is the live production deployment.
+	GetCloudflarePagesDeployment(context.Context, *v1.GetCloudflarePagesDeploymentRequest) (*v1.GetCloudflarePagesDeploymentResponse, error)
+	// GetCloudflarePagesDeploymentLogs reads a deployment's build log live
+	// (the last lines when it is long). Needs Cloudflare Pages Read; stores
+	// and logs nothing.
+	GetCloudflarePagesDeploymentLogs(context.Context, *v1.GetCloudflarePagesDeploymentLogsRequest) (*v1.GetCloudflarePagesDeploymentLogsResponse, error)
+	// PurgeCloudflarePagesBuildCache clears the project's build cache.
+	PurgeCloudflarePagesBuildCache(context.Context, *v1.PurgeCloudflarePagesBuildCacheRequest) (*v1.PurgeCloudflarePagesBuildCacheResponse, error)
+	// RetryCloudflarePagesDomainValidation asks Cloudflare to validate a
+	// custom domain again; an active domain is a no-op.
+	RetryCloudflarePagesDomainValidation(context.Context, *v1.RetryCloudflarePagesDomainValidationRequest) (*v1.RetryCloudflarePagesDomainValidationResponse, error)
+	// UpdateCloudflarePagesRuntimeConfig changes one environment's
+	// compatibility date, compatibility flags and fail-open setting. It never
+	// touches environment variables or bindings.
+	UpdateCloudflarePagesRuntimeConfig(context.Context, *v1.UpdateCloudflarePagesRuntimeConfigRequest) (*v1.UpdateCloudflarePagesRuntimeConfigResponse, error)
 	// CreateCloudflarePagesProject creates an empty Direct Upload project;
 	// Neo Box does not upload files.
 	CreateCloudflarePagesProject(context.Context, *v1.CreateCloudflarePagesProjectRequest) (*v1.CreateCloudflarePagesProjectResponse, error)
@@ -937,6 +1019,11 @@ func RegisterCloudflareServiceHandler(server *connect.Server, svc CloudflareServ
 		connect.Method{Spec: cloudflareServiceDeleteCloudflareWorkerSpec(), Handler: adapter.deleteCloudflareWorker},
 		connect.Method{Spec: cloudflareServiceGetCloudflarePagesProjectSpec(), Handler: adapter.getCloudflarePagesProject},
 		connect.Method{Spec: cloudflareServiceListCloudflarePagesDeploymentsSpec(), Handler: adapter.listCloudflarePagesDeployments},
+		connect.Method{Spec: cloudflareServiceGetCloudflarePagesDeploymentSpec(), Handler: adapter.getCloudflarePagesDeployment},
+		connect.Method{Spec: cloudflareServiceGetCloudflarePagesDeploymentLogsSpec(), Handler: adapter.getCloudflarePagesDeploymentLogs},
+		connect.Method{Spec: cloudflareServicePurgeCloudflarePagesBuildCacheSpec(), Handler: adapter.purgeCloudflarePagesBuildCache},
+		connect.Method{Spec: cloudflareServiceRetryCloudflarePagesDomainValidationSpec(), Handler: adapter.retryCloudflarePagesDomainValidation},
+		connect.Method{Spec: cloudflareServiceUpdateCloudflarePagesRuntimeConfigSpec(), Handler: adapter.updateCloudflarePagesRuntimeConfig},
 		connect.Method{Spec: cloudflareServiceCreateCloudflarePagesProjectSpec(), Handler: adapter.createCloudflarePagesProject},
 		connect.Method{Spec: cloudflareServiceUpdateCloudflarePagesProjectSpec(), Handler: adapter.updateCloudflarePagesProject},
 		connect.Method{Spec: cloudflareServiceDeleteCloudflarePagesProjectSpec(), Handler: adapter.deleteCloudflarePagesProject},
@@ -1099,6 +1186,26 @@ func (UnimplementedCloudflareServiceHandler) GetCloudflarePagesProject(context.C
 
 func (UnimplementedCloudflareServiceHandler) ListCloudflarePagesDeployments(context.Context, *v1.ListCloudflarePagesDeploymentsRequest) (*v1.ListCloudflarePagesDeploymentsResponse, error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, "neobox.v1.CloudflareService.ListCloudflarePagesDeployments is not implemented")
+}
+
+func (UnimplementedCloudflareServiceHandler) GetCloudflarePagesDeployment(context.Context, *v1.GetCloudflarePagesDeploymentRequest) (*v1.GetCloudflarePagesDeploymentResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "neobox.v1.CloudflareService.GetCloudflarePagesDeployment is not implemented")
+}
+
+func (UnimplementedCloudflareServiceHandler) GetCloudflarePagesDeploymentLogs(context.Context, *v1.GetCloudflarePagesDeploymentLogsRequest) (*v1.GetCloudflarePagesDeploymentLogsResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "neobox.v1.CloudflareService.GetCloudflarePagesDeploymentLogs is not implemented")
+}
+
+func (UnimplementedCloudflareServiceHandler) PurgeCloudflarePagesBuildCache(context.Context, *v1.PurgeCloudflarePagesBuildCacheRequest) (*v1.PurgeCloudflarePagesBuildCacheResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "neobox.v1.CloudflareService.PurgeCloudflarePagesBuildCache is not implemented")
+}
+
+func (UnimplementedCloudflareServiceHandler) RetryCloudflarePagesDomainValidation(context.Context, *v1.RetryCloudflarePagesDomainValidationRequest) (*v1.RetryCloudflarePagesDomainValidationResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "neobox.v1.CloudflareService.RetryCloudflarePagesDomainValidation is not implemented")
+}
+
+func (UnimplementedCloudflareServiceHandler) UpdateCloudflarePagesRuntimeConfig(context.Context, *v1.UpdateCloudflarePagesRuntimeConfigRequest) (*v1.UpdateCloudflarePagesRuntimeConfigResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "neobox.v1.CloudflareService.UpdateCloudflarePagesRuntimeConfig is not implemented")
 }
 
 func (UnimplementedCloudflareServiceHandler) CreateCloudflarePagesProject(context.Context, *v1.CreateCloudflarePagesProjectRequest) (*v1.CreateCloudflarePagesProjectResponse, error) {
@@ -1468,6 +1575,46 @@ func (c *cloudflareServiceClient) GetCloudflarePagesProject(ctx context.Context,
 func (c *cloudflareServiceClient) ListCloudflarePagesDeployments(ctx context.Context, req *v1.ListCloudflarePagesDeploymentsRequest) (*v1.ListCloudflarePagesDeploymentsResponse, error) {
 	var res v1.ListCloudflarePagesDeploymentsResponse
 	if err := c.client.CallUnary(ctx, cloudflareServiceListCloudflarePagesDeploymentsSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *cloudflareServiceClient) GetCloudflarePagesDeployment(ctx context.Context, req *v1.GetCloudflarePagesDeploymentRequest) (*v1.GetCloudflarePagesDeploymentResponse, error) {
+	var res v1.GetCloudflarePagesDeploymentResponse
+	if err := c.client.CallUnary(ctx, cloudflareServiceGetCloudflarePagesDeploymentSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *cloudflareServiceClient) GetCloudflarePagesDeploymentLogs(ctx context.Context, req *v1.GetCloudflarePagesDeploymentLogsRequest) (*v1.GetCloudflarePagesDeploymentLogsResponse, error) {
+	var res v1.GetCloudflarePagesDeploymentLogsResponse
+	if err := c.client.CallUnary(ctx, cloudflareServiceGetCloudflarePagesDeploymentLogsSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *cloudflareServiceClient) PurgeCloudflarePagesBuildCache(ctx context.Context, req *v1.PurgeCloudflarePagesBuildCacheRequest) (*v1.PurgeCloudflarePagesBuildCacheResponse, error) {
+	var res v1.PurgeCloudflarePagesBuildCacheResponse
+	if err := c.client.CallUnary(ctx, cloudflareServicePurgeCloudflarePagesBuildCacheSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *cloudflareServiceClient) RetryCloudflarePagesDomainValidation(ctx context.Context, req *v1.RetryCloudflarePagesDomainValidationRequest) (*v1.RetryCloudflarePagesDomainValidationResponse, error) {
+	var res v1.RetryCloudflarePagesDomainValidationResponse
+	if err := c.client.CallUnary(ctx, cloudflareServiceRetryCloudflarePagesDomainValidationSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *cloudflareServiceClient) UpdateCloudflarePagesRuntimeConfig(ctx context.Context, req *v1.UpdateCloudflarePagesRuntimeConfigRequest) (*v1.UpdateCloudflarePagesRuntimeConfigResponse, error) {
+	var res v1.UpdateCloudflarePagesRuntimeConfigResponse
+	if err := c.client.CallUnary(ctx, cloudflareServiceUpdateCloudflarePagesRuntimeConfigSpec(), req, &res); err != nil {
 		return nil, err
 	}
 	return &res, nil
@@ -2073,6 +2220,66 @@ func (h cloudflareServiceHandler) listCloudflarePagesDeployments(ctx context.Con
 		return err
 	}
 	res, err := h.svc.ListCloudflarePagesDeployments(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h cloudflareServiceHandler) getCloudflarePagesDeployment(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.GetCloudflarePagesDeploymentRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.GetCloudflarePagesDeployment(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h cloudflareServiceHandler) getCloudflarePagesDeploymentLogs(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.GetCloudflarePagesDeploymentLogsRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.GetCloudflarePagesDeploymentLogs(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h cloudflareServiceHandler) purgeCloudflarePagesBuildCache(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.PurgeCloudflarePagesBuildCacheRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.PurgeCloudflarePagesBuildCache(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h cloudflareServiceHandler) retryCloudflarePagesDomainValidation(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.RetryCloudflarePagesDomainValidationRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.RetryCloudflarePagesDomainValidation(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h cloudflareServiceHandler) updateCloudflarePagesRuntimeConfig(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.UpdateCloudflarePagesRuntimeConfigRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.UpdateCloudflarePagesRuntimeConfig(ctx, &req)
 	if err != nil {
 		return err
 	}
