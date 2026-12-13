@@ -3,6 +3,7 @@ package cloudflare
 import (
 	"regexp"
 	"strings"
+	"time"
 )
 
 // Input checks for the Worker and Pages changes. Cloudflare checks more and
@@ -14,7 +15,10 @@ var (
 	projectName  = regexp.MustCompile(`^[a-z0-9][a-z0-9-]*$`)
 	branchChars  = regexp.MustCompile(`^[A-Za-z0-9._/\-]+$`)
 	maxSecretLen = 5 * 1024
+	compatFlag   = regexp.MustCompile(`^[a-z][a-z0-9_]*$`)
 )
+
+const maxCompatibilityFlags = 64
 
 // ValidateDomainName checks a custom domain: a DNS name of at least two
 // labels, without wildcards, scheme, port or path.
@@ -114,4 +118,38 @@ func ValidateBranch(b string) error {
 		return invalid("production_branch", "must be a Git branch name")
 	}
 	return nil
+}
+
+// ValidateCompatibilityDate checks a runtime compatibility date (YYYY-MM-DD).
+// An empty date is valid: it means none.
+func ValidateCompatibilityDate(d string) error {
+	if d == "" {
+		return nil
+	}
+	if _, err := time.Parse("2006-01-02", d); err != nil {
+		return invalid("compatibility_date", "must be a date like 2026-01-31")
+	}
+	return nil
+}
+
+// NormalizeCompatibilityFlags trims the flags, drops duplicates and keeps
+// the order; it fails for a flag that is not a lowercase identifier.
+func NormalizeCompatibilityFlags(flags []string) ([]string, error) {
+	out := make([]string, 0, len(flags))
+	seen := map[string]bool{}
+	for _, f := range flags {
+		f = strings.TrimSpace(f)
+		if f == "" || seen[f] {
+			continue
+		}
+		if len(f) > 100 || !compatFlag.MatchString(f) {
+			return nil, invalid("compatibility_flags", "%q is not a valid flag (lowercase letters, digits and underscores)", f)
+		}
+		seen[f] = true
+		out = append(out, f)
+	}
+	if len(out) > maxCompatibilityFlags {
+		return nil, invalid("compatibility_flags", "at most %d flags", maxCompatibilityFlags)
+	}
+	return out, nil
 }

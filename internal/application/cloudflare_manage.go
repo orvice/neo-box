@@ -380,10 +380,44 @@ func (s *CloudflareServiceServer) GetCloudflarePagesProject(ctx context.Context,
 		out.GitProvider = p.Source.Type
 		out.GitRepository = strings.Trim(p.Source.Config.Owner+"/"+p.Source.Config.RepoName, "/")
 	}
-	for _, dom := range d.Domains {
-		out.Domains = append(out.Domains, &neoboxv1.CloudflarePagesDomain{Name: dom.Name, Status: dom.Status})
+	for i := range d.Domains {
+		out.Domains = append(out.Domains, pagesDomainToProto(&d.Domains[i]))
+	}
+	out.ProductionRuntime = pagesRuntimeToProto(p.DeploymentConfigs.Production)
+	out.PreviewRuntime = pagesRuntimeToProto(p.DeploymentConfigs.Preview)
+	if p.CanonicalDeployment != nil {
+		out.LiveDeploymentId = p.CanonicalDeployment.ID
 	}
 	return out, nil
+}
+
+func pagesDomainToProto(d *cloudflare.PagesDomain) *neoboxv1.CloudflarePagesDomain {
+	out := &neoboxv1.CloudflarePagesDomain{Name: d.Name, Status: d.Status, CertificateAuthority: d.CertificateAuthority}
+	if !d.CreatedOn.IsZero() {
+		out.CreatedAt = timestamppb.New(d.CreatedOn)
+	}
+	if v := d.ValidationData; v != nil {
+		out.Validation = &neoboxv1.CloudflarePagesDomainValidation{
+			Status: v.Status, Method: v.Method, TxtName: v.TXTName, TxtValue: v.TXTValue, ErrorMessage: v.ErrorMessage,
+		}
+	}
+	if v := d.VerificationData; v != nil {
+		out.Verification = &neoboxv1.CloudflarePagesDomainVerification{Status: v.Status, ErrorMessage: v.ErrorMessage}
+	}
+	return out
+}
+
+// pagesRuntimeToProto is an environment's runtime settings and the names and
+// kinds of its bindings; a binding's settings are never copied.
+func pagesRuntimeToProto(e cloudflare.PagesEnvironmentConfig) *neoboxv1.CloudflarePagesRuntime {
+	out := &neoboxv1.CloudflarePagesRuntime{
+		CompatibilityDate: e.CompatibilityDate, CompatibilityFlags: e.CompatibilityFlags,
+		AlwaysUseLatestCompatibilityDate: e.AlwaysUseLatestCompatibilityDate, FailOpen: e.FailOpen,
+	}
+	for _, b := range e.Bindings() {
+		out.Bindings = append(out.Bindings, &neoboxv1.CloudflarePagesBinding{Name: b.Name, Type: b.Type})
+	}
+	return out
 }
 
 func deploymentToProto(d *cloudflare.PagesDeployment) *neoboxv1.CloudflarePagesDeployment {
@@ -391,11 +425,93 @@ func deploymentToProto(d *cloudflare.PagesDeployment) *neoboxv1.CloudflarePagesD
 		Id: d.ID, ShortId: d.ShortID, Url: d.URL, Environment: pagesEnvToProto(d.Environment),
 		Branch: d.Trigger.Metadata.Branch, CommitHash: d.Trigger.Metadata.CommitHash, CommitMessage: d.Trigger.Metadata.CommitMessage,
 		Stage: d.LatestStage.Name, StageStatus: d.LatestStage.Status, IsSkipped: d.IsSkipped, Aliases: d.Aliases,
+		IsLiveProduction: d.IsLive,
 	}
 	if !d.CreatedOn.IsZero() {
 		out.CreatedAt = timestamppb.New(d.CreatedOn)
 	}
+	for _, st := range d.Stages {
+		ps := &neoboxv1.CloudflarePagesStage{Name: st.Name, Status: st.Status}
+		if st.StartedOn != nil {
+			ps.StartedAt = timestamppb.New(*st.StartedOn)
+		}
+		if st.EndedOn != nil {
+			ps.EndedAt = timestamppb.New(*st.EndedOn)
+		}
+		out.Stages = append(out.Stages, ps)
+	}
 	return out
+}
+
+func (s *CloudflareServiceServer) GetCloudflarePagesDeployment(ctx context.Context, req *neoboxv1.GetCloudflarePagesDeploymentRequest) (*neoboxv1.GetCloudflarePagesDeploymentResponse, error) {
+	_, a, err := s.openAccount(ctx, req.GetConnectionId())
+	if err != nil {
+		return nil, err
+	}
+	d, err := a.PagesDeploymentDetail(ctx, trim(req.GetName()), trim(req.GetDeploymentId()))
+	if err != nil {
+		return nil, mapCloudflareErr(ctx, err)
+	}
+	return &neoboxv1.GetCloudflarePagesDeploymentResponse{Deployment: deploymentToProto(d)}, nil
+}
+
+func (s *CloudflareServiceServer) GetCloudflarePagesDeploymentLogs(ctx context.Context, req *neoboxv1.GetCloudflarePagesDeploymentLogsRequest) (*neoboxv1.GetCloudflarePagesDeploymentLogsResponse, error) {
+	_, a, err := s.openAccount(ctx, req.GetConnectionId())
+	if err != nil {
+		return nil, err
+	}
+	logs, err := a.PagesDeploymentLogs(ctx, trim(req.GetName()), trim(req.GetDeploymentId()))
+	if err != nil {
+		return nil, mapCloudflareErr(ctx, err)
+	}
+	out := &neoboxv1.GetCloudflarePagesDeploymentLogsResponse{Total: int32(logs.Total), Truncated: logs.Truncated}
+	for _, l := range logs.Lines {
+		pl := &neoboxv1.CloudflarePagesLogLine{Text: l.Text}
+		if !l.Time.IsZero() {
+			pl.Time = timestamppb.New(l.Time)
+		}
+		out.Lines = append(out.Lines, pl)
+	}
+	return out, nil
+}
+
+func (s *CloudflareServiceServer) PurgeCloudflarePagesBuildCache(ctx context.Context, req *neoboxv1.PurgeCloudflarePagesBuildCacheRequest) (*neoboxv1.PurgeCloudflarePagesBuildCacheResponse, error) {
+	r, err := s.change(ctx, req.GetConnectionId(), func(a *cloudflareacct.Account, actor cloudflareacct.Actor) (*cloudflareacct.OperationResult, error) {
+		return a.PurgePagesBuildCache(ctx, actor, trim(req.GetName()))
+	})
+	if err != nil {
+		return nil, err
+	}
+	return &neoboxv1.PurgeCloudflarePagesBuildCacheResponse{Result: r}, nil
+}
+
+func (s *CloudflareServiceServer) RetryCloudflarePagesDomainValidation(ctx context.Context, req *neoboxv1.RetryCloudflarePagesDomainValidationRequest) (*neoboxv1.RetryCloudflarePagesDomainValidationResponse, error) {
+	r, err := s.change(ctx, req.GetConnectionId(), func(a *cloudflareacct.Account, actor cloudflareacct.Actor) (*cloudflareacct.OperationResult, error) {
+		return a.RetryPagesDomainValidation(ctx, actor, trim(req.GetName()), req.GetHostname())
+	})
+	if err != nil {
+		return nil, err
+	}
+	return &neoboxv1.RetryCloudflarePagesDomainValidationResponse{Result: r}, nil
+}
+
+func (s *CloudflareServiceServer) UpdateCloudflarePagesRuntimeConfig(ctx context.Context, req *neoboxv1.UpdateCloudflarePagesRuntimeConfigRequest) (*neoboxv1.UpdateCloudflarePagesRuntimeConfigResponse, error) {
+	env, err := requiredPagesEnv(ctx, req.GetEnvironment())
+	if err != nil {
+		return nil, err
+	}
+	in := cloudflareacct.PagesRuntimeUpdate{CompatibilityDate: req.CompatibilityDate, FailOpen: req.FailOpen}
+	if req.CompatibilityFlags != nil {
+		flags := append([]string{}, req.GetCompatibilityFlags().GetFlags()...)
+		in.CompatibilityFlags = &flags
+	}
+	r, err := s.change(ctx, req.GetConnectionId(), func(a *cloudflareacct.Account, actor cloudflareacct.Actor) (*cloudflareacct.OperationResult, error) {
+		return a.UpdatePagesRuntimeConfig(ctx, actor, trim(req.GetName()), env, in)
+	})
+	if err != nil {
+		return nil, err
+	}
+	return &neoboxv1.UpdateCloudflarePagesRuntimeConfigResponse{Result: r}, nil
 }
 
 func (s *CloudflareServiceServer) ListCloudflarePagesDeployments(ctx context.Context, req *neoboxv1.ListCloudflarePagesDeploymentsRequest) (*neoboxv1.ListCloudflarePagesDeploymentsResponse, error) {
@@ -434,6 +550,7 @@ func (s *CloudflareServiceServer) UpdateCloudflarePagesProject(ctx context.Conte
 	r, err := s.change(ctx, m.GetConnectionId(), func(a *cloudflareacct.Account, actor cloudflareacct.Actor) (*cloudflareacct.OperationResult, error) {
 		return a.UpdatePagesProject(ctx, actor, trim(m.GetName()), cloudflareacct.PagesProjectUpdate{
 			ProductionBranch: m.ProductionBranch, BuildCommand: m.BuildCommand, DestinationDir: m.DestinationDir, RootDir: m.RootDir,
+			BuildCaching: m.BuildCaching,
 		})
 	})
 	if err != nil {
@@ -501,13 +618,21 @@ func (s *CloudflareServiceServer) AddCloudflarePagesDomain(ctx context.Context, 
 }
 
 func (s *CloudflareServiceServer) DeleteCloudflarePagesDomain(ctx context.Context, req *neoboxv1.DeleteCloudflarePagesDomainRequest) (*neoboxv1.DeleteCloudflarePagesDomainResponse, error) {
-	r, err := s.change(ctx, req.GetConnectionId(), func(a *cloudflareacct.Account, actor cloudflareacct.Actor) (*cloudflareacct.OperationResult, error) {
-		return a.DeletePagesDomain(ctx, actor, trim(req.GetName()), req.GetHostname())
-	})
+	d, a, err := s.openAccount(ctx, req.GetConnectionId())
 	if err != nil {
 		return nil, err
 	}
-	return &neoboxv1.DeleteCloudflarePagesDomainResponse{Result: r}, nil
+	res, err := a.DeletePagesDomain(ctx, d.user, trim(req.GetName()), req.GetHostname(), req.GetDeleteDns())
+	if err != nil {
+		return nil, mapCloudflareErr(ctx, err)
+	}
+	dns := cloudflareacct.RecordResult{Status: cloudflareacct.RecordNotRequested}
+	if res.DNS != nil {
+		dns = *res.DNS
+	}
+	return &neoboxv1.DeleteCloudflarePagesDomainResponse{
+		Result: changeResultToProto(res.OperationResult), Record: recordResultToProto(dns),
+	}, nil
 }
 
 func (s *CloudflareServiceServer) SetCloudflarePagesEnvVar(ctx context.Context, req *neoboxv1.SetCloudflarePagesEnvVarRequest) (*neoboxv1.SetCloudflarePagesEnvVarResponse, error) {

@@ -178,6 +178,42 @@ can't be deleted while a Restore of it is pending or running.
   project's production branch. A hostname or route that belongs to another
   Worker is never taken over. Secret values are write-only: never stored,
   logged or shown.
+- **Live deployment** — the production deployment of a Pages project that
+  serves traffic now (Cloudflare's `canonical_deployment`). It is marked
+  *Live* in the deployment list and detail; Neo Box offers neither rollback
+  nor delete for it (Cloudflare refuses the delete too).
+- **Deployment stages** — a Pages deployment's build stages in order
+  (`queued`, `initialize`, `clone_repo`, `build`, `deploy`), each with its
+  status and start / end time, read live from the deployment.
+- **Build log** — a Pages deployment's build output, read live from
+  Cloudflare (`.../history/logs`) and shown with the stages. It needs Pages
+  Read, is never stored, and reading it is not a Resource operation (like
+  an Email log). Only the last 2000 lines are returned for a long log. A
+  deployment with no log reads as an empty one.
+- **Build cache** — a Pages project's `build_caching` switch (read and edited
+  with the other settings, logged as `update_settings`) and **Purge build
+  cache** (`purge_build_cache`, always logged: clearing it is never a
+  no-op). Deployments that exist are not affected.
+- **Domain validation** — what Cloudflare reports about a Pages custom domain
+  that is not `active` yet: the certificate validation (status, method, the
+  TXT record to add, error) and the hostname verification (status, error).
+  **Retry validation** (`retry_domain_validation`, a PATCH with no changes)
+  asks Cloudflare to check again; an active domain is a no-op and not
+  logged. Removing a domain can also delete its DNS record (`delete_dns`):
+  only a CNAME from the hostname to the project's `*.pages.dev` address,
+  through the DNS path (logged as a DNS operation); any other record stays,
+  and a DNS problem is reported next to the removal, never undoing it.
+- **Pages runtime** — one environment's (`production` / `preview`) Functions
+  settings: compatibility date, compatibility flags, `fail_open` (and
+  `always_use_latest_compatibility_date`, read only). The three can be
+  edited together (`update_runtime_config`, a read-modify-write under the
+  project's lock that sends only these keys, so variables and bindings are
+  never sent or logged). Cloudflare cannot clear the compatibility date.
+- **Pages bindings** — an environment's Functions bindings (KV, D1, R2,
+  Durable Objects, Services, Queues, AI, Hyperdrive, Vectorize, Analytics
+  Engine, mTLS, Browser), shown read-only by name and kind. Their settings
+  (IDs, targets) are dropped as soon as the project is read and never
+  returned or logged.
 - **Email Routing** — a Zone's inbound mail routing at Cloudflare, read live.
   Neo Box can *enable* it (Cloudflare adds and locks the MX and SPF records,
   which sends the Zone's mail to Cloudflare) but never disables it.

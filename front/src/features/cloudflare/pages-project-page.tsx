@@ -1,12 +1,17 @@
 import { useState } from 'react'
 import { getRouteApi, Link, useNavigate } from '@tanstack/react-router'
+import { CloudflarePagesRuntimeSchema } from '@/gen/neobox/v1/cloudflare_pb'
+import { create } from '@bufbuild/protobuf'
 import {
   ChevronLeft,
+  Eraser,
   ExternalLink,
+  FileText,
   Pencil,
   Plus,
   RefreshCw,
   RotateCcw,
+  ShieldCheck,
   Trash2,
   TriangleAlert,
 } from 'lucide-react'
@@ -24,7 +29,6 @@ import {
   type GetCloudflarePagesProjectResponse,
 } from '@/api/cloudflare'
 import { useConnection } from '@/api/connections'
-import { cn } from '@/lib/utils'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -33,22 +37,31 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Page, PageHeader, PageScroll } from '@/components/common/page-parts'
 import { DataTable, type Column } from '@/components/data-table'
 import { toastChange } from './changed'
+import { copy } from './clipboard'
 import { Pager, ProblemAlert, RefreshButton } from './list-parts'
 import {
   bindingNameProblem,
   branchProblem,
+  canRetryDomainValidation,
   deploymentStatus,
   deploymentSucceeded,
+  domainDiagnosis,
   domainProblem,
+  domainStatus,
   environmentLabel,
   pagesDevUrl,
   pagesRecordOutcome,
   secretValueProblem,
 } from './manage'
 import { ConfirmChangeDialog, FormDialog } from './manage-dialogs'
+import { DeploymentDetailSheet, LiveBadge } from './pages-deployment-sheet'
+import { RuntimeDialog, RuntimeSection } from './pages-runtime'
 import { ResourceOperationsLog } from './resource-operations'
 import { Section } from './section'
 import { formatTime } from './tunnels'
+
+// What the runtime dialog starts from while the project has none.
+const emptyRuntime = create(CloudflarePagesRuntimeSchema)
 
 const route = getRouteApi(
   '/_authenticated/connections/$connectionId/pages/$name'
@@ -58,6 +71,10 @@ type Dialog =
   | { kind: 'settings' }
   | { kind: 'domain' }
   | { kind: 'delete-domain'; domain: CloudflarePagesDomain }
+  | { kind: 'retry-domain'; domain: CloudflarePagesDomain }
+  | { kind: 'purge-cache' }
+  | { kind: 'runtime'; env: Env }
+  | { kind: 'deployment-detail'; deployment: CloudflarePagesDeployment }
   | { kind: 'var'; env: Env; existing?: CloudflarePagesEnvVar }
   | { kind: 'delete-var'; env: Env; variable: CloudflarePagesEnvVar }
   | { kind: 'retry'; deployment: CloudflarePagesDeployment }
@@ -65,7 +82,10 @@ type Dialog =
   | { kind: 'delete-deployment'; deployment: CloudflarePagesDeployment }
   | { kind: 'delete' }
 
-/** One Pages project: settings, variables, deployments and domains. */
+/**
+ * One Pages project: settings, build cache, deployments with stages and build
+ * logs, domains with their validation, variables, and the Functions runtime.
+ */
 export function CloudflarePagesProjectPage() {
   const { connectionId, name } = route.useParams()
   const connection = useConnection(connectionId)
@@ -136,6 +156,7 @@ export function CloudflarePagesProjectPage() {
               <TabsTrigger value='overview'>Overview</TabsTrigger>
               <TabsTrigger value='deployments'>Deployments</TabsTrigger>
               <TabsTrigger value='variables'>Variables</TabsTrigger>
+              <TabsTrigger value='runtime'>Runtime</TabsTrigger>
               <TabsTrigger value='operations'>Operation log</TabsTrigger>
             </TabsList>
             <TabsContent value='overview' className='space-y-8 pt-4'>
@@ -158,6 +179,7 @@ export function CloudflarePagesProjectPage() {
                 project={project}
                 loading={detail.isLoading}
                 onEdit={() => setDialog({ kind: 'settings' })}
+                onPurge={() => setDialog({ kind: 'purge-cache' })}
               />
               <DomainsSection
                 domains={project?.domains}
@@ -165,6 +187,9 @@ export function CloudflarePagesProjectPage() {
                 onAdd={() => setDialog({ kind: 'domain' })}
                 onDelete={(domain) =>
                   setDialog({ kind: 'delete-domain', domain })
+                }
+                onRetry={(domain) =>
+                  setDialog({ kind: 'retry-domain', domain })
                 }
               />
             </TabsContent>
@@ -193,6 +218,21 @@ export function CloudflarePagesProjectPage() {
                   onDelete={(variable) =>
                     setDialog({ kind: 'delete-var', env, variable })
                   }
+                />
+              ))}
+            </TabsContent>
+            <TabsContent value='runtime' className='space-y-8 pt-4'>
+              {([Env.PRODUCTION, Env.PREVIEW] as const).map((env) => (
+                <RuntimeSection
+                  key={env}
+                  env={env}
+                  runtime={
+                    env === Env.PRODUCTION
+                      ? project?.productionRuntime
+                      : project?.previewRuntime
+                  }
+                  loading={detail.isLoading}
+                  onEdit={() => setDialog({ kind: 'runtime', env })}
                 />
               ))}
             </TabsContent>
@@ -255,18 +295,90 @@ export function CloudflarePagesProjectPage() {
         />
       )}
       {dialog?.kind === 'delete-domain' && (
-        <ConfirmChangeDialog
+        <FormDialog
           title={`Remove ${dialog.domain.name}?`}
-          description='The project stops answering on this hostname. Its DNS record is not deleted.'
-          confirmLabel='Remove domain'
+          description='The project stops answering on this hostname.'
+          submitLabel='Remove domain'
           pendingLabel='Removing…'
+          failureTitle='Not removed'
+          what='custom domains'
+          fields={[]}
+          toggles={[
+            {
+              name: 'deleteDns',
+              label: 'Also delete its DNS record',
+              hint: `Deletes only a CNAME from ${dialog.domain.name} to ${project?.subdomain ?? 'the project'}, when this account has the domain's zone. Any other record stays. A DNS problem does not undo the removal.`,
+              initial: false,
+            },
+          ]}
+          run={async ({ on }) => {
+            const res = await changes.deleteDomain.mutateAsync({
+              hostname: dialog.domain.name,
+              deleteDns: on.deleteDns,
+            })
+            toastChange(`${dialog.domain.name} removed`, res.result)
+            const o = pagesRecordOutcome(res.record)
+            if (o.tone === 'success') toast.success(o.message)
+            if (o.tone === 'warning')
+              toast.warning(o.message, { duration: 10000 })
+          }}
+          onClose={close}
+        />
+      )}
+      {dialog?.kind === 'retry-domain' && (
+        <ConfirmChangeDialog
+          title={`Check ${dialog.domain.name} again?`}
+          description='Cloudflare validates the hostname and its certificate again. Make sure the DNS record or TXT record it asks for is in place first.'
+          confirmLabel='Retry validation'
+          pendingLabel='Retrying…'
+          destructive={false}
           what='custom domains'
           run={async () => {
-            const res = await changes.deleteDomain.mutateAsync(
+            const res = await changes.retryDomainValidation.mutateAsync(
               dialog.domain.name
             )
-            toastChange(`${dialog.domain.name} removed`, res.result)
+            toastChange('Validation requested', res.result)
           }}
+          onClose={close}
+        />
+      )}
+      {dialog?.kind === 'purge-cache' && (
+        <ConfirmChangeDialog
+          title='Purge the build cache?'
+          description='The next build starts without cached dependencies and takes longer. Deployments that already exist are not affected.'
+          confirmLabel='Purge build cache'
+          pendingLabel='Purging…'
+          what='the build cache'
+          run={async () => {
+            const res = await changes.purgeBuildCache.mutateAsync()
+            toastChange('Build cache purged', res.result)
+          }}
+          onClose={close}
+        />
+      )}
+      {dialog?.kind === 'runtime' && project && (
+        <RuntimeDialog
+          env={dialog.env}
+          runtime={
+            (dialog.env === Env.PRODUCTION
+              ? project.productionRuntime
+              : project.previewRuntime) ?? emptyRuntime
+          }
+          run={async (patch) => {
+            const res = await changes.updateRuntime.mutateAsync({
+              environment: dialog.env,
+              ...patch,
+            })
+            toastChange('Runtime settings saved', res.result)
+          }}
+          onClose={close}
+        />
+      )}
+      {dialog?.kind === 'deployment-detail' && (
+        <DeploymentDetailSheet
+          connectionId={connectionId}
+          name={name}
+          deployment={dialog.deployment}
           onClose={close}
         />
       )}
@@ -442,6 +554,7 @@ function SettingsDialog({
     buildCommand?: string
     destinationDir?: string
     rootDir?: string
+    buildCaching?: boolean
   }) => Promise<void>
   onClose: () => void
 }) {
@@ -493,12 +606,22 @@ function SettingsDialog({
           mono: true,
         },
       ]}
-      run={async ({ text }) => {
+      toggles={[
+        {
+          name: 'buildCaching',
+          label: 'Build caching',
+          hint: 'Reuses dependencies between builds so they are faster.',
+          initial: bc?.buildCaching ?? false,
+        },
+      ]}
+      run={async ({ text, on }) => {
         // Only what changed is sent; Neo Box keeps the rest as it is.
-        const patch: Record<string, string> = {}
+        const patch: Record<string, string | boolean> = {}
         for (const [k, v] of Object.entries(current)) {
           if (text[k] !== v) patch[k] = text[k]
         }
+        if (on.buildCaching !== (bc?.buildCaching ?? false))
+          patch.buildCaching = on.buildCaching
         if (Object.keys(patch).length === 0) {
           toast.info('Already as requested; nothing changed')
           return
@@ -514,10 +637,12 @@ function SettingsSection({
   project,
   loading,
   onEdit,
+  onPurge,
 }: {
   project: GetCloudflarePagesProjectResponse | undefined
   loading: boolean
   onEdit: () => void
+  onPurge: () => void
 }) {
   if (loading || !project)
     return (
@@ -531,14 +656,20 @@ function SettingsSection({
     ['Build command', bc?.buildCommand ?? ''],
     ['Build output directory', bc?.destinationDir ?? ''],
     ['Root directory', bc?.rootDir ?? ''],
+    ['Build caching', bc?.buildCaching ? 'On' : 'Off'],
   ]
   return (
     <Section
       title='Settings'
       action={
-        <Button size='sm' variant='outline' onClick={onEdit}>
-          <Pencil className='h-3.5 w-3.5' /> Edit
-        </Button>
+        <div className='flex gap-2'>
+          <Button size='sm' variant='outline' onClick={onPurge}>
+            <Eraser className='h-3.5 w-3.5' /> Purge build cache
+          </Button>
+          <Button size='sm' variant='outline' onClick={onEdit}>
+            <Pencil className='h-3.5 w-3.5' /> Edit
+          </Button>
+        </div>
       }
     >
       <div className='space-y-3 rounded-md border p-4'>
@@ -566,11 +697,13 @@ function DomainsSection({
   loading,
   onAdd,
   onDelete,
+  onRetry,
 }: {
   domains: CloudflarePagesDomain[] | undefined
   loading: boolean
   onAdd: () => void
   onDelete: (d: CloudflarePagesDomain) => void
+  onRetry: (d: CloudflarePagesDomain) => void
 }) {
   const columns: Column<CloudflarePagesDomain>[] = [
     {
@@ -588,29 +721,39 @@ function DomainsSection({
     },
     {
       header: 'Status',
-      cell: (d) => (
-        <Badge
-          className={cn(
-            d.status === 'active'
-              ? 'bg-success-muted text-success-foreground'
-              : 'bg-warning-muted text-warning-foreground'
-          )}
-        >
-          {d.status || 'unknown'}
-        </Badge>
-      ),
+      cell: (d) => {
+        const st = domainStatus(d)
+        return <Badge className={st.className}>{st.label}</Badge>
+      },
+    },
+    {
+      header: 'Details',
+      cell: (d) => <DomainDetails d={d} />,
     },
     {
       header: 'Actions',
       cell: (d) => (
-        <Button
-          size='sm'
-          variant='outline'
-          onClick={() => onDelete(d)}
-          aria-label={`Remove ${d.name}`}
-        >
-          <Trash2 className='h-3.5 w-3.5' />
-        </Button>
+        <div className='flex gap-1'>
+          {canRetryDomainValidation(d) && (
+            <Button
+              size='sm'
+              variant='outline'
+              onClick={() => onRetry(d)}
+              title='Validate again'
+              aria-label={`Retry validation of ${d.name}`}
+            >
+              <ShieldCheck className='h-3.5 w-3.5' />
+            </Button>
+          )}
+          <Button
+            size='sm'
+            variant='outline'
+            onClick={() => onDelete(d)}
+            aria-label={`Remove ${d.name}`}
+          >
+            <Trash2 className='h-3.5 w-3.5' />
+          </Button>
+        </div>
       ),
     },
   ]
@@ -631,6 +774,47 @@ function DomainsSection({
         emptyMessage='No custom domains'
       />
     </Section>
+  )
+}
+
+/** Why a domain is not active yet, and what to add to DNS for it. */
+function DomainDetails({ d }: { d: CloudflarePagesDomain }) {
+  const diagnosis = domainDiagnosis(d)
+  const meta = [
+    d.certificateAuthority && `CA: ${d.certificateAuthority}`,
+    d.createdAt && `Added ${formatTime(d.createdAt)}`,
+  ].filter(Boolean)
+  if (diagnosis.lines.length === 0 && !diagnosis.txt && meta.length === 0)
+    return <span className='text-xs text-muted-foreground'>-</span>
+  return (
+    <div className='max-w-md space-y-1 text-xs'>
+      {diagnosis.lines.map((l) => (
+        <div key={l} className='break-words text-warning-foreground'>
+          {l}
+        </div>
+      ))}
+      {diagnosis.txt && (
+        <div className='space-y-0.5 rounded-md border p-2'>
+          <div className='text-muted-foreground'>Add this TXT record:</div>
+          <div className='font-mono break-all'>{diagnosis.txt.name}</div>
+          <div className='flex items-start gap-1'>
+            <span className='font-mono break-all'>{diagnosis.txt.value}</span>
+            <Button
+              size='sm'
+              variant='ghost'
+              className='h-5 px-1'
+              onClick={() => void copy(diagnosis.txt?.value ?? '')}
+              aria-label='Copy the TXT value'
+            >
+              Copy
+            </Button>
+          </div>
+        </div>
+      )}
+      {meta.length > 0 && (
+        <div className='text-muted-foreground'>{meta.join(' · ')}</div>
+      )}
+    </div>
   )
 }
 
@@ -727,7 +911,7 @@ function DeploymentsSection({
   connectionId: string
   name: string
   onAction: (
-    kind: 'retry' | 'rollback' | 'delete-deployment',
+    kind: 'retry' | 'rollback' | 'delete-deployment' | 'deployment-detail',
     d: CloudflarePagesDeployment
   ) => void
 }) {
@@ -756,6 +940,11 @@ function DeploymentsSection({
             </a>
           ) : (
             <span className='font-mono text-xs'>{d.shortId}</span>
+          )}
+          {d.isLiveProduction && (
+            <span className='ms-2 align-middle'>
+              <LiveBadge />
+            </span>
           )}
           {d.aliases.length > 0 && (
             <div className='text-xs break-all text-muted-foreground'>
@@ -808,27 +997,44 @@ function DeploymentsSection({
           <Button
             size='sm'
             variant='outline'
+            onClick={() => onAction('deployment-detail', d)}
+            title='Stages and build log'
+            aria-label={`Details of ${d.shortId}`}
+          >
+            <FileText className='h-3.5 w-3.5' />
+          </Button>
+          <Button
+            size='sm'
+            variant='outline'
             onClick={() => onAction('retry', d)}
             title='Build again'
             aria-label={`Retry ${d.shortId}`}
           >
             <RefreshCw className='h-3.5 w-3.5' />
           </Button>
-          {d.environment === Env.PRODUCTION && deploymentSucceeded(d) && (
-            <Button
-              size='sm'
-              variant='outline'
-              onClick={() => onAction('rollback', d)}
-              title='Make this the live deployment'
-              aria-label={`Roll back to ${d.shortId}`}
-            >
-              <RotateCcw className='h-3.5 w-3.5' />
-            </Button>
-          )}
+          {d.environment === Env.PRODUCTION &&
+            deploymentSucceeded(d) &&
+            !d.isLiveProduction && (
+              <Button
+                size='sm'
+                variant='outline'
+                onClick={() => onAction('rollback', d)}
+                title='Make this the live deployment'
+                aria-label={`Roll back to ${d.shortId}`}
+              >
+                <RotateCcw className='h-3.5 w-3.5' />
+              </Button>
+            )}
           <Button
             size='sm'
             variant='outline'
             onClick={() => onAction('delete-deployment', d)}
+            disabled={d.isLiveProduction}
+            title={
+              d.isLiveProduction
+                ? 'The live deployment cannot be deleted; roll back to another one first'
+                : undefined
+            }
             aria-label={`Delete ${d.shortId}`}
           >
             <Trash2 className='h-3.5 w-3.5' />

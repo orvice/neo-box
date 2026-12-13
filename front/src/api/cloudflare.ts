@@ -60,14 +60,19 @@ export {
   type CloudflareChangeResult,
   type CloudflarePagesBuildConfig,
   type CloudflarePagesDeployment,
+  type CloudflarePagesBinding,
   type CloudflarePagesDomain,
   type CloudflarePagesEnvVar,
+  type CloudflarePagesLogLine,
+  type CloudflarePagesRuntime,
+  type CloudflarePagesStage,
   type CloudflareResourceOperation,
   type CloudflareWorkerDeployment,
   type CloudflareWorkerDomain,
   type CloudflareWorkerRoute,
   type CloudflareWorkerSecret,
   type CloudflareWorkerVersion,
+  type GetCloudflarePagesDeploymentLogsResponse,
   type GetCloudflarePagesProjectResponse,
   type GetCloudflareWorkerResponse,
   CloudflareEmailAction,
@@ -156,6 +161,16 @@ const keys = {
           env,
           page ?? 1,
         ] as const),
+  deployment: (connectionId: string, name: string, deploymentId: string) =>
+    ['cloudflare', connectionId, 'deployment', name, deploymentId] as const,
+  deploymentLogs: (connectionId: string, name: string, deploymentId: string) =>
+    [
+      'cloudflare',
+      connectionId,
+      'deployment-logs',
+      name,
+      deploymentId,
+    ] as const,
   resourceOps: (
     connectionId: string,
     kind?: CloudflareResourceKind,
@@ -513,6 +528,47 @@ export function useCloudflarePagesDeployments(
   })
 }
 
+/** One deployment with its build stages; read when `enabled`. */
+export function useCloudflarePagesDeployment(
+  connectionId: string,
+  name: string,
+  deploymentId: string,
+  enabled = true
+) {
+  return useQuery({
+    queryKey: keys.deployment(connectionId, name, deploymentId),
+    queryFn: async () =>
+      await client.getCloudflarePagesDeployment({
+        connectionId,
+        name,
+        deploymentId,
+      }),
+    enabled,
+    retry: false,
+  })
+}
+
+/** A deployment's build log, read live from Cloudflare; read when `enabled`. */
+export function useCloudflarePagesDeploymentLogs(
+  connectionId: string,
+  name: string,
+  deploymentId: string,
+  enabled = true
+) {
+  return useQuery({
+    queryKey: keys.deploymentLogs(connectionId, name, deploymentId),
+    queryFn: async () =>
+      await client.getCloudflarePagesDeploymentLogs({
+        connectionId,
+        name,
+        deploymentId,
+      }),
+    enabled,
+    staleTime: 0,
+    retry: false,
+  })
+}
+
 export function useCloudflareResourceOperations(
   connectionId: string,
   kind: CloudflareResourceKind,
@@ -739,6 +795,7 @@ export function useCloudflarePagesChanges(connectionId: string, name: string) {
   const change = useResourceChanges(connectionId, [
     keys.project(connectionId, name),
     keys.deployments(connectionId, name),
+    ['cloudflare', connectionId, 'deployment', name],
   ])
   const base = { connectionId, name }
   return {
@@ -749,7 +806,31 @@ export function useCloudflarePagesChanges(connectionId: string, name: string) {
           buildCommand?: string
           destinationDir?: string
           rootDir?: string
+          buildCaching?: boolean
         }) => client.updateCloudflarePagesProject({ ...base, ...v })
+      )
+    ),
+    purgeBuildCache: useMutation(
+      change(() => client.purgeCloudflarePagesBuildCache({ ...base }))
+    ),
+    updateRuntime: useMutation(
+      change(
+        (v: {
+          environment: CloudflarePagesEnvironment
+          compatibilityDate?: string
+          /** Replaces the whole list; leave out to keep it. */
+          compatibilityFlags?: string[]
+          failOpen?: boolean
+        }) => {
+          const { compatibilityFlags, ...rest } = v
+          return client.updateCloudflarePagesRuntimeConfig({
+            ...base,
+            ...rest,
+            compatibilityFlags: compatibilityFlags
+              ? { flags: compatibilityFlags }
+              : undefined,
+          })
+        }
       )
     ),
     remove: useMutation(
@@ -776,8 +857,13 @@ export function useCloudflarePagesChanges(connectionId: string, name: string) {
       )
     ),
     deleteDomain: useMutation(
+      change((v: { hostname: string; deleteDns: boolean }) =>
+        client.deleteCloudflarePagesDomain({ ...base, ...v })
+      )
+    ),
+    retryDomainValidation: useMutation(
       change((hostname: string) =>
-        client.deleteCloudflarePagesDomain({ ...base, hostname })
+        client.retryCloudflarePagesDomainValidation({ ...base, hostname })
       )
     ),
     setEnvVar: useMutation(

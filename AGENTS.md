@@ -140,6 +140,22 @@ shadcn/ui + Connect-Web on the frontend.
   sends once, and finishes the row; no-op changes return `noChange()`
   unlogged; read-modify-write holds `lockResource` (`worker/<acc>/<name>`,
   `pages/<acc>/<project>`). Secret values never reach the log.
+  Pages (`pages_manage.go`, `internal/cloudflare/pages.go`) also covers the
+  live deployment marker (`CanonicalDeployment.ID` → `PagesDeployment.IsLive`,
+  production only), deployment stages and build logs (`PagesDeploymentDetail`,
+  `PagesDeploymentLogs`: plain reads needing Pages Read that store and log
+  nothing, last 2000 lines, 404 split into project / deployment missing,
+  a log-less deployment is an empty log), `build_caching` in
+  `UpdatePagesProject` (`settingsOf` keeps it `null` while Cloudflare says
+  nothing) and `PurgePagesBuildCache`, custom domain validation data
+  (`PagesDomain.ValidationData` / `VerificationData`),
+  `RetryPagesDomainValidation` (active → `noChange`), `DeletePagesDomain` with
+  `deleteDNS` (reuses `removeCNAMETo`: only a CNAME to `<project>.pages.dev`
+  is deleted, DNS failure is reported in `PagesDomainResult.DNS`), and the
+  runtime view (`PagesEnvironmentConfig` bindings keep raw JSON only to read
+  names; `withoutSecrets` blanks their settings) with
+  `UpdatePagesRuntimeConfig` (`update_runtime_config`, sends only the
+  compatibility date / flags / `fail_open` keys, never `env_vars`).
   A Zone's `permissions` describe the token owner, not the token, so they
   can only rule DNS edits out.
 - `internal/cloudflare/email.go` — Email Routing client: Zone settings and the
@@ -246,7 +262,8 @@ proxy switch / delete for A, AAAA, CNAME, TXT, MX, NS, SRV, CAA, and
 Worker management (`GetCloudflareWorker`, workers.dev, custom domains,
 routes, cron triggers, secrets, version rollback, delete) and Pages
 management (project get / create / update / delete, deployments list /
-retry / rollback / delete, domains, env vars) all return
+retry / rollback / delete, domains, env vars, build caching, purge build
+cache, domain validation retry, runtime config) all return
 `CloudflareChangeResult` (`changed`, `operation`, `operation_log_error`),
 Email Routing (GetCloudflareEmailRouting, ListCloudflareEmailAddresses,
 EnableCloudflareEmailRouting, rule create / update / delete,
@@ -254,7 +271,9 @@ SetCloudflareEmailCatchAll, destination address create / delete) also returns
 CloudflareChangeResult; there is no disable,
 and `ListCloudflareResourceOperations` lists their log. `ListCloudflareEmailLogs`
 reads a Zone's Email Routing events (31 days, needs Analytics Read) and
-changes nothing. No code upload.
+changes nothing, as do `GetCloudflarePagesDeployment` (stages, live marker)
+and `GetCloudflarePagesDeploymentLogs` (build log; Pages Read). No code
+upload.
 `connection_id` must be the caller's Cloudflare connection. A missing
 permission is PermissionDenied, a rejected token FailedPrecondition (never
 Unauthenticated, which signs the user out), an unconfirmed write Unknown.
@@ -300,12 +319,15 @@ Provider registry: `provider-info.ts` (key, label, icon; used by the sidebar)
 and `providers.ts` (each Provider's form, card summary, and detail page from
 its feature folder). Cloudflare's logic lives in `src/features/cloudflare/`
 `addresses.ts`, `dns.ts`, `access.ts`, `tunnels.ts`, `email.ts`,
-`email-logs.ts`, `zone-rules.ts` and `manage.ts` (input checks, status and log wording), each
+`email-logs.ts`, `zone-rules.ts` and `manage.ts` (input checks, status and log wording, Pages stages,
+domain diagnostics, runtime and bindings helpers), each
 with a Vitest test; Email Routing UI is in `email-routing-tab.tsx`
 (`email-rules.tsx`, `email-addresses.tsx`), the zone page's Email logs tab
 is `email-logs-tab.tsx`, and Zone Rules UI is in `zone-rules-tab.tsx`
 (`zone-rule-dialog.tsx`). `worker-page.tsx`
-and `pages-project-page.tsx` are the management pages; they share
+and `pages-project-page.tsx` are the management pages (the Pages page also
+has `pages-deployment-sheet.tsx`, the stages and build log drawer, and
+`pages-runtime.tsx`, the Runtime tab with the read-only bindings); they share
 `manage-dialogs.tsx` (`FormDialog`, `ConfirmChangeDialog`). Hetzner Cloud's UI
 lives in `src/features/hetzner/` (connection form/summary, Overview, Servers
 with nested server detail and metrics charts, Storage, Networking, SSH Keys;

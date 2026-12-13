@@ -2,9 +2,11 @@ package cloudflareacct
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"sort"
 	"strings"
+	"time"
 
 	"go.orx.me/apps/neo-box/internal/cloudflare"
 	cfrepo "go.orx.me/apps/neo-box/internal/repo/cloudflare"
@@ -54,6 +56,16 @@ func withoutSecrets(p *cloudflare.PagesProject) {
 			clean[k] = &cp
 		}
 		env.EnvVars = clean
+		// A binding's settings are not shown, only its name and kind.
+		for _, m := range []map[string]json.RawMessage{
+			env.KVNamespaces, env.D1Databases, env.R2Buckets, env.DurableObjectNamespace, env.Services,
+			env.QueueProducers, env.AIBindings, env.HyperdriveBindings, env.VectorizeBindings,
+			env.AnalyticsEngine, env.MTLSCertificates, env.Browsers,
+		} {
+			for k := range m {
+				m[k] = json.RawMessage("{}")
+			}
+		}
 	}
 }
 
@@ -87,7 +99,87 @@ func (a *Account) PagesDeployments(ctx context.Context, project, environment str
 	if err != nil {
 		return nil, nil, a.pagesError(ctx, err, "read this project's deployments", pagesReadPermission)
 	}
+	if liveID := a.liveDeploymentID(ctx, project); liveID != "" {
+		for i := range list {
+			markLive(&list[i], liveID)
+		}
+	}
 	return list, info, nil
+}
+
+// liveDeploymentID is the ID of the production deployment serving traffic,
+// "" when the project has none or it could not be read: the marker is a
+// hint and must not fail the read it decorates.
+func (a *Account) liveDeploymentID(ctx context.Context, project string) string {
+	p, err := a.api.GetPagesProject(ctx, a.ID, project)
+	if err != nil || p.CanonicalDeployment == nil {
+		return ""
+	}
+	return p.CanonicalDeployment.ID
+}
+
+func markLive(d *cloudflare.PagesDeployment, liveID string) {
+	d.IsLive = liveID != "" && d.ID == liveID && d.Environment == PagesProduction
+}
+
+// PagesDeploymentDetail reads one deployment with its build stages.
+func (a *Account) PagesDeploymentDetail(ctx context.Context, project, id string) (*cloudflare.PagesDeployment, error) {
+	d, err := a.pagesDeployment(ctx, project, id)
+	if err != nil {
+		return nil, err
+	}
+	markLive(d, a.liveDeploymentID(ctx, project))
+	return d, nil
+}
+
+// maxLogLines is how many lines of a build log are returned: the last ones,
+// where a failed build says why.
+const maxLogLines = 2000
+
+// PagesDeploymentLogs is a deployment's build log, newest lines last.
+type PagesDeploymentLogs struct {
+	Lines []PagesLogLine
+	// Total is how many lines the deployment has; Truncated says the early
+	// ones were left out.
+	Total     int
+	Truncated bool
+}
+
+// PagesLogLine is one build log line; Time is zero when Cloudflare's
+// timestamp could not be read.
+type PagesLogLine struct {
+	Time time.Time
+	Text string
+}
+
+// PagesDeploymentLogs reads a deployment's build log live. It needs Pages
+// Read, stores nothing and logs nothing.
+func (a *Account) PagesDeploymentLogs(ctx context.Context, project, id string) (*PagesDeploymentLogs, error) {
+	raw, err := a.api.GetPagesDeploymentLogs(ctx, a.ID, project, id)
+	if err != nil {
+		if cloudflare.IsNotFound(err) {
+			// A deployment without a log answers 404 like a missing one;
+			// tell the cases apart.
+			if _, derr := a.pagesDeployment(ctx, project, id); derr != nil {
+				return nil, derr
+			}
+			return &PagesDeploymentLogs{}, nil
+		}
+		return nil, a.classify(ctx, err, "read this deployment's build logs", pagesReadPermission)
+	}
+	data := raw.Data
+	out := &PagesDeploymentLogs{Total: max(raw.Total, len(data))}
+	if len(data) > maxLogLines {
+		data, out.Truncated = data[len(data)-maxLogLines:], true
+	}
+	for _, l := range data {
+		line := PagesLogLine{Text: l.Line}
+		if t, err := time.Parse(time.RFC3339Nano, l.Ts); err == nil {
+			line.Time = t.UTC()
+		}
+		out.Lines = append(out.Lines, line)
+	}
+	return out, nil
 }
 
 func (a *Account) pagesLock(project string) func() {
@@ -128,23 +220,30 @@ type PagesProjectUpdate struct {
 	BuildCommand     *string
 	DestinationDir   *string
 	RootDir          *string
+	BuildCaching     *bool
 }
 
 func (u PagesProjectUpdate) empty() bool {
-	return u.ProductionBranch == nil && u.BuildCommand == nil && u.DestinationDir == nil && u.RootDir == nil
+	return u.ProductionBranch == nil && u.BuildCommand == nil && u.DestinationDir == nil && u.RootDir == nil && u.BuildCaching == nil
 }
 
 func settingsOf(p *cloudflare.PagesProject) map[string]any {
+	// build_caching is null while Cloudflare does not say.
+	var caching any
+	if p.BuildConfig.BuildCaching != nil {
+		caching = *p.BuildConfig.BuildCaching
+	}
 	return map[string]any{
 		"production_branch": p.ProductionBranch,
 		"build_command":     p.BuildConfig.BuildCommand,
 		"destination_dir":   p.BuildConfig.DestinationDir,
 		"root_dir":          p.BuildConfig.RootDir,
+		"build_caching":     caching,
 	}
 }
 
 // UpdatePagesProject changes a project's production branch and build
-// settings. The production branch of a Git project belongs to its
+// settings (including build caching). The production branch of a Git project belongs to its
 // repository's settings and is refused here.
 func (a *Account) UpdatePagesProject(ctx context.Context, actor Actor, name string, in PagesProjectUpdate) (*OperationResult, error) {
 	if in.empty() {
@@ -183,6 +282,10 @@ func (a *Account) UpdatePagesProject(ctx context.Context, actor Actor, name stri
 	if in.RootDir != nil {
 		bc.RootDir, next["root_dir"] = *in.RootDir, *in.RootDir
 	}
+	if in.BuildCaching != nil {
+		v := *in.BuildCaching
+		bc.BuildCaching, next["build_caching"] = &v, v
+	}
 	before := settingsOf(cur)
 	same := true
 	for k, v := range next {
@@ -218,6 +321,21 @@ func (a *Account) DeletePagesProject(ctx context.Context, actor Actor, name stri
 		what:   "delete this Pages project", permission: pagesEditPermission,
 		send: func(ctx context.Context) (map[string]any, error) {
 			return nil, a.api.DeletePagesProject(ctx, a.ID, name)
+		},
+	})
+}
+
+// PurgePagesBuildCache clears the project's build cache. The next build
+// starts without it.
+func (a *Account) PurgePagesBuildCache(ctx context.Context, actor Actor, name string) (*OperationResult, error) {
+	if _, err := a.api.GetPagesProject(ctx, a.ID, name); err != nil {
+		return nil, a.pagesError(ctx, err, "read this Pages project", pagesReadPermission)
+	}
+	return a.operate(ctx, actor, resourceChange{
+		kind: cfrepo.KindPages, resource: name, action: "purge_build_cache",
+		what: "purge this Pages project's build cache", permission: pagesEditPermission,
+		send: func(ctx context.Context) (map[string]any, error) {
+			return nil, a.api.PurgePagesBuildCache(ctx, a.ID, name)
 		},
 	})
 }
@@ -359,28 +477,188 @@ func (a *Account) AddPagesDomain(ctx context.Context, actor Actor, project, host
 	return out, nil
 }
 
-// DeletePagesDomain removes a custom domain from the project. Its DNS
-// record is left alone.
-func (a *Account) DeletePagesDomain(ctx context.Context, actor Actor, project, hostname string) (*OperationResult, error) {
-	hostname = strings.ToLower(strings.TrimSpace(hostname))
+// pagesCustomDomain finds one of the project's custom domains (never its
+// pages.dev one).
+func (a *Account) pagesCustomDomain(ctx context.Context, project, hostname string) (*cloudflare.PagesDomain, error) {
 	domains, err := a.api.ListPagesDomains(ctx, a.ID, project)
 	if err != nil {
 		return nil, a.pagesError(ctx, err, "read this project's custom domains", pagesReadPermission)
 	}
-	for _, d := range domains {
-		if !strings.EqualFold(d.Name, hostname) || strings.HasSuffix(d.Name, ".pages.dev") {
-			continue
+	for i := range domains {
+		d := &domains[i]
+		if strings.EqualFold(d.Name, hostname) && !strings.HasSuffix(d.Name, ".pages.dev") {
+			return d, nil
 		}
-		return a.operate(ctx, actor, resourceChange{
-			kind: cfrepo.KindPages, resource: project, action: "delete_domain", target: d.Name,
-			before: map[string]any{"hostname": d.Name, "status": d.Status},
-			what:   "remove custom domains from this Pages project", permission: pagesEditPermission,
-			send: func(ctx context.Context) (map[string]any, error) {
-				return nil, a.api.DeletePagesDomain(ctx, a.ID, project, d.Name)
-			},
-		})
 	}
 	return nil, fmt.Errorf("%w: custom domain %s", ErrNotAttached, hostname)
+}
+
+// RetryPagesDomainValidation asks Cloudflare to validate a custom domain
+// again. An active domain has nothing to retry.
+func (a *Account) RetryPagesDomainValidation(ctx context.Context, actor Actor, project, hostname string) (*OperationResult, error) {
+	hostname = strings.ToLower(strings.TrimSpace(hostname))
+	d, err := a.pagesCustomDomain(ctx, project, hostname)
+	if err != nil {
+		return nil, err
+	}
+	if d.Status == "active" {
+		return noChange(), nil
+	}
+	return a.operate(ctx, actor, resourceChange{
+		kind: cfrepo.KindPages, resource: project, action: "retry_domain_validation", target: d.Name,
+		before: map[string]any{"hostname": d.Name, "status": d.Status},
+		what:   "retry validating custom domains of this Pages project", permission: pagesEditPermission,
+		send: func(ctx context.Context) (map[string]any, error) {
+			nd, err := a.api.RetryPagesDomainValidation(ctx, a.ID, project, d.Name)
+			if err != nil {
+				return nil, err
+			}
+			return map[string]any{"hostname": nd.Name, "status": nd.Status}, nil
+		},
+	})
+}
+
+// DeletePagesDomain removes a custom domain from the project. With
+// deleteDNS it then deletes the hostname's CNAME to the project's pages.dev
+// address, and only that record; a DNS problem is reported beside the
+// removal, which is not undone by it.
+func (a *Account) DeletePagesDomain(ctx context.Context, actor Actor, project, hostname string, deleteDNS bool) (*PagesDomainResult, error) {
+	hostname = strings.ToLower(strings.TrimSpace(hostname))
+	d, err := a.pagesCustomDomain(ctx, project, hostname)
+	if err != nil {
+		return nil, err
+	}
+	target := project + ".pages.dev"
+	if deleteDNS {
+		p, err := a.api.GetPagesProject(ctx, a.ID, project)
+		if err != nil {
+			return nil, a.pagesError(ctx, err, "read this Pages project", pagesReadPermission)
+		}
+		if p.Subdomain != "" {
+			target = p.Subdomain
+		}
+	}
+	res, err := a.operate(ctx, actor, resourceChange{
+		kind: cfrepo.KindPages, resource: project, action: "delete_domain", target: d.Name,
+		before:    map[string]any{"hostname": d.Name, "status": d.Status},
+		requested: map[string]any{"delete_dns": deleteDNS},
+		what:      "remove custom domains from this Pages project", permission: pagesEditPermission,
+		send: func(ctx context.Context) (map[string]any, error) {
+			return nil, a.api.DeletePagesDomain(ctx, a.ID, project, d.Name)
+		},
+	})
+	if err != nil {
+		return nil, err
+	}
+	out := &PagesDomainResult{OperationResult: res}
+	if deleteDNS {
+		dns := a.removeCNAMETo(ctx, actor, d.Name, target, "this project")
+		out.DNS = &dns
+	}
+	return out, nil
+}
+
+// PagesRuntimeUpdate is a partial change to one environment's Functions
+// runtime settings: nil fields stay as they are.
+type PagesRuntimeUpdate struct {
+	CompatibilityDate *string
+	// CompatibilityFlags replaces the whole list when non-nil.
+	CompatibilityFlags *[]string
+	FailOpen           *bool
+}
+
+func (u PagesRuntimeUpdate) empty() bool {
+	return u.CompatibilityDate == nil && u.CompatibilityFlags == nil && u.FailOpen == nil
+}
+
+func runtimeOf(e cloudflare.PagesEnvironmentConfig) map[string]any {
+	flags := make([]any, 0, len(e.CompatibilityFlags))
+	for _, f := range e.CompatibilityFlags {
+		flags = append(flags, f)
+	}
+	var failOpen any
+	if e.FailOpen != nil {
+		failOpen = *e.FailOpen
+	}
+	return map[string]any{"compatibility_date": e.CompatibilityDate, "compatibility_flags": flags, "fail_open": failOpen}
+}
+
+// UpdatePagesRuntimeConfig changes one environment's compatibility date,
+// compatibility flags and fail-open setting. Only these keys are sent, so
+// the environment's variables and bindings are never touched or logged.
+func (a *Account) UpdatePagesRuntimeConfig(ctx context.Context, actor Actor, project, environment string, in PagesRuntimeUpdate) (*OperationResult, error) {
+	if err := validPagesEnv(environment); err != nil {
+		return nil, err
+	}
+	if in.empty() {
+		return nil, &cloudflare.FieldError{Field: "runtime", Message: "nothing to change"}
+	}
+	if in.CompatibilityDate != nil {
+		d := strings.TrimSpace(*in.CompatibilityDate)
+		in.CompatibilityDate = &d
+		if d == "" {
+			return nil, &cloudflare.FieldError{Field: "compatibility_date", Message: "is required: Cloudflare cannot clear it"}
+		}
+		if err := cloudflare.ValidateCompatibilityDate(d); err != nil {
+			return nil, err
+		}
+	}
+	if in.CompatibilityFlags != nil {
+		flags, err := cloudflare.NormalizeCompatibilityFlags(*in.CompatibilityFlags)
+		if err != nil {
+			return nil, err
+		}
+		in.CompatibilityFlags = &flags
+	}
+	defer a.pagesLock(project)()
+	cur, err := a.api.GetPagesProject(ctx, a.ID, project)
+	if err != nil {
+		return nil, a.pagesError(ctx, err, "read this Pages project", pagesReadPermission)
+	}
+	env := cur.DeploymentConfigs.Environment(environment)
+	next := env
+	if in.CompatibilityDate != nil {
+		next.CompatibilityDate = *in.CompatibilityDate
+	}
+	if in.CompatibilityFlags != nil {
+		next.CompatibilityFlags = *in.CompatibilityFlags
+	}
+	if in.FailOpen != nil {
+		v := *in.FailOpen
+		next.FailOpen = &v
+	}
+	before, after := runtimeOf(env), runtimeOf(next)
+	if jsonEqual(before, after) {
+		return noChange(), nil
+	}
+	// The whole runtime group goes along with the change: a partial
+	// environment may reset what it leaves out. env_vars never do.
+	runtime := map[string]any{"compatibility_flags": append([]string{}, next.CompatibilityFlags...)}
+	if next.CompatibilityDate != "" {
+		runtime["compatibility_date"] = next.CompatibilityDate
+	}
+	if next.FailOpen != nil {
+		runtime["fail_open"] = *next.FailOpen
+	}
+	patch := map[string]any{"deployment_configs": map[string]any{environment: runtime}}
+	return a.operate(ctx, actor, resourceChange{
+		kind: cfrepo.KindPages, resource: project, action: "update_runtime_config", target: environment,
+		before: before, requested: after,
+		what: "change this Pages project's runtime settings", permission: pagesEditPermission,
+		send: func(ctx context.Context) (map[string]any, error) {
+			p, err := a.api.EditPagesProject(ctx, a.ID, project, patch)
+			if err != nil {
+				return nil, err
+			}
+			return runtimeOf(p.DeploymentConfigs.Environment(environment)), nil
+		},
+	})
+}
+
+func jsonEqual(a, b map[string]any) bool {
+	x, _ := json.Marshal(a)
+	y, _ := json.Marshal(b)
+	return string(x) == string(y)
 }
 
 func validPagesEnv(env string) error {

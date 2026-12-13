@@ -2,7 +2,11 @@ import type { JsonObject } from '@bufbuild/protobuf'
 import {
   CloudflarePagesEnvironment as Env,
   CloudflareTunnelRecordStatus as RecordStatus,
+  type CloudflarePagesBinding,
   type CloudflarePagesDeployment,
+  type CloudflarePagesDomain,
+  type CloudflarePagesLogLine,
+  type CloudflarePagesStage,
   type CloudflareResourceOperation,
   type CloudflareTunnelRecordResult,
   type CloudflareWorkerDeployment,
@@ -17,6 +21,8 @@ const BINDING = /^[A-Za-z_][A-Za-z0-9_]*$/
 const PROJECT = /^[a-z0-9][a-z0-9-]*$/
 const BRANCH = /^[A-Za-z0-9._/-]+$/
 const MAX_SECRET_BYTES = 5 * 1024
+const COMPAT_DATE = /^\d{4}-\d{2}-\d{2}$/
+const COMPAT_FLAG = /^[a-z][a-z0-9_]*$/
 
 /** The problem with a custom domain, or undefined when it looks right. */
 export function domainProblem(input: string): string | undefined {
@@ -196,6 +202,9 @@ const actionLabels: Record<string, string> = {
   disable_http_rule: 'Disabled HTTP rule',
   delete_http_rule: 'Deleted HTTP rule',
   reorder_http_rules: 'Reordered HTTP rules',
+  purge_build_cache: 'Purged build cache',
+  retry_domain_validation: 'Retried domain validation',
+  update_runtime_config: 'Changed runtime settings',
 }
 
 /** Words for a logged change's action; an unknown action is shown as is. */
@@ -254,6 +263,11 @@ export function pagesRecordOutcome(
         tone: 'success',
         message: r.message || 'DNS already points at the project.',
       }
+    case RecordStatus.DELETED:
+      return {
+        tone: 'success',
+        message: 'The CNAME to the project was deleted.',
+      }
     case RecordStatus.KEPT:
     case RecordStatus.NO_ZONE:
     case RecordStatus.CONFLICT:
@@ -272,4 +286,226 @@ export function changeOutcome(
   return res.changed
     ? { kind: 'success', title, warning }
     : { kind: 'info', title: 'Already as requested; nothing changed', warning }
+}
+
+// --- Pages: deployment stages and build logs ---
+
+const stageNames: Record<string, string> = {
+  queued: 'Queued',
+  initialize: 'Initialize',
+  clone_repo: 'Clone repository',
+  build: 'Build',
+  deploy: 'Deploy',
+}
+
+/** The words for a build stage's name; an unknown stage is shown as is. */
+export function stageLabel(name: string): string {
+  return stageNames[name] ?? name.replace(/_/g, ' ')
+}
+
+/** How a build stage stands, with the classes that colour its badge. */
+export function stageStatus(s: Pick<CloudflarePagesStage, 'status'>): {
+  label: string
+  className: string
+} {
+  switch (s.status) {
+    case 'success':
+      return {
+        label: 'Success',
+        className: 'bg-success-muted text-success-foreground',
+      }
+    case 'failure':
+    case 'failed':
+      return {
+        label: 'Failed',
+        className: 'bg-danger-muted text-danger-foreground',
+      }
+    case 'active':
+      return {
+        label: 'Running',
+        className: 'bg-warning-muted text-warning-foreground',
+      }
+    case 'canceled':
+      return { label: 'Canceled', className: 'bg-muted text-muted-foreground' }
+    case 'skipped':
+      return { label: 'Skipped', className: 'bg-muted text-muted-foreground' }
+    case 'idle':
+    case '':
+      return {
+        label: 'Not started',
+        className: 'bg-muted text-muted-foreground',
+      }
+  }
+  return { label: s.status, className: 'bg-muted text-muted-foreground' }
+}
+
+/** How long a stage took, e.g. "12s" or "1m 05s"; "-" when it has not ended. */
+export function stageDuration(
+  s: Pick<CloudflarePagesStage, 'startedAt' | 'endedAt'>
+): string {
+  if (!s.startedAt || !s.endedAt) return '-'
+  const ms =
+    Number(s.endedAt.seconds - s.startedAt.seconds) * 1000 +
+    (s.endedAt.nanos - s.startedAt.nanos) / 1e6
+  if (ms < 0) return '-'
+  if (ms < 1000) return `${Math.round(ms)}ms`
+  const total = Math.round(ms / 1000)
+  if (total < 60) return `${total}s`
+  const m = Math.floor(total / 60)
+  return `${m}m ${String(total % 60).padStart(2, '0')}s`
+}
+
+/** The stage that failed, if any: where to look in the build log. */
+export function failedStage(
+  stages: CloudflarePagesStage[]
+): CloudflarePagesStage | undefined {
+  return stages.find((s) => s.status === 'failure' || s.status === 'failed')
+}
+
+/** A build log as plain text, one line each, with its timestamp when known. */
+export function buildLogText(
+  lines: Pick<CloudflarePagesLogLine, 'text' | 'time'>[]
+): string {
+  return lines
+    .map((l) => {
+      const t = l.time
+        ? new Date(Number(l.time.seconds) * 1000 + l.time.nanos / 1e6)
+            .toISOString()
+            .slice(11, 23)
+        : ''
+      return t ? `${t}  ${l.text}` : l.text
+    })
+    .join('\n')
+}
+
+// --- Pages: custom domain diagnostics ---
+
+/** Whether a custom domain can be asked to validate again. */
+export function canRetryDomainValidation(
+  d: Pick<CloudflarePagesDomain, 'status'>
+): boolean {
+  return d.status !== 'active'
+}
+
+/** How a custom domain stands, with the classes that colour its badge. */
+export function domainStatus(d: Pick<CloudflarePagesDomain, 'status'>): {
+  label: string
+  className: string
+} {
+  if (d.status === 'active')
+    return {
+      label: 'active',
+      className: 'bg-success-muted text-success-foreground',
+    }
+  if (
+    d.status === 'error' ||
+    d.status === 'blocked' ||
+    d.status === 'deactivated'
+  )
+    return {
+      label: d.status,
+      className: 'bg-danger-muted text-danger-foreground',
+    }
+  return {
+    label: d.status || 'unknown',
+    className: 'bg-warning-muted text-warning-foreground',
+  }
+}
+
+/**
+ * What to tell the user about a domain that is not active yet: Cloudflare's
+ * reasons, and the TXT record to add when the validation method needs one.
+ * Nothing for an active domain.
+ */
+export function domainDiagnosis(d: CloudflarePagesDomain): {
+  lines: string[]
+  txt?: { name: string; value: string }
+} {
+  if (d.status === 'active') return { lines: [] }
+  const lines: string[] = []
+  const v = d.validation
+  const ver = d.verification
+  if (ver?.errorMessage) lines.push(`Verification: ${ver.errorMessage}`)
+  else if (ver?.status && ver.status !== 'active')
+    lines.push(`Verification ${ver.status}`)
+  if (v?.errorMessage) lines.push(`Certificate: ${v.errorMessage}`)
+  else if (v?.status && v.status !== 'active')
+    lines.push(
+      `Certificate validation ${v.status}${v.method ? ` (${v.method})` : ''}`
+    )
+  const out: { lines: string[]; txt?: { name: string; value: string } } = {
+    lines,
+  }
+  if (v?.txtName && v.txtValue) out.txt = { name: v.txtName, value: v.txtValue }
+  return out
+}
+
+// --- Pages: runtime and Functions bindings ---
+
+const bindingLabels: Record<string, string> = {
+  kv_namespace: 'KV namespace',
+  d1: 'D1 database',
+  r2_bucket: 'R2 bucket',
+  durable_object: 'Durable Object',
+  service: 'Service',
+  queue: 'Queue',
+  ai: 'Workers AI',
+  hyperdrive: 'Hyperdrive',
+  vectorize: 'Vectorize index',
+  analytics_engine: 'Analytics Engine',
+  mtls_certificate: 'mTLS certificate',
+  browser: 'Browser',
+}
+
+/** The words for a Functions binding's kind. */
+export function bindingTypeLabel(type: string): string {
+  return bindingLabels[type] ?? type.replace(/_/g, ' ')
+}
+
+/** Bindings grouped by kind, in the order Cloudflare lists them. */
+export function groupBindings(
+  bindings: CloudflarePagesBinding[]
+): { type: string; label: string; names: string[] }[] {
+  const groups = new Map<string, string[]>()
+  for (const b of bindings) {
+    groups.set(b.type, [...(groups.get(b.type) ?? []), b.name])
+  }
+  return [...groups].map(([type, names]) => ({
+    type,
+    label: bindingTypeLabel(type),
+    names,
+  }))
+}
+
+/** The problem with a compatibility date, or undefined; empty is allowed. */
+export function compatibilityDateProblem(input: string): string | undefined {
+  const d = input.trim()
+  if (!d) return undefined
+  if (!COMPAT_DATE.test(d)) return 'Use a date like 2026-01-31.'
+  const t = new Date(`${d}T00:00:00Z`)
+  if (Number.isNaN(t.getTime()) || t.toISOString().slice(0, 10) !== d)
+    return 'That is not a calendar date.'
+}
+
+/** Compatibility flags typed separated by commas, spaces or lines. */
+export function parseFlags(input: string): string[] {
+  const out: string[] = []
+  for (const f of input.split(/[\s,]+/)) {
+    if (f && !out.includes(f)) out.push(f)
+  }
+  return out
+}
+
+/** The problem with typed compatibility flags, or undefined. */
+export function compatibilityFlagsProblem(input: string): string | undefined {
+  const flags = parseFlags(input)
+  const bad = flags.find((f) => f.length > 100 || !COMPAT_FLAG.test(f))
+  if (bad)
+    return `"${bad}" is not a flag: use lowercase letters, digits and underscores.`
+  if (flags.length > 64) return 'At most 64 flags.'
+}
+
+/** Whether two flag lists hold the same flags in the same order. */
+export function sameFlags(a: readonly string[], b: readonly string[]) {
+  return a.length === b.length && a.every((f, i) => f === b[i])
 }
