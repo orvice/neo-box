@@ -180,6 +180,9 @@ const (
 	// CloudflareServiceTriggerCloudflarePagesDeploymentProcedure is the procedure name of the
 	// CloudflareService's TriggerCloudflarePagesDeployment RPC.
 	CloudflareServiceTriggerCloudflarePagesDeploymentProcedure = "/neobox.v1.CloudflareService/TriggerCloudflarePagesDeployment"
+	// CloudflareServicePruneCloudflarePagesDeploymentsProcedure is the procedure name of the
+	// CloudflareService's PruneCloudflarePagesDeployments RPC.
+	CloudflareServicePruneCloudflarePagesDeploymentsProcedure = "/neobox.v1.CloudflareService/PruneCloudflarePagesDeployments"
 	// CloudflareServiceListCloudflareResourceOperationsProcedure is the procedure name of the
 	// CloudflareService's ListCloudflareResourceOperations RPC.
 	CloudflareServiceListCloudflareResourceOperationsProcedure = "/neobox.v1.CloudflareService/ListCloudflareResourceOperations"
@@ -595,6 +598,13 @@ var (
 			Procedure:  CloudflareServiceTriggerCloudflarePagesDeploymentProcedure,
 		}
 	})
+	cloudflareServicePruneCloudflarePagesDeploymentsSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_neobox_v1_cloudflare_proto.Services().ByName("CloudflareService").Methods().ByName("PruneCloudflarePagesDeployments"),
+			Procedure:  CloudflareServicePruneCloudflarePagesDeploymentsProcedure,
+		}
+	})
 	cloudflareServiceListCloudflareResourceOperationsSpec = sync.OnceValue(func() connect.Spec {
 		return connect.Spec{
 			StreamType: connect.StreamTypeUnary,
@@ -834,6 +844,12 @@ type CloudflareServiceClient interface {
 	// branch's latest commit. Nothing is uploaded; a Direct Upload project is
 	// refused.
 	TriggerCloudflarePagesDeployment(context.Context, *v1.TriggerCloudflarePagesDeploymentRequest) (*v1.TriggerCloudflarePagesDeploymentResponse, error)
+	// PruneCloudflarePagesDeployments deletes old deployments in bulk. The
+	// project is read first and the live production deployment is never
+	// deleted (delete is never forced); at most 50 are deleted at a time and
+	// only the newest 125 deployments are looked at. With dry_run it only
+	// lists what it would delete: nothing is deleted or logged.
+	PruneCloudflarePagesDeployments(context.Context, *v1.PruneCloudflarePagesDeploymentsRequest) (*v1.PruneCloudflarePagesDeploymentsResponse, error)
 	// ListCloudflareResourceOperations lists Worker, Pages, and Email Routing
 	// changes started from Neo Box for a connection, newest first.
 	ListCloudflareResourceOperations(context.Context, *v1.ListCloudflareResourceOperationsRequest) (*v1.ListCloudflareResourceOperationsResponse, error)
@@ -1009,6 +1025,12 @@ type CloudflareServiceHandler interface {
 	// branch's latest commit. Nothing is uploaded; a Direct Upload project is
 	// refused.
 	TriggerCloudflarePagesDeployment(context.Context, *v1.TriggerCloudflarePagesDeploymentRequest) (*v1.TriggerCloudflarePagesDeploymentResponse, error)
+	// PruneCloudflarePagesDeployments deletes old deployments in bulk. The
+	// project is read first and the live production deployment is never
+	// deleted (delete is never forced); at most 50 are deleted at a time and
+	// only the newest 125 deployments are looked at. With dry_run it only
+	// lists what it would delete: nothing is deleted or logged.
+	PruneCloudflarePagesDeployments(context.Context, *v1.PruneCloudflarePagesDeploymentsRequest) (*v1.PruneCloudflarePagesDeploymentsResponse, error)
 	// ListCloudflareResourceOperations lists Worker, Pages, and Email Routing
 	// changes started from Neo Box for a connection, newest first.
 	ListCloudflareResourceOperations(context.Context, *v1.ListCloudflareResourceOperationsRequest) (*v1.ListCloudflareResourceOperationsResponse, error)
@@ -1110,6 +1132,7 @@ func RegisterCloudflareServiceHandler(server *connect.Server, svc CloudflareServ
 		connect.Method{Spec: cloudflareServiceSyncCloudflarePagesEnvVarsSpec(), Handler: adapter.syncCloudflarePagesEnvVars},
 		connect.Method{Spec: cloudflareServiceUpdateCloudflarePagesGitBuildConfigSpec(), Handler: adapter.updateCloudflarePagesGitBuildConfig},
 		connect.Method{Spec: cloudflareServiceTriggerCloudflarePagesDeploymentSpec(), Handler: adapter.triggerCloudflarePagesDeployment},
+		connect.Method{Spec: cloudflareServicePruneCloudflarePagesDeploymentsSpec(), Handler: adapter.pruneCloudflarePagesDeployments},
 		connect.Method{Spec: cloudflareServiceListCloudflareResourceOperationsSpec(), Handler: adapter.listCloudflareResourceOperations},
 		connect.Method{Spec: cloudflareServiceGetCloudflareEmailRoutingSpec(), Handler: adapter.getCloudflareEmailRouting},
 		connect.Method{Spec: cloudflareServiceListCloudflareEmailAddressesSpec(), Handler: adapter.listCloudflareEmailAddresses},
@@ -1338,6 +1361,10 @@ func (UnimplementedCloudflareServiceHandler) UpdateCloudflarePagesGitBuildConfig
 
 func (UnimplementedCloudflareServiceHandler) TriggerCloudflarePagesDeployment(context.Context, *v1.TriggerCloudflarePagesDeploymentRequest) (*v1.TriggerCloudflarePagesDeploymentResponse, error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, "neobox.v1.CloudflareService.TriggerCloudflarePagesDeployment is not implemented")
+}
+
+func (UnimplementedCloudflareServiceHandler) PruneCloudflarePagesDeployments(context.Context, *v1.PruneCloudflarePagesDeploymentsRequest) (*v1.PruneCloudflarePagesDeploymentsResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "neobox.v1.CloudflareService.PruneCloudflarePagesDeployments is not implemented")
 }
 
 func (UnimplementedCloudflareServiceHandler) ListCloudflareResourceOperations(context.Context, *v1.ListCloudflareResourceOperationsRequest) (*v1.ListCloudflareResourceOperationsResponse, error) {
@@ -1819,6 +1846,14 @@ func (c *cloudflareServiceClient) UpdateCloudflarePagesGitBuildConfig(ctx contex
 func (c *cloudflareServiceClient) TriggerCloudflarePagesDeployment(ctx context.Context, req *v1.TriggerCloudflarePagesDeploymentRequest) (*v1.TriggerCloudflarePagesDeploymentResponse, error) {
 	var res v1.TriggerCloudflarePagesDeploymentResponse
 	if err := c.client.CallUnary(ctx, cloudflareServiceTriggerCloudflarePagesDeploymentSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *cloudflareServiceClient) PruneCloudflarePagesDeployments(ctx context.Context, req *v1.PruneCloudflarePagesDeploymentsRequest) (*v1.PruneCloudflarePagesDeploymentsResponse, error) {
+	var res v1.PruneCloudflarePagesDeploymentsResponse
+	if err := c.client.CallUnary(ctx, cloudflareServicePruneCloudflarePagesDeploymentsSpec(), req, &res); err != nil {
 		return nil, err
 	}
 	return &res, nil
@@ -2572,6 +2607,18 @@ func (h cloudflareServiceHandler) triggerCloudflarePagesDeployment(ctx context.C
 		return err
 	}
 	res, err := h.svc.TriggerCloudflarePagesDeployment(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h cloudflareServiceHandler) pruneCloudflarePagesDeployments(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.PruneCloudflarePagesDeploymentsRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.PruneCloudflarePagesDeployments(ctx, &req)
 	if err != nil {
 		return err
 	}

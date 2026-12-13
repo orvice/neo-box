@@ -155,7 +155,24 @@ shadcn/ui + Connect-Web on the frontend.
   runtime view (`PagesEnvironmentConfig` bindings keep raw JSON only to read
   names; `withoutSecrets` blanks their settings) with
   `UpdatePagesRuntimeConfig` (`update_runtime_config`, sends only the
-  compatibility date / flags / `fail_open` keys, never `env_vars`).
+  compatibility date / flags / `fail_open` / `always_use_latest_compatibility_date`
+  / `placement` keys, never `env_vars`; `placement_mode` is `smart` or `""`,
+  `off` is accepted and read back as `""`, `usage_model` is read only).
+  `PagesProject` also carries read-only metadata: `UsesFunctions`,
+  `BuildConfig.BuildImageMajorVersion`, `WebAnalyticsTag` and
+  `WranglerConfigHash` (only compared with `""` → `WranglerManaged()`). The
+  Web Analytics token is deliberately not decoded, and `UpdatePagesProject`
+  sends `BuildConfig.Patch()` (editable keys only), so none of it is sent
+  back, shown or logged.
+  `PrunePagesDeployments` (`prune_deployments`) deletes old deployments in
+  bulk: it reads the project first (a failed read refuses the prune), scans
+  at most 5 pages of 25 (`truncated` beyond that), never deletes the live
+  production deployment or a running build, keeps the newest `keep_latest` of
+  each environment, takes the oldest `max_delete` (default 20, at most 50)
+  of the rest and never passes `force`. `dry_run` takes no lock, sends no
+  write and logs nothing; a real run holds `pagesLock`, logs one summary
+  operation, deletes one by one with a time limit each, reports each failure
+  in the result without stopping, and stops early on a permission error.
   A Git project's auto-build policy is `PagesSourceConfig`
   (`pages.go`; keeps the raw `source.config` so `PatchBody` sends back every
   key it does not know) edited by `UpdatePagesGitBuildConfig`
@@ -276,8 +293,8 @@ proxy switch / delete for A, AAAA, CNAME, TXT, MX, NS, SRV, CAA, and
 Worker management (`GetCloudflareWorker`, workers.dev, custom domains,
 routes, cron triggers, secrets, version rollback, delete) and Pages
 management (project get / create / update / delete, deployments list /
-retry / rollback / delete, domains, env vars, build caching, purge build
-cache, domain validation retry, runtime config) all return
+retry / rollback / delete / bulk prune, domains, env vars, build caching, purge
+build cache, domain validation retry, runtime config) all return
 `CloudflareChangeResult` (`changed`, `operation`, `operation_log_error`),
 Email Routing (GetCloudflareEmailRouting, ListCloudflareEmailAddresses,
 EnableCloudflareEmailRouting, rule create / update / delete,
@@ -341,7 +358,9 @@ is `email-logs-tab.tsx`, and Zone Rules UI is in `zone-rules-tab.tsx`
 (`zone-rule-dialog.tsx`). `worker-page.tsx`
 and `pages-project-page.tsx` are the management pages (the Pages page also
 has `pages-deployment-sheet.tsx`, the stages and build log drawer, and
-`pages-runtime.tsx`, the Runtime tab with the read-only bindings); they share
+`pages-runtime.tsx`, the Runtime tab with the read-only bindings, Smart
+Placement and "always latest date"; `pages-prune.tsx`, the two-step prune
+dialog; `pages-wrangler-alert.tsx`, the notice for Wrangler-managed projects); they share
 `manage-dialogs.tsx` (`FormDialog`, `ConfirmChangeDialog`). Hetzner Cloud's UI
 lives in `src/features/hetzner/` (connection form/summary, Overview, Servers
 with nested server detail and metrics charts, Storage, Networking, SSH Keys;

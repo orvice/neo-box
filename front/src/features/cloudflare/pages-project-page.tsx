@@ -3,6 +3,7 @@ import { getRouteApi, Link, useNavigate } from '@tanstack/react-router'
 import { CloudflarePagesRuntimeSchema } from '@/gen/neobox/v1/cloudflare_pb'
 import { create } from '@bufbuild/protobuf'
 import {
+  Brush,
   ChevronLeft,
   Eraser,
   ExternalLink,
@@ -52,16 +53,22 @@ import {
   domainDiagnosis,
   domainProblem,
   domainStatus,
+  buildImageLabel,
   environmentLabel,
+  functionsLabel,
   pagesDevUrl,
   pagesRecordOutcome,
   secretValueProblem,
+  webAnalyticsLabel,
+  wranglerLabel,
 } from './manage'
 import { ConfirmChangeDialog, FormDialog } from './manage-dialogs'
 import { DeploymentDetailSheet, LiveBadge } from './pages-deployment-sheet'
 import { EnvImportDialog, EnvSyncDialog } from './pages-env-tools'
 import { GitBuildDialog, GitBuildSection } from './pages-git-build'
+import { PruneDeploymentsDialog } from './pages-prune'
 import { RuntimeDialog, RuntimeSection } from './pages-runtime'
+import { WranglerAlert } from './pages-wrangler-alert'
 import { ResourceOperationsLog } from './resource-operations'
 import { Section } from './section'
 import { formatTime } from './tunnels'
@@ -88,6 +95,7 @@ type Dialog =
   | { kind: 'git-build' }
   | { kind: 'pause-builds'; pause: boolean }
   | { kind: 'trigger' }
+  | { kind: 'prune' }
   | { kind: 'retry'; deployment: CloudflarePagesDeployment }
   | { kind: 'rollback'; deployment: CloudflarePagesDeployment }
   | { kind: 'delete-deployment'; deployment: CloudflarePagesDeployment }
@@ -186,6 +194,7 @@ export function CloudflarePagesProjectPage() {
                   </AlertDescription>
                 </Alert>
               ) : null}
+              <WranglerAlert show={project?.wranglerManaged} />
               <SettingsSection
                 project={project}
                 loading={detail.isLoading}
@@ -223,10 +232,12 @@ export function CloudflarePagesProjectPage() {
                 name={name}
                 git={!!project?.gitBuild}
                 onTrigger={() => setDialog({ kind: 'trigger' })}
+                onPrune={() => setDialog({ kind: 'prune' })}
                 onAction={(kind, deployment) => setDialog({ kind, deployment })}
               />
             </TabsContent>
             <TabsContent value='variables' className='space-y-8 pt-4'>
+              <WranglerAlert show={project?.wranglerManaged} />
               {([Env.PRODUCTION, Env.PREVIEW] as const).map((env) => (
                 <VariablesSection
                   key={env}
@@ -256,6 +267,7 @@ export function CloudflarePagesProjectPage() {
               ))}
             </TabsContent>
             <TabsContent value='runtime' className='space-y-8 pt-4'>
+              <WranglerAlert show={project?.wranglerManaged} />
               {([Env.PRODUCTION, Env.PREVIEW] as const).map((env) => (
                 <RuntimeSection
                   key={env}
@@ -592,6 +604,13 @@ export function CloudflarePagesProjectPage() {
           onClose={close}
         />
       )}
+      {dialog?.kind === 'prune' && (
+        <PruneDeploymentsDialog
+          preview={(req) => changes.prunePreview.mutateAsync(req)}
+          run={(req) => changes.pruneDeployments.mutateAsync(req)}
+          onClose={close}
+        />
+      )}
       {dialog?.kind === 'retry' && (
         <ConfirmChangeDialog
           title='Retry this deployment?'
@@ -827,6 +846,14 @@ function SettingsSection({
               ? `${project.gitProvider || 'Git'}: ${project.gitRepository}`
               : 'Direct upload'}
           </dd>
+          <dt className='text-muted-foreground'>Pages Functions</dt>
+          <dd className='text-xs'>{functionsLabel(project)}</dd>
+          <dt className='text-muted-foreground'>Build image</dt>
+          <dd className='text-xs'>{buildImageLabel(project)}</dd>
+          <dt className='text-muted-foreground'>Web Analytics</dt>
+          <dd className='font-mono text-xs'>{webAnalyticsLabel(project)}</dd>
+          <dt className='text-muted-foreground'>Wrangler config</dt>
+          <dd className='text-xs'>{wranglerLabel(project)}</dd>
         </dl>
       </div>
     </Section>
@@ -1069,6 +1096,7 @@ function DeploymentsSection({
   name,
   git,
   onTrigger,
+  onPrune,
   onAction,
 }: {
   connectionId: string
@@ -1076,6 +1104,7 @@ function DeploymentsSection({
   /** A Git project can be built by hand; a Direct Upload one cannot. */
   git: boolean
   onTrigger: () => void
+  onPrune: () => void
   onAction: (
     kind: 'retry' | 'rollback' | 'delete-deployment' | 'deployment-detail',
     d: CloudflarePagesDeployment
@@ -1225,6 +1254,9 @@ function DeploymentsSection({
               <Play className='h-3.5 w-3.5' /> Trigger deployment
             </Button>
           )}
+          <Button size='sm' variant='outline' onClick={onPrune}>
+            <Brush className='h-3.5 w-3.5' /> Prune deployments
+          </Button>
           <div className='flex gap-1'>
             {([Env.PRODUCTION, Env.PREVIEW] as const).map((e) => (
               <Button

@@ -677,11 +677,25 @@ type PagesProject struct {
 		CreatedOn   time.Time  `json:"created_on"`
 		LatestStage PagesStage `json:"latest_stage"`
 	} `json:"canonical_deployment"`
+	// UsesFunctions is nil when Cloudflare does not say.
+	UsesFunctions *bool `json:"uses_functions"`
+	// WranglerConfigHash is set when a wrangler.toml / wrangler.jsonc in
+	// the repository manages the project. It is only ever compared with "".
+	WranglerConfigHash string `json:"wrangler_config_hash"`
 	// Source is nil for a Direct Upload project. The list carries it.
 	Source *PagesSource `json:"source"`
 	// The rest is filled by GetPagesProject; the list leaves it out.
 	BuildConfig       PagesBuildConfig       `json:"build_config"`
 	DeploymentConfigs PagesDeploymentConfigs `json:"deployment_configs"`
+}
+
+// WranglerManaged reports whether the project's configuration comes from a
+// Wrangler config file in its repository.
+func (p *PagesProject) WranglerManaged() bool { return strings.TrimSpace(p.WranglerConfigHash) != "" }
+
+// WebAnalyticsEnabled reports whether a Web Analytics beacon is set up.
+func (p *PagesProject) WebAnalyticsEnabled() bool {
+	return strings.TrimSpace(p.BuildConfig.WebAnalyticsTag) != ""
 }
 
 // ListPagesProjects returns every Pages project of the Account.

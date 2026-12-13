@@ -14072,6 +14072,10 @@ func (m *CloudflarePagesRuntime) validate(all bool) error {
 
 	}
 
+	// no validation rules for PlacementMode
+
+	// no validation rules for UsageModel
+
 	if m.AlwaysUseLatestCompatibilityDate != nil {
 		// no validation rules for AlwaysUseLatestCompatibilityDate
 	}
@@ -14602,6 +14606,16 @@ func (m *GetCloudflarePagesProjectResponse) validate(all bool) error {
 			}
 		}
 	}
+
+	// no validation rules for UsesFunctions
+
+	// no validation rules for BuildImageMajorVersion
+
+	// no validation rules for WebAnalyticsEnabled
+
+	// no validation rules for WebAnalyticsTag
+
+	// no validation rules for WranglerManaged
 
 	if len(errors) > 0 {
 		return GetCloudflarePagesProjectResponseMultiError(errors)
@@ -16541,6 +16555,14 @@ func (m *UpdateCloudflarePagesRuntimeConfigRequest) validate(all bool) error {
 
 	if m.FailOpen != nil {
 		// no validation rules for FailOpen
+	}
+
+	if m.AlwaysUseLatestCompatibilityDate != nil {
+		// no validation rules for AlwaysUseLatestCompatibilityDate
+	}
+
+	if m.PlacementMode != nil {
+		// no validation rules for PlacementMode
 	}
 
 	if len(errors) > 0 {
@@ -21159,6 +21181,499 @@ var _ interface {
 	Cause() error
 	ErrorName() string
 } = TriggerCloudflarePagesDeploymentResponseValidationError{}
+
+// Validate checks the field values on PruneCloudflarePagesDeploymentsRequest
+// with the rules defined in the proto definition for this message. If any
+// rules are violated, the first error encountered is returned, or nil if
+// there are no violations.
+func (m *PruneCloudflarePagesDeploymentsRequest) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on
+// PruneCloudflarePagesDeploymentsRequest with the rules defined in the proto
+// definition for this message. If any rules are violated, the result is a
+// list of violation errors wrapped in
+// PruneCloudflarePagesDeploymentsRequestMultiError, or nil if none found.
+func (m *PruneCloudflarePagesDeploymentsRequest) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *PruneCloudflarePagesDeploymentsRequest) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	if utf8.RuneCountInString(m.GetConnectionId()) < 1 {
+		err := PruneCloudflarePagesDeploymentsRequestValidationError{
+			field:  "ConnectionId",
+			reason: "value length must be at least 1 runes",
+		}
+		if !all {
+			return err
+		}
+		errors = append(errors, err)
+	}
+
+	if utf8.RuneCountInString(m.GetName()) < 1 {
+		err := PruneCloudflarePagesDeploymentsRequestValidationError{
+			field:  "Name",
+			reason: "value length must be at least 1 runes",
+		}
+		if !all {
+			return err
+		}
+		errors = append(errors, err)
+	}
+
+	if _, ok := CloudflarePagesEnvironment_name[int32(m.GetEnvironment())]; !ok {
+		err := PruneCloudflarePagesDeploymentsRequestValidationError{
+			field:  "Environment",
+			reason: "value must be one of the defined enum values",
+		}
+		if !all {
+			return err
+		}
+		errors = append(errors, err)
+	}
+
+	// no validation rules for OnlyFailedOrCanceled
+
+	if m.GetKeepLatest() < 0 {
+		err := PruneCloudflarePagesDeploymentsRequestValidationError{
+			field:  "KeepLatest",
+			reason: "value must be greater than or equal to 0",
+		}
+		if !all {
+			return err
+		}
+		errors = append(errors, err)
+	}
+
+	if val := m.GetMaxDelete(); val < 0 || val > 50 {
+		err := PruneCloudflarePagesDeploymentsRequestValidationError{
+			field:  "MaxDelete",
+			reason: "value must be inside range [0, 50]",
+		}
+		if !all {
+			return err
+		}
+		errors = append(errors, err)
+	}
+
+	// no validation rules for DryRun
+
+	if len(errors) > 0 {
+		return PruneCloudflarePagesDeploymentsRequestMultiError(errors)
+	}
+
+	return nil
+}
+
+// PruneCloudflarePagesDeploymentsRequestMultiError is an error wrapping
+// multiple validation errors returned by
+// PruneCloudflarePagesDeploymentsRequest.ValidateAll() if the designated
+// constraints aren't met.
+type PruneCloudflarePagesDeploymentsRequestMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m PruneCloudflarePagesDeploymentsRequestMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m PruneCloudflarePagesDeploymentsRequestMultiError) AllErrors() []error { return m }
+
+// PruneCloudflarePagesDeploymentsRequestValidationError is the validation
+// error returned by PruneCloudflarePagesDeploymentsRequest.Validate if the
+// designated constraints aren't met.
+type PruneCloudflarePagesDeploymentsRequestValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e PruneCloudflarePagesDeploymentsRequestValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e PruneCloudflarePagesDeploymentsRequestValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e PruneCloudflarePagesDeploymentsRequestValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e PruneCloudflarePagesDeploymentsRequestValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e PruneCloudflarePagesDeploymentsRequestValidationError) ErrorName() string {
+	return "PruneCloudflarePagesDeploymentsRequestValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e PruneCloudflarePagesDeploymentsRequestValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sPruneCloudflarePagesDeploymentsRequest.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = PruneCloudflarePagesDeploymentsRequestValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = PruneCloudflarePagesDeploymentsRequestValidationError{}
+
+// Validate checks the field values on CloudflarePagesPruneFailure with the
+// rules defined in the proto definition for this message. If any rules are
+// violated, the first error encountered is returned, or nil if there are no violations.
+func (m *CloudflarePagesPruneFailure) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on CloudflarePagesPruneFailure with the
+// rules defined in the proto definition for this message. If any rules are
+// violated, the result is a list of violation errors wrapped in
+// CloudflarePagesPruneFailureMultiError, or nil if none found.
+func (m *CloudflarePagesPruneFailure) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *CloudflarePagesPruneFailure) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	// no validation rules for Id
+
+	// no validation rules for ShortId
+
+	// no validation rules for Error
+
+	if len(errors) > 0 {
+		return CloudflarePagesPruneFailureMultiError(errors)
+	}
+
+	return nil
+}
+
+// CloudflarePagesPruneFailureMultiError is an error wrapping multiple
+// validation errors returned by CloudflarePagesPruneFailure.ValidateAll() if
+// the designated constraints aren't met.
+type CloudflarePagesPruneFailureMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m CloudflarePagesPruneFailureMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m CloudflarePagesPruneFailureMultiError) AllErrors() []error { return m }
+
+// CloudflarePagesPruneFailureValidationError is the validation error returned
+// by CloudflarePagesPruneFailure.Validate if the designated constraints
+// aren't met.
+type CloudflarePagesPruneFailureValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e CloudflarePagesPruneFailureValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e CloudflarePagesPruneFailureValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e CloudflarePagesPruneFailureValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e CloudflarePagesPruneFailureValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e CloudflarePagesPruneFailureValidationError) ErrorName() string {
+	return "CloudflarePagesPruneFailureValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e CloudflarePagesPruneFailureValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sCloudflarePagesPruneFailure.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = CloudflarePagesPruneFailureValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = CloudflarePagesPruneFailureValidationError{}
+
+// Validate checks the field values on PruneCloudflarePagesDeploymentsResponse
+// with the rules defined in the proto definition for this message. If any
+// rules are violated, the first error encountered is returned, or nil if
+// there are no violations.
+func (m *PruneCloudflarePagesDeploymentsResponse) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on
+// PruneCloudflarePagesDeploymentsResponse with the rules defined in the proto
+// definition for this message. If any rules are violated, the result is a
+// list of violation errors wrapped in
+// PruneCloudflarePagesDeploymentsResponseMultiError, or nil if none found.
+func (m *PruneCloudflarePagesDeploymentsResponse) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *PruneCloudflarePagesDeploymentsResponse) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	if all {
+		switch v := interface{}(m.GetResult()).(type) {
+		case interface{ ValidateAll() error }:
+			if err := v.ValidateAll(); err != nil {
+				errors = append(errors, PruneCloudflarePagesDeploymentsResponseValidationError{
+					field:  "Result",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		case interface{ Validate() error }:
+			if err := v.Validate(); err != nil {
+				errors = append(errors, PruneCloudflarePagesDeploymentsResponseValidationError{
+					field:  "Result",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		}
+	} else if v, ok := interface{}(m.GetResult()).(interface{ Validate() error }); ok {
+		if err := v.Validate(); err != nil {
+			return PruneCloudflarePagesDeploymentsResponseValidationError{
+				field:  "Result",
+				reason: "embedded message failed validation",
+				cause:  err,
+			}
+		}
+	}
+
+	for idx, item := range m.GetCandidates() {
+		_, _ = idx, item
+
+		if all {
+			switch v := interface{}(item).(type) {
+			case interface{ ValidateAll() error }:
+				if err := v.ValidateAll(); err != nil {
+					errors = append(errors, PruneCloudflarePagesDeploymentsResponseValidationError{
+						field:  fmt.Sprintf("Candidates[%v]", idx),
+						reason: "embedded message failed validation",
+						cause:  err,
+					})
+				}
+			case interface{ Validate() error }:
+				if err := v.Validate(); err != nil {
+					errors = append(errors, PruneCloudflarePagesDeploymentsResponseValidationError{
+						field:  fmt.Sprintf("Candidates[%v]", idx),
+						reason: "embedded message failed validation",
+						cause:  err,
+					})
+				}
+			}
+		} else if v, ok := interface{}(item).(interface{ Validate() error }); ok {
+			if err := v.Validate(); err != nil {
+				return PruneCloudflarePagesDeploymentsResponseValidationError{
+					field:  fmt.Sprintf("Candidates[%v]", idx),
+					reason: "embedded message failed validation",
+					cause:  err,
+				}
+			}
+		}
+
+	}
+
+	// no validation rules for ScannedCount
+
+	// no validation rules for Truncated
+
+	// no validation rules for SkippedLiveCount
+
+	// no validation rules for SkippedKeptCount
+
+	// no validation rules for SkippedInProgressCount
+
+	// no validation rules for SkippedNotMatchingCount
+
+	// no validation rules for SkippedOverLimitCount
+
+	// no validation rules for Applied
+
+	for idx, item := range m.GetFailures() {
+		_, _ = idx, item
+
+		if all {
+			switch v := interface{}(item).(type) {
+			case interface{ ValidateAll() error }:
+				if err := v.ValidateAll(); err != nil {
+					errors = append(errors, PruneCloudflarePagesDeploymentsResponseValidationError{
+						field:  fmt.Sprintf("Failures[%v]", idx),
+						reason: "embedded message failed validation",
+						cause:  err,
+					})
+				}
+			case interface{ Validate() error }:
+				if err := v.Validate(); err != nil {
+					errors = append(errors, PruneCloudflarePagesDeploymentsResponseValidationError{
+						field:  fmt.Sprintf("Failures[%v]", idx),
+						reason: "embedded message failed validation",
+						cause:  err,
+					})
+				}
+			}
+		} else if v, ok := interface{}(item).(interface{ Validate() error }); ok {
+			if err := v.Validate(); err != nil {
+				return PruneCloudflarePagesDeploymentsResponseValidationError{
+					field:  fmt.Sprintf("Failures[%v]", idx),
+					reason: "embedded message failed validation",
+					cause:  err,
+				}
+			}
+		}
+
+	}
+
+	if len(errors) > 0 {
+		return PruneCloudflarePagesDeploymentsResponseMultiError(errors)
+	}
+
+	return nil
+}
+
+// PruneCloudflarePagesDeploymentsResponseMultiError is an error wrapping
+// multiple validation errors returned by
+// PruneCloudflarePagesDeploymentsResponse.ValidateAll() if the designated
+// constraints aren't met.
+type PruneCloudflarePagesDeploymentsResponseMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m PruneCloudflarePagesDeploymentsResponseMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m PruneCloudflarePagesDeploymentsResponseMultiError) AllErrors() []error { return m }
+
+// PruneCloudflarePagesDeploymentsResponseValidationError is the validation
+// error returned by PruneCloudflarePagesDeploymentsResponse.Validate if the
+// designated constraints aren't met.
+type PruneCloudflarePagesDeploymentsResponseValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e PruneCloudflarePagesDeploymentsResponseValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e PruneCloudflarePagesDeploymentsResponseValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e PruneCloudflarePagesDeploymentsResponseValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e PruneCloudflarePagesDeploymentsResponseValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e PruneCloudflarePagesDeploymentsResponseValidationError) ErrorName() string {
+	return "PruneCloudflarePagesDeploymentsResponseValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e PruneCloudflarePagesDeploymentsResponseValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sPruneCloudflarePagesDeploymentsResponse.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = PruneCloudflarePagesDeploymentsResponseValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = PruneCloudflarePagesDeploymentsResponseValidationError{}
 
 // Validate checks the field values on ListCloudflareResourceOperationsRequest
 // with the rules defined in the proto definition for this message. If any

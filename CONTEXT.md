@@ -204,11 +204,35 @@ can't be deleted while a Restore of it is pending or running.
   through the DNS path (logged as a DNS operation); any other record stays,
   and a DNS problem is reported next to the removal, never undoing it.
 - **Pages runtime** — one environment's (`production` / `preview`) Functions
-  settings: compatibility date, compatibility flags, `fail_open` (and
-  `always_use_latest_compatibility_date`, read only). The three can be
-  edited together (`update_runtime_config`, a read-modify-write under the
-  project's lock that sends only these keys, so variables and bindings are
-  never sent or logged). Cloudflare cannot clear the compatibility date.
+  settings: compatibility date, compatibility flags, `fail_open`,
+  `always_use_latest_compatibility_date` and Smart Placement
+  (`placement_mode`: `smart`, or empty for the default placement), plus the
+  read-only `usage_model`. The editable ones can be changed together
+  (`update_runtime_config`, a read-modify-write under the project's lock that
+  sends only these keys, so variables and bindings are never sent or
+  logged; unchanged values are a no-op and not logged). Cloudflare cannot
+  clear the compatibility date.
+- **Project metadata** — read-only facts about a Pages project shown in
+  Settings: whether it uses Pages Functions, its build image's major version,
+  whether Web Analytics is on (only the public beacon tag is shown; the
+  token is never read into Neo Box) and whether it is **Wrangler managed**.
+- **Wrangler managed** — a Pages project whose configuration comes from a
+  `wrangler.toml` / `wrangler.jsonc` in its repository (Cloudflare reports a
+  non-empty `wrangler_config_hash`; the hash itself is not shown). Edits made
+  from Neo Box may be refused by Cloudflare or overwritten by the next
+  deployment, so Settings, Runtime and Variables say so.
+- **Prune deployments** — deletes old deployments of a Pages project in bulk
+  (`prune_deployments`, one summary operation per run). The filters are the
+  environment (both by default in the API; the dashboard starts with
+  Preview), "only failed, canceled or skipped builds", **keep the newest N**
+  of each environment (whatever their state) and **delete at most M** (20 by
+  default, 50 at most; the oldest first). The **live deployment** and any
+  running build are never deleted, and Neo Box never passes `force`. Only the
+  newest 125 deployments (5 pages of 25) are looked at; older ones are
+  reported as *truncated*. A **dry run** lists what would be deleted from a
+  live read and writes and logs nothing; a real run reads the project again
+  first (a failed read refuses it), deletes one by one, reports each failure
+  without stopping the rest, and does not retry an unclear answer.
 - **Build triggers** — a Git-connected Pages project's auto-build policy,
   read from `source.config`: `deployments_enabled` (off = builds paused),
   `production_deployments_enabled`, `preview_deployment_setting` (`all` /

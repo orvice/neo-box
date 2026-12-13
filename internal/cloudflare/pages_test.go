@@ -161,3 +161,56 @@ func TestNormalizeGitPatterns(t *testing.T) {
 		t.Fatal("preview setting validation")
 	}
 }
+
+func TestPagesProjectMetadataDecodeNeverKeepsTheAnalyticsToken(t *testing.T) {
+	raw := `{"name":"site","uses_functions":true,"wrangler_config_hash":"h1",
+	  "build_config":{"build_command":"b","destination_dir":"d","root_dir":"","build_caching":true,
+	    "build_image_major_version":3,"web_analytics_tag":"tag-1","web_analytics_token":"SECRET-TOKEN"},
+	  "deployment_configs":{"production":{"placement":{"mode":"smart"},"usage_model":"standard"},
+	    "preview":{"placement":{"mode":"off"}}}}`
+	var p cloudflare.PagesProject
+	if err := json.Unmarshal([]byte(raw), &p); err != nil {
+		t.Fatal(err)
+	}
+	if p.UsesFunctions == nil || !*p.UsesFunctions || !p.WranglerManaged() || !p.WebAnalyticsEnabled() ||
+		p.BuildConfig.BuildImageMajorVersion != 3 || p.BuildConfig.WebAnalyticsTag != "tag-1" {
+		t.Fatalf("project = %+v", p)
+	}
+	if got := p.DeploymentConfigs.Production.PlacementMode(); got != "smart" || p.DeploymentConfigs.Production.UsageModel != "standard" {
+		t.Fatalf("production placement %q, usage %q", got, p.DeploymentConfigs.Production.UsageModel)
+	}
+	if got := p.DeploymentConfigs.Preview.PlacementMode(); got != "" {
+		t.Fatalf("preview placement %q", got)
+	}
+	// The token is not decoded, so it cannot be marshaled or logged, and a
+	// PATCH body holds only the editable settings.
+	for _, v := range []any{p, p.BuildConfig.Patch()} {
+		b, _ := json.Marshal(v)
+		if strings.Contains(string(b), "SECRET-TOKEN") {
+			t.Fatalf("the token is kept: %s", b)
+		}
+	}
+	patch := p.BuildConfig.Patch()
+	if len(patch) != 4 || patch["build_caching"] != true || patch["build_command"] != "b" {
+		t.Fatalf("patch = %#v", patch)
+	}
+
+	var bare cloudflare.PagesProject
+	_ = json.Unmarshal([]byte(`{"name":"x","wrangler_config_hash":"  "}`), &bare)
+	if bare.WranglerManaged() || bare.WebAnalyticsEnabled() || bare.UsesFunctions != nil || bare.DeploymentConfigs.Production.PlacementMode() != "" {
+		t.Fatalf("bare project = %+v", bare)
+	}
+}
+
+func TestNormalizePlacementMode(t *testing.T) {
+	for in, want := range map[string]string{"": "", " off ": "", "OFF": "", "smart": "smart", " Smart": "smart"} {
+		if got, err := cloudflare.NormalizePlacementMode(in); err != nil || got != want {
+			t.Errorf("NormalizePlacementMode(%q) = %q, %v; want %q", in, got, err, want)
+		}
+	}
+	for _, in := range []string{"on", "fast", "smart placement"} {
+		if _, err := cloudflare.NormalizePlacementMode(in); err == nil {
+			t.Errorf("NormalizePlacementMode(%q) is accepted", in)
+		}
+	}
+}

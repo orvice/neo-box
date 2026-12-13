@@ -128,6 +128,15 @@ type PagesProject struct {
 	DomainDetails map[string]PagesDomainDetail
 	DomainRetries map[string]int
 	RetryStatus   map[string]string
+	// Read-only project metadata the fake reports: UsesFunctions (nil: not
+	// said), the build image's major version (0: not said), Web Analytics
+	// (the fake sends the token too, to prove that Neo Box never shows it)
+	// and the hash of a repository Wrangler config.
+	UsesFunctions          *bool
+	BuildImageMajorVersion int
+	WebAnalyticsTag        string
+	WebAnalyticsToken      string
+	WranglerConfigHash     string
 }
 
 // PagesRuntime is one environment's Functions runtime settings. Bindings
@@ -138,7 +147,11 @@ type PagesRuntime struct {
 	CompatibilityFlags []string
 	FailOpen           *bool
 	AlwaysUseLatest    *bool
-	Bindings           map[string]map[string]map[string]any
+	// PlacementMode is what the fake reports as placement.mode ("smart",
+	// "off"; empty: no placement field). UsageModel is read-only.
+	PlacementMode string
+	UsageModel    string
+	Bindings      map[string]map[string]map[string]any
 }
 
 // PagesDomainDetail is a custom domain's validation report.
