@@ -26,6 +26,7 @@ import {
   volumeDeviceSummary,
   volumeMonthlyCostLabel,
 } from './storage'
+import { SnapshotActions, SnapshotPoliciesTable, VolumeActions } from './storage-actions'
 import { VolumeAttachmentCell } from './storage-parts'
 
 export function HetznerStorageTab({
@@ -82,6 +83,10 @@ export function HetznerStorageTab({
       header: 'Labels',
       cell: (v) => <LabelBadges labels={v.labels} />,
     },
+    {
+      header: 'Actions',
+      cell: (v) => <VolumeActions connectionId={connectionId} volume={v} />,
+    },
   ]
 
   const imageColumns: Column<HetznerImage>[] = [
@@ -122,13 +127,19 @@ export function HetznerStorageTab({
       header: 'Labels',
       cell: (img) => <LabelBadges labels={img.labels} />,
     },
+    {
+      header: 'Actions',
+      cell: (img) => (
+        <SnapshotActions connectionId={connectionId} image={img} />
+      ),
+    },
   ]
 
   return (
     <div className='space-y-10'>
       <ResourceSection
         title='Volumes'
-        description='Block storage volumes in this project.'
+        description='Block storage volumes in this project. Attach, detach and resize need a Read & Write token.'
         action={
           <SearchBox
             value={volumeQuery}
@@ -151,7 +162,7 @@ export function HetznerStorageTab({
 
       <ResourceSection
         title='Snapshots & backups'
-        description='User-owned images only — public system images are excluded.'
+        description='User-owned images only — public system images are excluded. Deleting a snapshot cannot be undone.'
         action={
           <SearchBox
             value={imageQuery}
@@ -170,6 +181,13 @@ export function HetznerStorageTab({
             emptyMessage='No snapshots or backups in this project.'
           />
         )}
+      </ResourceSection>
+
+      <ResourceSection
+        title='Scheduled snapshots'
+        description='Snapshot schedules Neo Box runs. Only snapshots it took itself are pruned; manual snapshots are never deleted. Change a schedule on the server page.'
+      >
+        <SnapshotPoliciesTable connectionId={connectionId} />
       </ResourceSection>
     </div>
   )

@@ -7,6 +7,8 @@ import (
 	"go.orx.me/apps/neo-box/internal/ent/cloudflarednsoperation"
 	"go.orx.me/apps/neo-box/internal/ent/cloudflareresourceoperation"
 	"go.orx.me/apps/neo-box/internal/ent/connection"
+	"go.orx.me/apps/neo-box/internal/ent/hetznerresourceoperation"
+	"go.orx.me/apps/neo-box/internal/ent/hetznersnapshotpolicy"
 	"go.orx.me/apps/neo-box/internal/ent/nocodbbackuppolicy"
 	"go.orx.me/apps/neo-box/internal/ent/nocodbrestore"
 	"go.orx.me/apps/neo-box/internal/ent/nocodbsnapshot"
@@ -94,6 +96,46 @@ func init() {
 	connectionDescStatusMessage := connectionFields[7].Descriptor()
 	// connection.DefaultStatusMessage holds the default value on creation for the status_message field.
 	connection.DefaultStatusMessage = connectionDescStatusMessage.Default.(string)
+	hetznerresourceoperationFields := schema.HetznerResourceOperation{}.Fields()
+	_ = hetznerresourceoperationFields
+	// hetznerresourceoperationDescResourceID is the schema descriptor for resource_id field.
+	hetznerresourceoperationDescResourceID := hetznerresourceoperationFields[4].Descriptor()
+	// hetznerresourceoperation.DefaultResourceID holds the default value on creation for the resource_id field.
+	hetznerresourceoperation.DefaultResourceID = hetznerresourceoperationDescResourceID.Default.(string)
+	// hetznerresourceoperationDescResourceName is the schema descriptor for resource_name field.
+	hetznerresourceoperationDescResourceName := hetznerresourceoperationFields[5].Descriptor()
+	// hetznerresourceoperation.DefaultResourceName holds the default value on creation for the resource_name field.
+	hetznerresourceoperation.DefaultResourceName = hetznerresourceoperationDescResourceName.Default.(string)
+	// hetznerresourceoperationDescRequestedSummary is the schema descriptor for requested_summary field.
+	hetznerresourceoperationDescRequestedSummary := hetznerresourceoperationFields[7].Descriptor()
+	// hetznerresourceoperation.DefaultRequestedSummary holds the default value on creation for the requested_summary field.
+	hetznerresourceoperation.DefaultRequestedSummary = hetznerresourceoperationDescRequestedSummary.Default.(string)
+	// hetznerresourceoperationDescHetznerActionID is the schema descriptor for hetzner_action_id field.
+	hetznerresourceoperationDescHetznerActionID := hetznerresourceoperationFields[10].Descriptor()
+	// hetznerresourceoperation.DefaultHetznerActionID holds the default value on creation for the hetzner_action_id field.
+	hetznerresourceoperation.DefaultHetznerActionID = hetznerresourceoperationDescHetznerActionID.Default.(string)
+	// hetznerresourceoperationDescError is the schema descriptor for error field.
+	hetznerresourceoperationDescError := hetznerresourceoperationFields[12].Descriptor()
+	// hetznerresourceoperation.DefaultError holds the default value on creation for the error field.
+	hetznerresourceoperation.DefaultError = hetznerresourceoperationDescError.Default.(string)
+	// hetznerresourceoperationDescActorName is the schema descriptor for actor_name field.
+	hetznerresourceoperationDescActorName := hetznerresourceoperationFields[14].Descriptor()
+	// hetznerresourceoperation.DefaultActorName holds the default value on creation for the actor_name field.
+	hetznerresourceoperation.DefaultActorName = hetznerresourceoperationDescActorName.Default.(string)
+	hetznersnapshotpolicyFields := schema.HetznerSnapshotPolicy{}.Fields()
+	_ = hetznersnapshotpolicyFields
+	// hetznersnapshotpolicyDescDescriptionPrefix is the schema descriptor for description_prefix field.
+	hetznersnapshotpolicyDescDescriptionPrefix := hetznersnapshotpolicyFields[6].Descriptor()
+	// hetznersnapshotpolicy.DefaultDescriptionPrefix holds the default value on creation for the description_prefix field.
+	hetznersnapshotpolicy.DefaultDescriptionPrefix = hetznersnapshotpolicyDescDescriptionPrefix.Default.(string)
+	// hetznersnapshotpolicyDescLastStatus is the schema descriptor for last_status field.
+	hetznersnapshotpolicyDescLastStatus := hetznersnapshotpolicyFields[8].Descriptor()
+	// hetznersnapshotpolicy.DefaultLastStatus holds the default value on creation for the last_status field.
+	hetznersnapshotpolicy.DefaultLastStatus = hetznersnapshotpolicyDescLastStatus.Default.(string)
+	// hetznersnapshotpolicyDescLastError is the schema descriptor for last_error field.
+	hetznersnapshotpolicyDescLastError := hetznersnapshotpolicyFields[9].Descriptor()
+	// hetznersnapshotpolicy.DefaultLastError holds the default value on creation for the last_error field.
+	hetznersnapshotpolicy.DefaultLastError = hetznersnapshotpolicyDescLastError.Default.(string)
 	nocodbbackuppolicyFields := schema.NocoDBBackupPolicy{}.Fields()
 	_ = nocodbbackuppolicyFields
 	// nocodbbackuppolicyDescIncludeAttachments is the schema descriptor for include_attachments field.

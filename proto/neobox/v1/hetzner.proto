@@ -8,8 +8,13 @@ import "validate/validate.proto";
 option go_package = "go.orx.me/apps/neo-box/pkg/proto/neobox/v1;neoboxv1";
 
 // HetznerService reads a Hetzner Cloud project's resources live from the
-// Hetzner Cloud API. All RPCs are strictly read-only. connection_id must
-// belong to the calling user and name a Hetzner Cloud connection.
+// Hetzner Cloud API and runs a small set of Day-2 changes on them (server
+// power, backups, protection, labels, firewall rules and attachment,
+// snapshots, volumes, SSH keys). The List / Get RPCs are read-only and work
+// with a Read-only token; every change RPC is written to the operation log
+// before it is sent and needs a Read & Write token (a read-only token is
+// PermissionDenied, never an error state of the connection). connection_id
+// must belong to the calling user and name a Hetzner Cloud connection.
 service HetznerService {
   // GetHetznerOverview aggregates live resource counts, an estimated monthly
   // cost in EUR net, read-only findings, and partial-read issues when one
@@ -30,6 +35,50 @@ service HetznerService {
   rpc ListHetznerPrimaryIPs(ListHetznerPrimaryIPsRequest) returns (ListHetznerPrimaryIPsResponse);
   rpc ListHetznerFloatingIPs(ListHetznerFloatingIPsRequest) returns (ListHetznerFloatingIPsResponse);
   rpc ListHetznerSSHKeys(ListHetznerSSHKeysRequest) returns (ListHetznerSSHKeysResponse);
+
+  // PowerHetznerServer powers a server on, shuts it down gracefully,
+  // reboots it, cuts its power, or hard-resets it.
+  rpc PowerHetznerServer(PowerHetznerServerRequest) returns (PowerHetznerServerResponse);
+  // SetHetznerServerBackups enables or disables automatic backups.
+  rpc SetHetznerServerBackups(SetHetznerServerBackupsRequest) returns (SetHetznerServerBackupsResponse);
+  // SetHetznerServerProtection sets the delete and rebuild protection.
+  rpc SetHetznerServerProtection(SetHetznerServerProtectionRequest) returns (SetHetznerServerProtectionResponse);
+  // UpdateHetznerServer renames a server and replaces its labels.
+  rpc UpdateHetznerServer(UpdateHetznerServerRequest) returns (UpdateHetznerServerResponse);
+
+  // EditHetznerFirewallRules adds, updates and deletes rules of a firewall
+  // by reading it, applying the changes to the rules it has and writing the
+  // whole rule set back (SetRules) under a per-firewall lock. Rules the
+  // changes do not name stay as they are.
+  rpc EditHetznerFirewallRules(EditHetznerFirewallRulesRequest) returns (EditHetznerFirewallRulesResponse);
+  // ApplyHetznerFirewall applies a firewall to servers or label selectors.
+  rpc ApplyHetznerFirewall(ApplyHetznerFirewallRequest) returns (ApplyHetznerFirewallResponse);
+  // RemoveHetznerFirewall removes a firewall from servers or label selectors.
+  rpc RemoveHetznerFirewall(RemoveHetznerFirewallRequest) returns (RemoveHetznerFirewallResponse);
+
+  // CreateHetznerSnapshot takes a manual snapshot of a server.
+  rpc CreateHetznerSnapshot(CreateHetznerSnapshotRequest) returns (CreateHetznerSnapshotResponse);
+  // DeleteHetznerSnapshot deletes a snapshot image; other image types are
+  // refused.
+  rpc DeleteHetznerSnapshot(DeleteHetznerSnapshotRequest) returns (DeleteHetznerSnapshotResponse);
+  rpc AttachHetznerVolume(AttachHetznerVolumeRequest) returns (AttachHetznerVolumeResponse);
+  rpc DetachHetznerVolume(DetachHetznerVolumeRequest) returns (DetachHetznerVolumeResponse);
+  // ResizeHetznerVolume only grows a volume.
+  rpc ResizeHetznerVolume(ResizeHetznerVolumeRequest) returns (ResizeHetznerVolumeResponse);
+  rpc CreateHetznerSSHKey(CreateHetznerSSHKeyRequest) returns (CreateHetznerSSHKeyResponse);
+  rpc DeleteHetznerSSHKey(DeleteHetznerSSHKeyRequest) returns (DeleteHetznerSSHKeyResponse);
+
+  // Scheduled snapshot policies: one per server, run by Neo Box's in-process
+  // cron. Only snapshots labelled as Neo Box scheduled snapshots are ever
+  // pruned by retention.
+  rpc GetHetznerSnapshotPolicy(GetHetznerSnapshotPolicyRequest) returns (GetHetznerSnapshotPolicyResponse);
+  rpc ListHetznerSnapshotPolicies(ListHetznerSnapshotPoliciesRequest) returns (ListHetznerSnapshotPoliciesResponse);
+  rpc UpsertHetznerSnapshotPolicy(UpsertHetznerSnapshotPolicyRequest) returns (UpsertHetznerSnapshotPolicyResponse);
+  rpc DeleteHetznerSnapshotPolicy(DeleteHetznerSnapshotPolicyRequest) returns (DeleteHetznerSnapshotPolicyResponse);
+
+  // ListHetznerResourceOperations returns the log of changes started from
+  // Neo Box on this connection, newest first.
+  rpc ListHetznerResourceOperations(ListHetznerResourceOperationsRequest) returns (ListHetznerResourceOperationsResponse);
 }
 
 // HetznerMetricsWindow selects the time range for server metrics charts.
@@ -486,4 +535,320 @@ message ListHetznerSSHKeysRequest {
 
 message ListHetznerSSHKeysResponse {
   repeated HetznerSshKey ssh_keys = 1;
+}
+
+enum HetznerServerPowerAction {
+  HETZNER_SERVER_POWER_ACTION_UNSPECIFIED = 0;
+  HETZNER_SERVER_POWER_ACTION_POWER_ON = 1;
+  // Graceful ACPI shutdown.
+  HETZNER_SERVER_POWER_ACTION_SHUTDOWN = 2;
+  HETZNER_SERVER_POWER_ACTION_REBOOT = 3;
+  // Forced power off, like pulling the plug.
+  HETZNER_SERVER_POWER_ACTION_POWER_OFF = 4;
+  // Hard reset, like pressing the reset button.
+  HETZNER_SERVER_POWER_ACTION_RESET = 5;
+}
+
+enum HetznerFirewallRuleChangeKind {
+  HETZNER_FIREWALL_RULE_CHANGE_KIND_UNSPECIFIED = 0;
+  HETZNER_FIREWALL_RULE_CHANGE_KIND_ADD = 1;
+  HETZNER_FIREWALL_RULE_CHANGE_KIND_UPDATE = 2;
+  HETZNER_FIREWALL_RULE_CHANGE_KIND_DELETE = 3;
+}
+
+enum HetznerResourceKind {
+  HETZNER_RESOURCE_KIND_UNSPECIFIED = 0;
+  HETZNER_RESOURCE_KIND_SERVER = 1;
+  HETZNER_RESOURCE_KIND_FIREWALL = 2;
+  HETZNER_RESOURCE_KIND_SNAPSHOT = 3;
+  HETZNER_RESOURCE_KIND_VOLUME = 4;
+  HETZNER_RESOURCE_KIND_SSH_KEY = 5;
+}
+
+enum HetznerOperationStatus {
+  HETZNER_OPERATION_STATUS_UNSPECIFIED = 0;
+  // Logged, not yet sent or no outcome recorded.
+  HETZNER_OPERATION_STATUS_PENDING = 1;
+  HETZNER_OPERATION_STATUS_SUCCEEDED = 2;
+  HETZNER_OPERATION_STATUS_FAILED = 3;
+  // Sent, but the outcome is not known (no answer, or the Hetzner action
+  // had not finished in time). Never resent.
+  HETZNER_OPERATION_STATUS_UNKNOWN = 4;
+}
+
+// HetznerResourceOperation is one logged change started from Neo Box.
+message HetznerResourceOperation {
+  string id = 1;
+  HetznerResourceKind resource_kind = 2;
+  string resource_id = 3;
+  string resource_name = 4;
+  // e.g. power_on, set_rules, create_snapshot.
+  string action = 5;
+  // Human-readable description of what was asked; never holds credentials.
+  string requested_summary = 6;
+  map<string, string> before = 7;
+  map<string, string> after = 8;
+  // Hetzner action id(s), comma separated; empty when the change is not an
+  // asynchronous action.
+  string hetzner_action_id = 9;
+  HetznerOperationStatus status = 10;
+  string error = 11;
+  string actor_id = 12;
+  string actor_name = 13;
+  google.protobuf.Timestamp created_at = 14;
+  google.protobuf.Timestamp finished_at = 15;
+}
+
+// HetznerOperationResult is what every change RPC returns.
+message HetznerOperationResult {
+  // Unset when the resource was already in the requested state (nothing was
+  // sent and nothing was logged).
+  HetznerResourceOperation operation = 1;
+  bool no_change = 2;
+  // False when Hetzner accepted the change but its action had not finished
+  // within the wait window; the operation is logged as unknown. Refresh
+  // later to see the outcome.
+  bool completed = 3;
+  // Id of the resource a create produced (snapshot image, SSH key).
+  string resource_id = 4;
+}
+
+message PowerHetznerServerRequest {
+  string connection_id = 1 [(validate.rules).string.min_len = 1];
+  string server_id = 2 [(validate.rules).string.min_len = 1];
+  HetznerServerPowerAction action = 3;
+}
+
+message PowerHetznerServerResponse {
+  HetznerOperationResult result = 1;
+}
+
+message SetHetznerServerBackupsRequest {
+  string connection_id = 1 [(validate.rules).string.min_len = 1];
+  string server_id = 2 [(validate.rules).string.min_len = 1];
+  bool enabled = 3;
+}
+
+message SetHetznerServerBackupsResponse {
+  HetznerOperationResult result = 1;
+}
+
+message SetHetznerServerProtectionRequest {
+  string connection_id = 1 [(validate.rules).string.min_len = 1];
+  string server_id = 2 [(validate.rules).string.min_len = 1];
+  // Hetzner requires delete and rebuild protection to be equal.
+  bool delete = 3;
+  bool rebuild = 4;
+}
+
+message SetHetznerServerProtectionResponse {
+  HetznerOperationResult result = 1;
+}
+
+message UpdateHetznerServerRequest {
+  string connection_id = 1 [(validate.rules).string.min_len = 1];
+  string server_id = 2 [(validate.rules).string.min_len = 1];
+  string name = 3 [(validate.rules).string.min_len = 1];
+  // The complete label set; labels not listed are removed.
+  map<string, string> labels = 4;
+}
+
+message UpdateHetznerServerResponse {
+  HetznerOperationResult result = 1;
+}
+
+message HetznerFirewallRuleChange {
+  HetznerFirewallRuleChangeKind kind = 1;
+  // Zero-based position in the firewall's current rules (UPDATE, DELETE).
+  int32 index = 2;
+  // The rule as the caller last saw it at index (UPDATE, DELETE). When the
+  // firewall's rule there is different the change is Aborted, so a stale
+  // dialog never overwrites someone else's edit.
+  HetznerFirewallRule expected = 3;
+  // The new rule (ADD, UPDATE).
+  HetznerFirewallRule rule = 4;
+}
+
+message EditHetznerFirewallRulesRequest {
+  string connection_id = 1 [(validate.rules).string.min_len = 1];
+  string firewall_id = 2 [(validate.rules).string.min_len = 1];
+  repeated HetznerFirewallRuleChange changes = 3;
+}
+
+message EditHetznerFirewallRulesResponse {
+  HetznerOperationResult result = 1;
+  // The firewall's rules after the change.
+  repeated HetznerFirewallRule rules = 2;
+}
+
+// HetznerFirewallTarget is a server or a label selector; set exactly one.
+message HetznerFirewallTarget {
+  string server_id = 1;
+  string label_selector = 2;
+}
+
+message ApplyHetznerFirewallRequest {
+  string connection_id = 1 [(validate.rules).string.min_len = 1];
+  string firewall_id = 2 [(validate.rules).string.min_len = 1];
+  repeated HetznerFirewallTarget targets = 3;
+}
+
+message ApplyHetznerFirewallResponse {
+  HetznerOperationResult result = 1;
+}
+
+message RemoveHetznerFirewallRequest {
+  string connection_id = 1 [(validate.rules).string.min_len = 1];
+  string firewall_id = 2 [(validate.rules).string.min_len = 1];
+  repeated HetznerFirewallTarget targets = 3;
+}
+
+message RemoveHetznerFirewallResponse {
+  HetznerOperationResult result = 1;
+}
+
+message CreateHetznerSnapshotRequest {
+  string connection_id = 1 [(validate.rules).string.min_len = 1];
+  string server_id = 2 [(validate.rules).string.min_len = 1];
+  string description = 3;
+  map<string, string> labels = 4;
+}
+
+message CreateHetznerSnapshotResponse {
+  HetznerOperationResult result = 1;
+}
+
+message DeleteHetznerSnapshotRequest {
+  string connection_id = 1 [(validate.rules).string.min_len = 1];
+  string image_id = 2 [(validate.rules).string.min_len = 1];
+}
+
+message DeleteHetznerSnapshotResponse {
+  HetznerOperationResult result = 1;
+}
+
+message AttachHetznerVolumeRequest {
+  string connection_id = 1 [(validate.rules).string.min_len = 1];
+  string volume_id = 2 [(validate.rules).string.min_len = 1];
+  string server_id = 3 [(validate.rules).string.min_len = 1];
+  bool automount = 4;
+}
+
+message AttachHetznerVolumeResponse {
+  HetznerOperationResult result = 1;
+}
+
+message DetachHetznerVolumeRequest {
+  string connection_id = 1 [(validate.rules).string.min_len = 1];
+  string volume_id = 2 [(validate.rules).string.min_len = 1];
+}
+
+message DetachHetznerVolumeResponse {
+  HetznerOperationResult result = 1;
+}
+
+message ResizeHetznerVolumeRequest {
+  string connection_id = 1 [(validate.rules).string.min_len = 1];
+  string volume_id = 2 [(validate.rules).string.min_len = 1];
+  // The new size in gibibytes; must be larger than the current size.
+  int64 size_gb = 3;
+}
+
+message ResizeHetznerVolumeResponse {
+  HetznerOperationResult result = 1;
+}
+
+message CreateHetznerSSHKeyRequest {
+  string connection_id = 1 [(validate.rules).string.min_len = 1];
+  string name = 2 [(validate.rules).string.min_len = 1];
+  // OpenSSH authorized_keys format, e.g. "ssh-ed25519 AAAA... comment".
+  string public_key = 3 [(validate.rules).string.min_len = 1];
+  map<string, string> labels = 4;
+}
+
+message CreateHetznerSSHKeyResponse {
+  HetznerOperationResult result = 1;
+  HetznerSshKey ssh_key = 2;
+}
+
+message DeleteHetznerSSHKeyRequest {
+  string connection_id = 1 [(validate.rules).string.min_len = 1];
+  string ssh_key_id = 2 [(validate.rules).string.min_len = 1];
+}
+
+message DeleteHetznerSSHKeyResponse {
+  HetznerOperationResult result = 1;
+}
+
+// HetznerSnapshotPolicy schedules snapshots of one server.
+message HetznerSnapshotPolicy {
+  string server_id = 1;
+  bool enabled = 2;
+  // Standard 5-field cron, a descriptor such as @daily, optional
+  // "CRON_TZ=Area/City " prefix. At most one run per hour.
+  string cron_expr = 3;
+  // Newest scheduled snapshots kept; older scheduled ones are deleted.
+  int32 retention_count = 4;
+  // Prefix of the description of each scheduled snapshot.
+  string description_prefix = 5;
+  google.protobuf.Timestamp last_run_at = 6;
+  // "", "succeeded" or "failed".
+  string last_status = 7;
+  string last_error = 8;
+  // Unset when disabled or not scheduled in this process.
+  google.protobuf.Timestamp next_run_at = 9;
+  google.protobuf.Timestamp updated_at = 10;
+}
+
+message GetHetznerSnapshotPolicyRequest {
+  string connection_id = 1 [(validate.rules).string.min_len = 1];
+  string server_id = 2 [(validate.rules).string.min_len = 1];
+}
+
+message GetHetznerSnapshotPolicyResponse {
+  // Unset when the server has no policy.
+  HetznerSnapshotPolicy policy = 1;
+}
+
+message ListHetznerSnapshotPoliciesRequest {
+  string connection_id = 1 [(validate.rules).string.min_len = 1];
+}
+
+message ListHetznerSnapshotPoliciesResponse {
+  repeated HetznerSnapshotPolicy policies = 1;
+}
+
+message UpsertHetznerSnapshotPolicyRequest {
+  string connection_id = 1 [(validate.rules).string.min_len = 1];
+  string server_id = 2 [(validate.rules).string.min_len = 1];
+  bool enabled = 3;
+  string cron_expr = 4 [(validate.rules).string.min_len = 1];
+  int32 retention_count = 5;
+  string description_prefix = 6;
+}
+
+message UpsertHetznerSnapshotPolicyResponse {
+  HetznerSnapshotPolicy policy = 1;
+}
+
+message DeleteHetznerSnapshotPolicyRequest {
+  string connection_id = 1 [(validate.rules).string.min_len = 1];
+  string server_id = 2 [(validate.rules).string.min_len = 1];
+}
+
+message DeleteHetznerSnapshotPolicyResponse {}
+
+message ListHetznerResourceOperationsRequest {
+  string connection_id = 1 [(validate.rules).string.min_len = 1];
+  // Optional filters.
+  HetznerResourceKind resource_kind = 2;
+  string resource_id = 3;
+  int32 offset = 4;
+  // Defaults to 50, at most 200.
+  int32 limit = 5;
+}
+
+message ListHetznerResourceOperationsResponse {
+  repeated HetznerResourceOperation operations = 1;
+  int32 total = 2;
 }

@@ -98,16 +98,19 @@ export function moduleProblem(err: unknown): ModuleProblem {
 export function changeError(
   err: unknown,
   /** What to check before trying again. */
-  what = 'records'
+  what = 'records',
+  /** Who did not confirm the change. */
+  provider = 'Cloudflare'
 ): {
   uncertain: boolean
   message: string
 } {
   const e = ConnectError.from(err)
-  if (e.code === Code.Unknown) {
+  // A plain Error is a problem found before anything was sent.
+  if (err instanceof ConnectError && e.code === Code.Unknown) {
     return {
       uncertain: true,
-      message: `Cloudflare did not confirm the change, so it may or may not have been made. Check the ${what} before trying again.`,
+      message: `${provider} did not confirm the change, so it may or may not have been made. Check the ${what} before trying again.`,
     }
   }
   return { uncertain: false, message: e.rawMessage }

@@ -99,7 +99,8 @@ shadcn/ui + Connect-Web on the frontend.
   and a worker delivers it to every enabled channel. A `Sender` per channel
   type (`Telegram`, via the Bot API). Raisers depend on `notify.Notifier`:
   `connection.Service.RecordStatus` (health turned to error),
-  `backup.Manager` (scheduled snapshot or restore failed), and
+  `backup.Manager` (scheduled snapshot or restore failed),
+  `hetzneracct.Manager` (a scheduled Hetzner snapshot failed), and
   `wasabisync.Manager` after each successful sync (`alerts.go`: budget,
   egress over storage, large deletes). The live test
   needs `NEOBOX_TEST_TELEGRAM_BOT_TOKEN` / `NEOBOX_TEST_TELEGRAM_CHAT_ID`.
@@ -208,20 +209,32 @@ shadcn/ui + Connect-Web on the frontend.
   provider database tables or background work), live domain portfolio listing
   with summary counts and filtering, plus per-domain nameservers, DNS records,
   URL forwards, DNSSEC DS records and glue records.
-- `internal/hetzner/` — read-only Hetzner Cloud API client wrapping
-  `hcloud-go/v2` (configurable `Endpoint`, per-connection token-bucket ~5
-  req/s burst 15, SDK exponential backoff retries on 429/5xx for reads),
-  connection settings, pagination helpers, and auth/permission/rate-limit
-  classification. `hetznertest/` is a stateful fake Hetzner REST API for
-  client and service tests.
-- `internal/hetzneracct/` — `Manager`: the read-only `hetzner_cloud`
-  Provider (`Verify` lists one server page; `Cleanup` drops the in-memory
-  limiter; no provider tables or background work), live reads for Overview
-  (concurrent aggregation, partial-read issues, EUR net monthly cost estimate,
-  in-memory findings), servers (list, detail, metrics windows), volumes,
-  user-owned images, firewalls, networks, load balancers, primary/floating
-  IPs and SSH keys. On HTTP 401 during a live read, marks connection health
-  error and returns `CredentialsRejectedError` (`docs/adr/0015`).
+- `internal/hetzner/` — Hetzner Cloud API client wrapping `hcloud-go/v2`
+  (configurable `Endpoint`, per-connection token-bucket ~5 req/s burst 15,
+  SDK exponential backoff retries on 429/5xx for reads; `Options.NoRetry`
+  builds the write client with `MaxRetries=0` so a write is never blindly
+  resent), connection settings, pagination helpers, and
+  auth/permission/rate-limit classification (`IsUncertain` = outcome unknown).
+  `hetznertest/` is a stateful fake Hetzner REST API for client and service
+  tests; `writes.go` adds the write endpoints, async actions
+  (`SetActionMode`), read-only projects (`Project.ReadOnly` → 403 on
+  writes) and request recording (`WriteRequests`, `CountRequests`).
+- `internal/hetzneracct/` — `Manager`: the `hetzner_cloud` Provider (`Verify`
+  lists one server page), live reads for Overview (concurrent aggregation,
+  partial-read issues, EUR net monthly cost estimate, in-memory findings),
+  servers (list, detail, metrics windows), volumes, user-owned images,
+  firewalls, networks, load balancers, primary/floating IPs and SSH keys. On
+  HTTP 401 during a live read, marks connection health error and returns
+  `CredentialsRejectedError` (`docs/adr/0015`). Day-2 writes
+  (`docs/adr/0016`): `operations.go` has `operate` (lock the resource →
+  load and plan → **log pending** → send once → wait for the Hetzner Action →
+  finish the row), `server_manage.go`, `firewall_manage.go`,
+  `storage_manage.go` (snapshots, volumes, SSH keys), `validate.go` (inputs and
+  the firewall rule-edit logic `ApplyRuleChanges`), `snapshot_policy.go`
+  (policies and the in-process cron scheduler: `Manager.Start`/`Wait`,
+  `RunSnapshotPolicy`, retention pruning). `Cleanup` unschedules and deletes
+  the connection's operations and policies. `internal/repo/hetzner/` is the
+  repository (postgres via ent, memory for tests).
 - `internal/telegram/` — lightweight zero-dependency Telegram Bot API HTTP
   client (token redaction, 429 retry, HTML escaping/truncation, and
   `tgtest/` fake Bot API server).
@@ -300,7 +313,8 @@ caller's Porkbun connection; rejected keys return FailedPrecondition (never
 Unauthenticated) and mark the connection error.
 
 **Hetzner Cloud** (`proto/neobox/v1/hetzner.proto`, `HetznerService`):
-strictly read-only live reads for one Hetzner Cloud project: `GetHetznerOverview`
+live reads for one Hetzner Cloud project plus Day-2 writes (below).
+Reads: `GetHetznerOverview`
 (counts, EUR net monthly cost estimate with completeness flag, findings,
 partial-read issues), `ListHetznerServers` / `GetHetznerServer` /
 `GetHetznerServerMetrics` (1h / 24h / 7d / 30d CPU, disk, network series),
@@ -311,6 +325,29 @@ partial-read issues), `ListHetznerServers` / `GetHetznerServer` /
 returns FailedPrecondition (never Unauthenticated) and marks the connection
 error. Integration tests use `hetznertest.Server` with `hetzneracct.Config.Endpoint`
 injection (same seam as Cloudflare `cftest`).
+
+Hetzner writes (every one returns `HetznerOperationResult`: the log row,
+`no_change`, `completed`): `PowerHetznerServer`, `SetHetznerServerBackups`,
+`SetHetznerServerProtection`, `UpdateHetznerServer` (name + labels),
+`EditHetznerFirewallRules` (add/update/delete changes with the rule the caller
+saw; a stale `expected` is `Aborted`; read-modify-write under a per-firewall
+lock), `ApplyHetznerFirewall` / `RemoveHetznerFirewall` (servers or label
+selectors), `CreateHetznerSnapshot` / `DeleteHetznerSnapshot` (user-owned
+snapshots only), `AttachHetznerVolume` / `DetachHetznerVolume` /
+`ResizeHetznerVolume` (grow only), `CreateHetznerSSHKey` /
+`DeleteHetznerSSHKey`; snapshot policies: `GetHetznerSnapshotPolicy`,
+`ListHetznerSnapshotPolicies`, `UpsertHetznerSnapshotPolicy`,
+`DeleteHetznerSnapshotPolicy`; log: `ListHetznerResourceOperations`.
+Rules: a Read-only token is accepted for connecting and reading, and a 403 on
+a write is `PermissionDenied` with a Read & Write hint (never marks the
+connection error); the operation is logged `pending` **before** it is sent (no
+log, no send); writes are never retried except on 429; an uncertain outcome
+(5xx, timeout, Action not finished in time) is logged `unknown` and not
+resent; a busy resource (another change in flight) is `Aborted`. Snapshot
+policies run from an in-process cron in the `Manager` (started from
+`internal/app` bootstrap, stopped in `Shutdown`); scheduled snapshots are
+labelled `neobox/scheduled-snapshot` + `neobox/server-id` and only those are
+pruned; failures send a `notify` Alert.
 
 **Notifications** (`proto/neobox/v1/notification.proto`,
 `NotificationService`): channel list / create / update / delete / test
@@ -344,10 +381,18 @@ has `pages-deployment-sheet.tsx`, the stages and build log drawer, and
 `pages-runtime.tsx`, the Runtime tab with the read-only bindings); they share
 `manage-dialogs.tsx` (`FormDialog`, `ConfirmChangeDialog`). Hetzner Cloud's UI
 lives in `src/features/hetzner/` (connection form/summary, Overview, Servers
-with nested server detail and metrics charts, Storage, Networking, SSH Keys;
-pure helpers in `format.ts`, `servers.ts`, `server-metrics.ts`, `storage.ts`,
-`networking.ts`, `ssh-keys.ts`, each with Vitest tests). React Query hooks in
-`src/api/hetzner.ts` use a 30s `staleTime` and manual refresh per tab.
+with nested server detail and metrics charts, Storage, Networking, SSH Keys,
+Operations; pure helpers in `format.ts`, `servers.ts`, `server-metrics.ts`,
+`storage.ts`, `networking.ts`, `ssh-keys.ts`, `manage.ts` (power actions,
+form validation, status wording) and `firewall-rules.ts` (rule drafts and the
+diff into add/update/delete changes), each with Vitest tests). Day-2 UI:
+`server-actions.tsx` and `snapshot-policy.tsx` on the server page,
+`firewall-editor.tsx` in Networking, `storage-actions.tsx` in Storage,
+add/delete in `ssh-keys-tab.tsx`, `operations-tab.tsx`; dialogs reuse
+Cloudflare's `FormDialog`/`ConfirmChangeDialog` through `change-dialogs.tsx`.
+React Query hooks in `src/api/hetzner.ts` use a 30s `staleTime`, manual
+refresh per tab, and `useHetznerChanges` (every write invalidates the whole
+connection).
 
 ## Conventions
 

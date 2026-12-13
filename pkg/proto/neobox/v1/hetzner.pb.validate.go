@@ -7064,3 +7064,5902 @@ var _ interface {
 	Cause() error
 	ErrorName() string
 } = ListHetznerSSHKeysResponseValidationError{}
+
+// Validate checks the field values on HetznerResourceOperation with the rules
+// defined in the proto definition for this message. If any rules are
+// violated, the first error encountered is returned, or nil if there are no violations.
+func (m *HetznerResourceOperation) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on HetznerResourceOperation with the
+// rules defined in the proto definition for this message. If any rules are
+// violated, the result is a list of violation errors wrapped in
+// HetznerResourceOperationMultiError, or nil if none found.
+func (m *HetznerResourceOperation) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *HetznerResourceOperation) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	// no validation rules for Id
+
+	// no validation rules for ResourceKind
+
+	// no validation rules for ResourceId
+
+	// no validation rules for ResourceName
+
+	// no validation rules for Action
+
+	// no validation rules for RequestedSummary
+
+	// no validation rules for Before
+
+	// no validation rules for After
+
+	// no validation rules for HetznerActionId
+
+	// no validation rules for Status
+
+	// no validation rules for Error
+
+	// no validation rules for ActorId
+
+	// no validation rules for ActorName
+
+	if all {
+		switch v := interface{}(m.GetCreatedAt()).(type) {
+		case interface{ ValidateAll() error }:
+			if err := v.ValidateAll(); err != nil {
+				errors = append(errors, HetznerResourceOperationValidationError{
+					field:  "CreatedAt",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		case interface{ Validate() error }:
+			if err := v.Validate(); err != nil {
+				errors = append(errors, HetznerResourceOperationValidationError{
+					field:  "CreatedAt",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		}
+	} else if v, ok := interface{}(m.GetCreatedAt()).(interface{ Validate() error }); ok {
+		if err := v.Validate(); err != nil {
+			return HetznerResourceOperationValidationError{
+				field:  "CreatedAt",
+				reason: "embedded message failed validation",
+				cause:  err,
+			}
+		}
+	}
+
+	if all {
+		switch v := interface{}(m.GetFinishedAt()).(type) {
+		case interface{ ValidateAll() error }:
+			if err := v.ValidateAll(); err != nil {
+				errors = append(errors, HetznerResourceOperationValidationError{
+					field:  "FinishedAt",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		case interface{ Validate() error }:
+			if err := v.Validate(); err != nil {
+				errors = append(errors, HetznerResourceOperationValidationError{
+					field:  "FinishedAt",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		}
+	} else if v, ok := interface{}(m.GetFinishedAt()).(interface{ Validate() error }); ok {
+		if err := v.Validate(); err != nil {
+			return HetznerResourceOperationValidationError{
+				field:  "FinishedAt",
+				reason: "embedded message failed validation",
+				cause:  err,
+			}
+		}
+	}
+
+	if len(errors) > 0 {
+		return HetznerResourceOperationMultiError(errors)
+	}
+
+	return nil
+}
+
+// HetznerResourceOperationMultiError is an error wrapping multiple validation
+// errors returned by HetznerResourceOperation.ValidateAll() if the designated
+// constraints aren't met.
+type HetznerResourceOperationMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m HetznerResourceOperationMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m HetznerResourceOperationMultiError) AllErrors() []error { return m }
+
+// HetznerResourceOperationValidationError is the validation error returned by
+// HetznerResourceOperation.Validate if the designated constraints aren't met.
+type HetznerResourceOperationValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e HetznerResourceOperationValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e HetznerResourceOperationValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e HetznerResourceOperationValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e HetznerResourceOperationValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e HetznerResourceOperationValidationError) ErrorName() string {
+	return "HetznerResourceOperationValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e HetznerResourceOperationValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sHetznerResourceOperation.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = HetznerResourceOperationValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = HetznerResourceOperationValidationError{}
+
+// Validate checks the field values on HetznerOperationResult with the rules
+// defined in the proto definition for this message. If any rules are
+// violated, the first error encountered is returned, or nil if there are no violations.
+func (m *HetznerOperationResult) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on HetznerOperationResult with the rules
+// defined in the proto definition for this message. If any rules are
+// violated, the result is a list of violation errors wrapped in
+// HetznerOperationResultMultiError, or nil if none found.
+func (m *HetznerOperationResult) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *HetznerOperationResult) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	if all {
+		switch v := interface{}(m.GetOperation()).(type) {
+		case interface{ ValidateAll() error }:
+			if err := v.ValidateAll(); err != nil {
+				errors = append(errors, HetznerOperationResultValidationError{
+					field:  "Operation",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		case interface{ Validate() error }:
+			if err := v.Validate(); err != nil {
+				errors = append(errors, HetznerOperationResultValidationError{
+					field:  "Operation",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		}
+	} else if v, ok := interface{}(m.GetOperation()).(interface{ Validate() error }); ok {
+		if err := v.Validate(); err != nil {
+			return HetznerOperationResultValidationError{
+				field:  "Operation",
+				reason: "embedded message failed validation",
+				cause:  err,
+			}
+		}
+	}
+
+	// no validation rules for NoChange
+
+	// no validation rules for Completed
+
+	// no validation rules for ResourceId
+
+	if len(errors) > 0 {
+		return HetznerOperationResultMultiError(errors)
+	}
+
+	return nil
+}
+
+// HetznerOperationResultMultiError is an error wrapping multiple validation
+// errors returned by HetznerOperationResult.ValidateAll() if the designated
+// constraints aren't met.
+type HetznerOperationResultMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m HetznerOperationResultMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m HetznerOperationResultMultiError) AllErrors() []error { return m }
+
+// HetznerOperationResultValidationError is the validation error returned by
+// HetznerOperationResult.Validate if the designated constraints aren't met.
+type HetznerOperationResultValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e HetznerOperationResultValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e HetznerOperationResultValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e HetznerOperationResultValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e HetznerOperationResultValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e HetznerOperationResultValidationError) ErrorName() string {
+	return "HetznerOperationResultValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e HetznerOperationResultValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sHetznerOperationResult.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = HetznerOperationResultValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = HetznerOperationResultValidationError{}
+
+// Validate checks the field values on PowerHetznerServerRequest with the rules
+// defined in the proto definition for this message. If any rules are
+// violated, the first error encountered is returned, or nil if there are no violations.
+func (m *PowerHetznerServerRequest) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on PowerHetznerServerRequest with the
+// rules defined in the proto definition for this message. If any rules are
+// violated, the result is a list of violation errors wrapped in
+// PowerHetznerServerRequestMultiError, or nil if none found.
+func (m *PowerHetznerServerRequest) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *PowerHetznerServerRequest) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	if utf8.RuneCountInString(m.GetConnectionId()) < 1 {
+		err := PowerHetznerServerRequestValidationError{
+			field:  "ConnectionId",
+			reason: "value length must be at least 1 runes",
+		}
+		if !all {
+			return err
+		}
+		errors = append(errors, err)
+	}
+
+	if utf8.RuneCountInString(m.GetServerId()) < 1 {
+		err := PowerHetznerServerRequestValidationError{
+			field:  "ServerId",
+			reason: "value length must be at least 1 runes",
+		}
+		if !all {
+			return err
+		}
+		errors = append(errors, err)
+	}
+
+	// no validation rules for Action
+
+	if len(errors) > 0 {
+		return PowerHetznerServerRequestMultiError(errors)
+	}
+
+	return nil
+}
+
+// PowerHetznerServerRequestMultiError is an error wrapping multiple validation
+// errors returned by PowerHetznerServerRequest.ValidateAll() if the
+// designated constraints aren't met.
+type PowerHetznerServerRequestMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m PowerHetznerServerRequestMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m PowerHetznerServerRequestMultiError) AllErrors() []error { return m }
+
+// PowerHetznerServerRequestValidationError is the validation error returned by
+// PowerHetznerServerRequest.Validate if the designated constraints aren't met.
+type PowerHetznerServerRequestValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e PowerHetznerServerRequestValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e PowerHetznerServerRequestValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e PowerHetznerServerRequestValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e PowerHetznerServerRequestValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e PowerHetznerServerRequestValidationError) ErrorName() string {
+	return "PowerHetznerServerRequestValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e PowerHetznerServerRequestValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sPowerHetznerServerRequest.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = PowerHetznerServerRequestValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = PowerHetznerServerRequestValidationError{}
+
+// Validate checks the field values on PowerHetznerServerResponse with the
+// rules defined in the proto definition for this message. If any rules are
+// violated, the first error encountered is returned, or nil if there are no violations.
+func (m *PowerHetznerServerResponse) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on PowerHetznerServerResponse with the
+// rules defined in the proto definition for this message. If any rules are
+// violated, the result is a list of violation errors wrapped in
+// PowerHetznerServerResponseMultiError, or nil if none found.
+func (m *PowerHetznerServerResponse) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *PowerHetznerServerResponse) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	if all {
+		switch v := interface{}(m.GetResult()).(type) {
+		case interface{ ValidateAll() error }:
+			if err := v.ValidateAll(); err != nil {
+				errors = append(errors, PowerHetznerServerResponseValidationError{
+					field:  "Result",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		case interface{ Validate() error }:
+			if err := v.Validate(); err != nil {
+				errors = append(errors, PowerHetznerServerResponseValidationError{
+					field:  "Result",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		}
+	} else if v, ok := interface{}(m.GetResult()).(interface{ Validate() error }); ok {
+		if err := v.Validate(); err != nil {
+			return PowerHetznerServerResponseValidationError{
+				field:  "Result",
+				reason: "embedded message failed validation",
+				cause:  err,
+			}
+		}
+	}
+
+	if len(errors) > 0 {
+		return PowerHetznerServerResponseMultiError(errors)
+	}
+
+	return nil
+}
+
+// PowerHetznerServerResponseMultiError is an error wrapping multiple
+// validation errors returned by PowerHetznerServerResponse.ValidateAll() if
+// the designated constraints aren't met.
+type PowerHetznerServerResponseMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m PowerHetznerServerResponseMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m PowerHetznerServerResponseMultiError) AllErrors() []error { return m }
+
+// PowerHetznerServerResponseValidationError is the validation error returned
+// by PowerHetznerServerResponse.Validate if the designated constraints aren't met.
+type PowerHetznerServerResponseValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e PowerHetznerServerResponseValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e PowerHetznerServerResponseValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e PowerHetznerServerResponseValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e PowerHetznerServerResponseValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e PowerHetznerServerResponseValidationError) ErrorName() string {
+	return "PowerHetznerServerResponseValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e PowerHetznerServerResponseValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sPowerHetznerServerResponse.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = PowerHetznerServerResponseValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = PowerHetznerServerResponseValidationError{}
+
+// Validate checks the field values on SetHetznerServerBackupsRequest with the
+// rules defined in the proto definition for this message. If any rules are
+// violated, the first error encountered is returned, or nil if there are no violations.
+func (m *SetHetznerServerBackupsRequest) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on SetHetznerServerBackupsRequest with
+// the rules defined in the proto definition for this message. If any rules
+// are violated, the result is a list of violation errors wrapped in
+// SetHetznerServerBackupsRequestMultiError, or nil if none found.
+func (m *SetHetznerServerBackupsRequest) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *SetHetznerServerBackupsRequest) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	if utf8.RuneCountInString(m.GetConnectionId()) < 1 {
+		err := SetHetznerServerBackupsRequestValidationError{
+			field:  "ConnectionId",
+			reason: "value length must be at least 1 runes",
+		}
+		if !all {
+			return err
+		}
+		errors = append(errors, err)
+	}
+
+	if utf8.RuneCountInString(m.GetServerId()) < 1 {
+		err := SetHetznerServerBackupsRequestValidationError{
+			field:  "ServerId",
+			reason: "value length must be at least 1 runes",
+		}
+		if !all {
+			return err
+		}
+		errors = append(errors, err)
+	}
+
+	// no validation rules for Enabled
+
+	if len(errors) > 0 {
+		return SetHetznerServerBackupsRequestMultiError(errors)
+	}
+
+	return nil
+}
+
+// SetHetznerServerBackupsRequestMultiError is an error wrapping multiple
+// validation errors returned by SetHetznerServerBackupsRequest.ValidateAll()
+// if the designated constraints aren't met.
+type SetHetznerServerBackupsRequestMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m SetHetznerServerBackupsRequestMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m SetHetznerServerBackupsRequestMultiError) AllErrors() []error { return m }
+
+// SetHetznerServerBackupsRequestValidationError is the validation error
+// returned by SetHetznerServerBackupsRequest.Validate if the designated
+// constraints aren't met.
+type SetHetznerServerBackupsRequestValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e SetHetznerServerBackupsRequestValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e SetHetznerServerBackupsRequestValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e SetHetznerServerBackupsRequestValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e SetHetznerServerBackupsRequestValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e SetHetznerServerBackupsRequestValidationError) ErrorName() string {
+	return "SetHetznerServerBackupsRequestValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e SetHetznerServerBackupsRequestValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sSetHetznerServerBackupsRequest.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = SetHetznerServerBackupsRequestValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = SetHetznerServerBackupsRequestValidationError{}
+
+// Validate checks the field values on SetHetznerServerBackupsResponse with the
+// rules defined in the proto definition for this message. If any rules are
+// violated, the first error encountered is returned, or nil if there are no violations.
+func (m *SetHetznerServerBackupsResponse) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on SetHetznerServerBackupsResponse with
+// the rules defined in the proto definition for this message. If any rules
+// are violated, the result is a list of violation errors wrapped in
+// SetHetznerServerBackupsResponseMultiError, or nil if none found.
+func (m *SetHetznerServerBackupsResponse) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *SetHetznerServerBackupsResponse) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	if all {
+		switch v := interface{}(m.GetResult()).(type) {
+		case interface{ ValidateAll() error }:
+			if err := v.ValidateAll(); err != nil {
+				errors = append(errors, SetHetznerServerBackupsResponseValidationError{
+					field:  "Result",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		case interface{ Validate() error }:
+			if err := v.Validate(); err != nil {
+				errors = append(errors, SetHetznerServerBackupsResponseValidationError{
+					field:  "Result",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		}
+	} else if v, ok := interface{}(m.GetResult()).(interface{ Validate() error }); ok {
+		if err := v.Validate(); err != nil {
+			return SetHetznerServerBackupsResponseValidationError{
+				field:  "Result",
+				reason: "embedded message failed validation",
+				cause:  err,
+			}
+		}
+	}
+
+	if len(errors) > 0 {
+		return SetHetznerServerBackupsResponseMultiError(errors)
+	}
+
+	return nil
+}
+
+// SetHetznerServerBackupsResponseMultiError is an error wrapping multiple
+// validation errors returned by SetHetznerServerBackupsResponse.ValidateAll()
+// if the designated constraints aren't met.
+type SetHetznerServerBackupsResponseMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m SetHetznerServerBackupsResponseMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m SetHetznerServerBackupsResponseMultiError) AllErrors() []error { return m }
+
+// SetHetznerServerBackupsResponseValidationError is the validation error
+// returned by SetHetznerServerBackupsResponse.Validate if the designated
+// constraints aren't met.
+type SetHetznerServerBackupsResponseValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e SetHetznerServerBackupsResponseValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e SetHetznerServerBackupsResponseValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e SetHetznerServerBackupsResponseValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e SetHetznerServerBackupsResponseValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e SetHetznerServerBackupsResponseValidationError) ErrorName() string {
+	return "SetHetznerServerBackupsResponseValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e SetHetznerServerBackupsResponseValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sSetHetznerServerBackupsResponse.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = SetHetznerServerBackupsResponseValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = SetHetznerServerBackupsResponseValidationError{}
+
+// Validate checks the field values on SetHetznerServerProtectionRequest with
+// the rules defined in the proto definition for this message. If any rules
+// are violated, the first error encountered is returned, or nil if there are
+// no violations.
+func (m *SetHetznerServerProtectionRequest) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on SetHetznerServerProtectionRequest
+// with the rules defined in the proto definition for this message. If any
+// rules are violated, the result is a list of violation errors wrapped in
+// SetHetznerServerProtectionRequestMultiError, or nil if none found.
+func (m *SetHetznerServerProtectionRequest) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *SetHetznerServerProtectionRequest) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	if utf8.RuneCountInString(m.GetConnectionId()) < 1 {
+		err := SetHetznerServerProtectionRequestValidationError{
+			field:  "ConnectionId",
+			reason: "value length must be at least 1 runes",
+		}
+		if !all {
+			return err
+		}
+		errors = append(errors, err)
+	}
+
+	if utf8.RuneCountInString(m.GetServerId()) < 1 {
+		err := SetHetznerServerProtectionRequestValidationError{
+			field:  "ServerId",
+			reason: "value length must be at least 1 runes",
+		}
+		if !all {
+			return err
+		}
+		errors = append(errors, err)
+	}
+
+	// no validation rules for Delete
+
+	// no validation rules for Rebuild
+
+	if len(errors) > 0 {
+		return SetHetznerServerProtectionRequestMultiError(errors)
+	}
+
+	return nil
+}
+
+// SetHetznerServerProtectionRequestMultiError is an error wrapping multiple
+// validation errors returned by
+// SetHetznerServerProtectionRequest.ValidateAll() if the designated
+// constraints aren't met.
+type SetHetznerServerProtectionRequestMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m SetHetznerServerProtectionRequestMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m SetHetznerServerProtectionRequestMultiError) AllErrors() []error { return m }
+
+// SetHetznerServerProtectionRequestValidationError is the validation error
+// returned by SetHetznerServerProtectionRequest.Validate if the designated
+// constraints aren't met.
+type SetHetznerServerProtectionRequestValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e SetHetznerServerProtectionRequestValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e SetHetznerServerProtectionRequestValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e SetHetznerServerProtectionRequestValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e SetHetznerServerProtectionRequestValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e SetHetznerServerProtectionRequestValidationError) ErrorName() string {
+	return "SetHetznerServerProtectionRequestValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e SetHetznerServerProtectionRequestValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sSetHetznerServerProtectionRequest.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = SetHetznerServerProtectionRequestValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = SetHetznerServerProtectionRequestValidationError{}
+
+// Validate checks the field values on SetHetznerServerProtectionResponse with
+// the rules defined in the proto definition for this message. If any rules
+// are violated, the first error encountered is returned, or nil if there are
+// no violations.
+func (m *SetHetznerServerProtectionResponse) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on SetHetznerServerProtectionResponse
+// with the rules defined in the proto definition for this message. If any
+// rules are violated, the result is a list of violation errors wrapped in
+// SetHetznerServerProtectionResponseMultiError, or nil if none found.
+func (m *SetHetznerServerProtectionResponse) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *SetHetznerServerProtectionResponse) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	if all {
+		switch v := interface{}(m.GetResult()).(type) {
+		case interface{ ValidateAll() error }:
+			if err := v.ValidateAll(); err != nil {
+				errors = append(errors, SetHetznerServerProtectionResponseValidationError{
+					field:  "Result",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		case interface{ Validate() error }:
+			if err := v.Validate(); err != nil {
+				errors = append(errors, SetHetznerServerProtectionResponseValidationError{
+					field:  "Result",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		}
+	} else if v, ok := interface{}(m.GetResult()).(interface{ Validate() error }); ok {
+		if err := v.Validate(); err != nil {
+			return SetHetznerServerProtectionResponseValidationError{
+				field:  "Result",
+				reason: "embedded message failed validation",
+				cause:  err,
+			}
+		}
+	}
+
+	if len(errors) > 0 {
+		return SetHetznerServerProtectionResponseMultiError(errors)
+	}
+
+	return nil
+}
+
+// SetHetznerServerProtectionResponseMultiError is an error wrapping multiple
+// validation errors returned by
+// SetHetznerServerProtectionResponse.ValidateAll() if the designated
+// constraints aren't met.
+type SetHetznerServerProtectionResponseMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m SetHetznerServerProtectionResponseMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m SetHetznerServerProtectionResponseMultiError) AllErrors() []error { return m }
+
+// SetHetznerServerProtectionResponseValidationError is the validation error
+// returned by SetHetznerServerProtectionResponse.Validate if the designated
+// constraints aren't met.
+type SetHetznerServerProtectionResponseValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e SetHetznerServerProtectionResponseValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e SetHetznerServerProtectionResponseValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e SetHetznerServerProtectionResponseValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e SetHetznerServerProtectionResponseValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e SetHetznerServerProtectionResponseValidationError) ErrorName() string {
+	return "SetHetznerServerProtectionResponseValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e SetHetznerServerProtectionResponseValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sSetHetznerServerProtectionResponse.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = SetHetznerServerProtectionResponseValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = SetHetznerServerProtectionResponseValidationError{}
+
+// Validate checks the field values on UpdateHetznerServerRequest with the
+// rules defined in the proto definition for this message. If any rules are
+// violated, the first error encountered is returned, or nil if there are no violations.
+func (m *UpdateHetznerServerRequest) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on UpdateHetznerServerRequest with the
+// rules defined in the proto definition for this message. If any rules are
+// violated, the result is a list of violation errors wrapped in
+// UpdateHetznerServerRequestMultiError, or nil if none found.
+func (m *UpdateHetznerServerRequest) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *UpdateHetznerServerRequest) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	if utf8.RuneCountInString(m.GetConnectionId()) < 1 {
+		err := UpdateHetznerServerRequestValidationError{
+			field:  "ConnectionId",
+			reason: "value length must be at least 1 runes",
+		}
+		if !all {
+			return err
+		}
+		errors = append(errors, err)
+	}
+
+	if utf8.RuneCountInString(m.GetServerId()) < 1 {
+		err := UpdateHetznerServerRequestValidationError{
+			field:  "ServerId",
+			reason: "value length must be at least 1 runes",
+		}
+		if !all {
+			return err
+		}
+		errors = append(errors, err)
+	}
+
+	if utf8.RuneCountInString(m.GetName()) < 1 {
+		err := UpdateHetznerServerRequestValidationError{
+			field:  "Name",
+			reason: "value length must be at least 1 runes",
+		}
+		if !all {
+			return err
+		}
+		errors = append(errors, err)
+	}
+
+	// no validation rules for Labels
+
+	if len(errors) > 0 {
+		return UpdateHetznerServerRequestMultiError(errors)
+	}
+
+	return nil
+}
+
+// UpdateHetznerServerRequestMultiError is an error wrapping multiple
+// validation errors returned by UpdateHetznerServerRequest.ValidateAll() if
+// the designated constraints aren't met.
+type UpdateHetznerServerRequestMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m UpdateHetznerServerRequestMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m UpdateHetznerServerRequestMultiError) AllErrors() []error { return m }
+
+// UpdateHetznerServerRequestValidationError is the validation error returned
+// by UpdateHetznerServerRequest.Validate if the designated constraints aren't met.
+type UpdateHetznerServerRequestValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e UpdateHetznerServerRequestValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e UpdateHetznerServerRequestValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e UpdateHetznerServerRequestValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e UpdateHetznerServerRequestValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e UpdateHetznerServerRequestValidationError) ErrorName() string {
+	return "UpdateHetznerServerRequestValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e UpdateHetznerServerRequestValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sUpdateHetznerServerRequest.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = UpdateHetznerServerRequestValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = UpdateHetznerServerRequestValidationError{}
+
+// Validate checks the field values on UpdateHetznerServerResponse with the
+// rules defined in the proto definition for this message. If any rules are
+// violated, the first error encountered is returned, or nil if there are no violations.
+func (m *UpdateHetznerServerResponse) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on UpdateHetznerServerResponse with the
+// rules defined in the proto definition for this message. If any rules are
+// violated, the result is a list of violation errors wrapped in
+// UpdateHetznerServerResponseMultiError, or nil if none found.
+func (m *UpdateHetznerServerResponse) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *UpdateHetznerServerResponse) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	if all {
+		switch v := interface{}(m.GetResult()).(type) {
+		case interface{ ValidateAll() error }:
+			if err := v.ValidateAll(); err != nil {
+				errors = append(errors, UpdateHetznerServerResponseValidationError{
+					field:  "Result",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		case interface{ Validate() error }:
+			if err := v.Validate(); err != nil {
+				errors = append(errors, UpdateHetznerServerResponseValidationError{
+					field:  "Result",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		}
+	} else if v, ok := interface{}(m.GetResult()).(interface{ Validate() error }); ok {
+		if err := v.Validate(); err != nil {
+			return UpdateHetznerServerResponseValidationError{
+				field:  "Result",
+				reason: "embedded message failed validation",
+				cause:  err,
+			}
+		}
+	}
+
+	if len(errors) > 0 {
+		return UpdateHetznerServerResponseMultiError(errors)
+	}
+
+	return nil
+}
+
+// UpdateHetznerServerResponseMultiError is an error wrapping multiple
+// validation errors returned by UpdateHetznerServerResponse.ValidateAll() if
+// the designated constraints aren't met.
+type UpdateHetznerServerResponseMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m UpdateHetznerServerResponseMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m UpdateHetznerServerResponseMultiError) AllErrors() []error { return m }
+
+// UpdateHetznerServerResponseValidationError is the validation error returned
+// by UpdateHetznerServerResponse.Validate if the designated constraints
+// aren't met.
+type UpdateHetznerServerResponseValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e UpdateHetznerServerResponseValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e UpdateHetznerServerResponseValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e UpdateHetznerServerResponseValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e UpdateHetznerServerResponseValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e UpdateHetznerServerResponseValidationError) ErrorName() string {
+	return "UpdateHetznerServerResponseValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e UpdateHetznerServerResponseValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sUpdateHetznerServerResponse.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = UpdateHetznerServerResponseValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = UpdateHetznerServerResponseValidationError{}
+
+// Validate checks the field values on HetznerFirewallRuleChange with the rules
+// defined in the proto definition for this message. If any rules are
+// violated, the first error encountered is returned, or nil if there are no violations.
+func (m *HetznerFirewallRuleChange) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on HetznerFirewallRuleChange with the
+// rules defined in the proto definition for this message. If any rules are
+// violated, the result is a list of violation errors wrapped in
+// HetznerFirewallRuleChangeMultiError, or nil if none found.
+func (m *HetznerFirewallRuleChange) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *HetznerFirewallRuleChange) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	// no validation rules for Kind
+
+	// no validation rules for Index
+
+	if all {
+		switch v := interface{}(m.GetExpected()).(type) {
+		case interface{ ValidateAll() error }:
+			if err := v.ValidateAll(); err != nil {
+				errors = append(errors, HetznerFirewallRuleChangeValidationError{
+					field:  "Expected",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		case interface{ Validate() error }:
+			if err := v.Validate(); err != nil {
+				errors = append(errors, HetznerFirewallRuleChangeValidationError{
+					field:  "Expected",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		}
+	} else if v, ok := interface{}(m.GetExpected()).(interface{ Validate() error }); ok {
+		if err := v.Validate(); err != nil {
+			return HetznerFirewallRuleChangeValidationError{
+				field:  "Expected",
+				reason: "embedded message failed validation",
+				cause:  err,
+			}
+		}
+	}
+
+	if all {
+		switch v := interface{}(m.GetRule()).(type) {
+		case interface{ ValidateAll() error }:
+			if err := v.ValidateAll(); err != nil {
+				errors = append(errors, HetznerFirewallRuleChangeValidationError{
+					field:  "Rule",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		case interface{ Validate() error }:
+			if err := v.Validate(); err != nil {
+				errors = append(errors, HetznerFirewallRuleChangeValidationError{
+					field:  "Rule",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		}
+	} else if v, ok := interface{}(m.GetRule()).(interface{ Validate() error }); ok {
+		if err := v.Validate(); err != nil {
+			return HetznerFirewallRuleChangeValidationError{
+				field:  "Rule",
+				reason: "embedded message failed validation",
+				cause:  err,
+			}
+		}
+	}
+
+	if len(errors) > 0 {
+		return HetznerFirewallRuleChangeMultiError(errors)
+	}
+
+	return nil
+}
+
+// HetznerFirewallRuleChangeMultiError is an error wrapping multiple validation
+// errors returned by HetznerFirewallRuleChange.ValidateAll() if the
+// designated constraints aren't met.
+type HetznerFirewallRuleChangeMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m HetznerFirewallRuleChangeMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m HetznerFirewallRuleChangeMultiError) AllErrors() []error { return m }
+
+// HetznerFirewallRuleChangeValidationError is the validation error returned by
+// HetznerFirewallRuleChange.Validate if the designated constraints aren't met.
+type HetznerFirewallRuleChangeValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e HetznerFirewallRuleChangeValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e HetznerFirewallRuleChangeValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e HetznerFirewallRuleChangeValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e HetznerFirewallRuleChangeValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e HetznerFirewallRuleChangeValidationError) ErrorName() string {
+	return "HetznerFirewallRuleChangeValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e HetznerFirewallRuleChangeValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sHetznerFirewallRuleChange.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = HetznerFirewallRuleChangeValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = HetznerFirewallRuleChangeValidationError{}
+
+// Validate checks the field values on EditHetznerFirewallRulesRequest with the
+// rules defined in the proto definition for this message. If any rules are
+// violated, the first error encountered is returned, or nil if there are no violations.
+func (m *EditHetznerFirewallRulesRequest) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on EditHetznerFirewallRulesRequest with
+// the rules defined in the proto definition for this message. If any rules
+// are violated, the result is a list of violation errors wrapped in
+// EditHetznerFirewallRulesRequestMultiError, or nil if none found.
+func (m *EditHetznerFirewallRulesRequest) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *EditHetznerFirewallRulesRequest) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	if utf8.RuneCountInString(m.GetConnectionId()) < 1 {
+		err := EditHetznerFirewallRulesRequestValidationError{
+			field:  "ConnectionId",
+			reason: "value length must be at least 1 runes",
+		}
+		if !all {
+			return err
+		}
+		errors = append(errors, err)
+	}
+
+	if utf8.RuneCountInString(m.GetFirewallId()) < 1 {
+		err := EditHetznerFirewallRulesRequestValidationError{
+			field:  "FirewallId",
+			reason: "value length must be at least 1 runes",
+		}
+		if !all {
+			return err
+		}
+		errors = append(errors, err)
+	}
+
+	for idx, item := range m.GetChanges() {
+		_, _ = idx, item
+
+		if all {
+			switch v := interface{}(item).(type) {
+			case interface{ ValidateAll() error }:
+				if err := v.ValidateAll(); err != nil {
+					errors = append(errors, EditHetznerFirewallRulesRequestValidationError{
+						field:  fmt.Sprintf("Changes[%v]", idx),
+						reason: "embedded message failed validation",
+						cause:  err,
+					})
+				}
+			case interface{ Validate() error }:
+				if err := v.Validate(); err != nil {
+					errors = append(errors, EditHetznerFirewallRulesRequestValidationError{
+						field:  fmt.Sprintf("Changes[%v]", idx),
+						reason: "embedded message failed validation",
+						cause:  err,
+					})
+				}
+			}
+		} else if v, ok := interface{}(item).(interface{ Validate() error }); ok {
+			if err := v.Validate(); err != nil {
+				return EditHetznerFirewallRulesRequestValidationError{
+					field:  fmt.Sprintf("Changes[%v]", idx),
+					reason: "embedded message failed validation",
+					cause:  err,
+				}
+			}
+		}
+
+	}
+
+	if len(errors) > 0 {
+		return EditHetznerFirewallRulesRequestMultiError(errors)
+	}
+
+	return nil
+}
+
+// EditHetznerFirewallRulesRequestMultiError is an error wrapping multiple
+// validation errors returned by EditHetznerFirewallRulesRequest.ValidateAll()
+// if the designated constraints aren't met.
+type EditHetznerFirewallRulesRequestMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m EditHetznerFirewallRulesRequestMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m EditHetznerFirewallRulesRequestMultiError) AllErrors() []error { return m }
+
+// EditHetznerFirewallRulesRequestValidationError is the validation error
+// returned by EditHetznerFirewallRulesRequest.Validate if the designated
+// constraints aren't met.
+type EditHetznerFirewallRulesRequestValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e EditHetznerFirewallRulesRequestValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e EditHetznerFirewallRulesRequestValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e EditHetznerFirewallRulesRequestValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e EditHetznerFirewallRulesRequestValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e EditHetznerFirewallRulesRequestValidationError) ErrorName() string {
+	return "EditHetznerFirewallRulesRequestValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e EditHetznerFirewallRulesRequestValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sEditHetznerFirewallRulesRequest.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = EditHetznerFirewallRulesRequestValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = EditHetznerFirewallRulesRequestValidationError{}
+
+// Validate checks the field values on EditHetznerFirewallRulesResponse with
+// the rules defined in the proto definition for this message. If any rules
+// are violated, the first error encountered is returned, or nil if there are
+// no violations.
+func (m *EditHetznerFirewallRulesResponse) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on EditHetznerFirewallRulesResponse with
+// the rules defined in the proto definition for this message. If any rules
+// are violated, the result is a list of violation errors wrapped in
+// EditHetznerFirewallRulesResponseMultiError, or nil if none found.
+func (m *EditHetznerFirewallRulesResponse) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *EditHetznerFirewallRulesResponse) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	if all {
+		switch v := interface{}(m.GetResult()).(type) {
+		case interface{ ValidateAll() error }:
+			if err := v.ValidateAll(); err != nil {
+				errors = append(errors, EditHetznerFirewallRulesResponseValidationError{
+					field:  "Result",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		case interface{ Validate() error }:
+			if err := v.Validate(); err != nil {
+				errors = append(errors, EditHetznerFirewallRulesResponseValidationError{
+					field:  "Result",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		}
+	} else if v, ok := interface{}(m.GetResult()).(interface{ Validate() error }); ok {
+		if err := v.Validate(); err != nil {
+			return EditHetznerFirewallRulesResponseValidationError{
+				field:  "Result",
+				reason: "embedded message failed validation",
+				cause:  err,
+			}
+		}
+	}
+
+	for idx, item := range m.GetRules() {
+		_, _ = idx, item
+
+		if all {
+			switch v := interface{}(item).(type) {
+			case interface{ ValidateAll() error }:
+				if err := v.ValidateAll(); err != nil {
+					errors = append(errors, EditHetznerFirewallRulesResponseValidationError{
+						field:  fmt.Sprintf("Rules[%v]", idx),
+						reason: "embedded message failed validation",
+						cause:  err,
+					})
+				}
+			case interface{ Validate() error }:
+				if err := v.Validate(); err != nil {
+					errors = append(errors, EditHetznerFirewallRulesResponseValidationError{
+						field:  fmt.Sprintf("Rules[%v]", idx),
+						reason: "embedded message failed validation",
+						cause:  err,
+					})
+				}
+			}
+		} else if v, ok := interface{}(item).(interface{ Validate() error }); ok {
+			if err := v.Validate(); err != nil {
+				return EditHetznerFirewallRulesResponseValidationError{
+					field:  fmt.Sprintf("Rules[%v]", idx),
+					reason: "embedded message failed validation",
+					cause:  err,
+				}
+			}
+		}
+
+	}
+
+	if len(errors) > 0 {
+		return EditHetznerFirewallRulesResponseMultiError(errors)
+	}
+
+	return nil
+}
+
+// EditHetznerFirewallRulesResponseMultiError is an error wrapping multiple
+// validation errors returned by
+// EditHetznerFirewallRulesResponse.ValidateAll() if the designated
+// constraints aren't met.
+type EditHetznerFirewallRulesResponseMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m EditHetznerFirewallRulesResponseMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m EditHetznerFirewallRulesResponseMultiError) AllErrors() []error { return m }
+
+// EditHetznerFirewallRulesResponseValidationError is the validation error
+// returned by EditHetznerFirewallRulesResponse.Validate if the designated
+// constraints aren't met.
+type EditHetznerFirewallRulesResponseValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e EditHetznerFirewallRulesResponseValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e EditHetznerFirewallRulesResponseValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e EditHetznerFirewallRulesResponseValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e EditHetznerFirewallRulesResponseValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e EditHetznerFirewallRulesResponseValidationError) ErrorName() string {
+	return "EditHetznerFirewallRulesResponseValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e EditHetznerFirewallRulesResponseValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sEditHetznerFirewallRulesResponse.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = EditHetznerFirewallRulesResponseValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = EditHetznerFirewallRulesResponseValidationError{}
+
+// Validate checks the field values on HetznerFirewallTarget with the rules
+// defined in the proto definition for this message. If any rules are
+// violated, the first error encountered is returned, or nil if there are no violations.
+func (m *HetznerFirewallTarget) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on HetznerFirewallTarget with the rules
+// defined in the proto definition for this message. If any rules are
+// violated, the result is a list of violation errors wrapped in
+// HetznerFirewallTargetMultiError, or nil if none found.
+func (m *HetznerFirewallTarget) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *HetznerFirewallTarget) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	// no validation rules for ServerId
+
+	// no validation rules for LabelSelector
+
+	if len(errors) > 0 {
+		return HetznerFirewallTargetMultiError(errors)
+	}
+
+	return nil
+}
+
+// HetznerFirewallTargetMultiError is an error wrapping multiple validation
+// errors returned by HetznerFirewallTarget.ValidateAll() if the designated
+// constraints aren't met.
+type HetznerFirewallTargetMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m HetznerFirewallTargetMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m HetznerFirewallTargetMultiError) AllErrors() []error { return m }
+
+// HetznerFirewallTargetValidationError is the validation error returned by
+// HetznerFirewallTarget.Validate if the designated constraints aren't met.
+type HetznerFirewallTargetValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e HetznerFirewallTargetValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e HetznerFirewallTargetValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e HetznerFirewallTargetValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e HetznerFirewallTargetValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e HetznerFirewallTargetValidationError) ErrorName() string {
+	return "HetznerFirewallTargetValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e HetznerFirewallTargetValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sHetznerFirewallTarget.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = HetznerFirewallTargetValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = HetznerFirewallTargetValidationError{}
+
+// Validate checks the field values on ApplyHetznerFirewallRequest with the
+// rules defined in the proto definition for this message. If any rules are
+// violated, the first error encountered is returned, or nil if there are no violations.
+func (m *ApplyHetznerFirewallRequest) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on ApplyHetznerFirewallRequest with the
+// rules defined in the proto definition for this message. If any rules are
+// violated, the result is a list of violation errors wrapped in
+// ApplyHetznerFirewallRequestMultiError, or nil if none found.
+func (m *ApplyHetznerFirewallRequest) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *ApplyHetznerFirewallRequest) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	if utf8.RuneCountInString(m.GetConnectionId()) < 1 {
+		err := ApplyHetznerFirewallRequestValidationError{
+			field:  "ConnectionId",
+			reason: "value length must be at least 1 runes",
+		}
+		if !all {
+			return err
+		}
+		errors = append(errors, err)
+	}
+
+	if utf8.RuneCountInString(m.GetFirewallId()) < 1 {
+		err := ApplyHetznerFirewallRequestValidationError{
+			field:  "FirewallId",
+			reason: "value length must be at least 1 runes",
+		}
+		if !all {
+			return err
+		}
+		errors = append(errors, err)
+	}
+
+	for idx, item := range m.GetTargets() {
+		_, _ = idx, item
+
+		if all {
+			switch v := interface{}(item).(type) {
+			case interface{ ValidateAll() error }:
+				if err := v.ValidateAll(); err != nil {
+					errors = append(errors, ApplyHetznerFirewallRequestValidationError{
+						field:  fmt.Sprintf("Targets[%v]", idx),
+						reason: "embedded message failed validation",
+						cause:  err,
+					})
+				}
+			case interface{ Validate() error }:
+				if err := v.Validate(); err != nil {
+					errors = append(errors, ApplyHetznerFirewallRequestValidationError{
+						field:  fmt.Sprintf("Targets[%v]", idx),
+						reason: "embedded message failed validation",
+						cause:  err,
+					})
+				}
+			}
+		} else if v, ok := interface{}(item).(interface{ Validate() error }); ok {
+			if err := v.Validate(); err != nil {
+				return ApplyHetznerFirewallRequestValidationError{
+					field:  fmt.Sprintf("Targets[%v]", idx),
+					reason: "embedded message failed validation",
+					cause:  err,
+				}
+			}
+		}
+
+	}
+
+	if len(errors) > 0 {
+		return ApplyHetznerFirewallRequestMultiError(errors)
+	}
+
+	return nil
+}
+
+// ApplyHetznerFirewallRequestMultiError is an error wrapping multiple
+// validation errors returned by ApplyHetznerFirewallRequest.ValidateAll() if
+// the designated constraints aren't met.
+type ApplyHetznerFirewallRequestMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m ApplyHetznerFirewallRequestMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m ApplyHetznerFirewallRequestMultiError) AllErrors() []error { return m }
+
+// ApplyHetznerFirewallRequestValidationError is the validation error returned
+// by ApplyHetznerFirewallRequest.Validate if the designated constraints
+// aren't met.
+type ApplyHetznerFirewallRequestValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e ApplyHetznerFirewallRequestValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e ApplyHetznerFirewallRequestValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e ApplyHetznerFirewallRequestValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e ApplyHetznerFirewallRequestValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e ApplyHetznerFirewallRequestValidationError) ErrorName() string {
+	return "ApplyHetznerFirewallRequestValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e ApplyHetznerFirewallRequestValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sApplyHetznerFirewallRequest.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = ApplyHetznerFirewallRequestValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = ApplyHetznerFirewallRequestValidationError{}
+
+// Validate checks the field values on ApplyHetznerFirewallResponse with the
+// rules defined in the proto definition for this message. If any rules are
+// violated, the first error encountered is returned, or nil if there are no violations.
+func (m *ApplyHetznerFirewallResponse) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on ApplyHetznerFirewallResponse with the
+// rules defined in the proto definition for this message. If any rules are
+// violated, the result is a list of violation errors wrapped in
+// ApplyHetznerFirewallResponseMultiError, or nil if none found.
+func (m *ApplyHetznerFirewallResponse) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *ApplyHetznerFirewallResponse) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	if all {
+		switch v := interface{}(m.GetResult()).(type) {
+		case interface{ ValidateAll() error }:
+			if err := v.ValidateAll(); err != nil {
+				errors = append(errors, ApplyHetznerFirewallResponseValidationError{
+					field:  "Result",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		case interface{ Validate() error }:
+			if err := v.Validate(); err != nil {
+				errors = append(errors, ApplyHetznerFirewallResponseValidationError{
+					field:  "Result",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		}
+	} else if v, ok := interface{}(m.GetResult()).(interface{ Validate() error }); ok {
+		if err := v.Validate(); err != nil {
+			return ApplyHetznerFirewallResponseValidationError{
+				field:  "Result",
+				reason: "embedded message failed validation",
+				cause:  err,
+			}
+		}
+	}
+
+	if len(errors) > 0 {
+		return ApplyHetznerFirewallResponseMultiError(errors)
+	}
+
+	return nil
+}
+
+// ApplyHetznerFirewallResponseMultiError is an error wrapping multiple
+// validation errors returned by ApplyHetznerFirewallResponse.ValidateAll() if
+// the designated constraints aren't met.
+type ApplyHetznerFirewallResponseMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m ApplyHetznerFirewallResponseMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m ApplyHetznerFirewallResponseMultiError) AllErrors() []error { return m }
+
+// ApplyHetznerFirewallResponseValidationError is the validation error returned
+// by ApplyHetznerFirewallResponse.Validate if the designated constraints
+// aren't met.
+type ApplyHetznerFirewallResponseValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e ApplyHetznerFirewallResponseValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e ApplyHetznerFirewallResponseValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e ApplyHetznerFirewallResponseValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e ApplyHetznerFirewallResponseValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e ApplyHetznerFirewallResponseValidationError) ErrorName() string {
+	return "ApplyHetznerFirewallResponseValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e ApplyHetznerFirewallResponseValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sApplyHetznerFirewallResponse.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = ApplyHetznerFirewallResponseValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = ApplyHetznerFirewallResponseValidationError{}
+
+// Validate checks the field values on RemoveHetznerFirewallRequest with the
+// rules defined in the proto definition for this message. If any rules are
+// violated, the first error encountered is returned, or nil if there are no violations.
+func (m *RemoveHetznerFirewallRequest) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on RemoveHetznerFirewallRequest with the
+// rules defined in the proto definition for this message. If any rules are
+// violated, the result is a list of violation errors wrapped in
+// RemoveHetznerFirewallRequestMultiError, or nil if none found.
+func (m *RemoveHetznerFirewallRequest) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *RemoveHetznerFirewallRequest) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	if utf8.RuneCountInString(m.GetConnectionId()) < 1 {
+		err := RemoveHetznerFirewallRequestValidationError{
+			field:  "ConnectionId",
+			reason: "value length must be at least 1 runes",
+		}
+		if !all {
+			return err
+		}
+		errors = append(errors, err)
+	}
+
+	if utf8.RuneCountInString(m.GetFirewallId()) < 1 {
+		err := RemoveHetznerFirewallRequestValidationError{
+			field:  "FirewallId",
+			reason: "value length must be at least 1 runes",
+		}
+		if !all {
+			return err
+		}
+		errors = append(errors, err)
+	}
+
+	for idx, item := range m.GetTargets() {
+		_, _ = idx, item
+
+		if all {
+			switch v := interface{}(item).(type) {
+			case interface{ ValidateAll() error }:
+				if err := v.ValidateAll(); err != nil {
+					errors = append(errors, RemoveHetznerFirewallRequestValidationError{
+						field:  fmt.Sprintf("Targets[%v]", idx),
+						reason: "embedded message failed validation",
+						cause:  err,
+					})
+				}
+			case interface{ Validate() error }:
+				if err := v.Validate(); err != nil {
+					errors = append(errors, RemoveHetznerFirewallRequestValidationError{
+						field:  fmt.Sprintf("Targets[%v]", idx),
+						reason: "embedded message failed validation",
+						cause:  err,
+					})
+				}
+			}
+		} else if v, ok := interface{}(item).(interface{ Validate() error }); ok {
+			if err := v.Validate(); err != nil {
+				return RemoveHetznerFirewallRequestValidationError{
+					field:  fmt.Sprintf("Targets[%v]", idx),
+					reason: "embedded message failed validation",
+					cause:  err,
+				}
+			}
+		}
+
+	}
+
+	if len(errors) > 0 {
+		return RemoveHetznerFirewallRequestMultiError(errors)
+	}
+
+	return nil
+}
+
+// RemoveHetznerFirewallRequestMultiError is an error wrapping multiple
+// validation errors returned by RemoveHetznerFirewallRequest.ValidateAll() if
+// the designated constraints aren't met.
+type RemoveHetznerFirewallRequestMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m RemoveHetznerFirewallRequestMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m RemoveHetznerFirewallRequestMultiError) AllErrors() []error { return m }
+
+// RemoveHetznerFirewallRequestValidationError is the validation error returned
+// by RemoveHetznerFirewallRequest.Validate if the designated constraints
+// aren't met.
+type RemoveHetznerFirewallRequestValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e RemoveHetznerFirewallRequestValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e RemoveHetznerFirewallRequestValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e RemoveHetznerFirewallRequestValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e RemoveHetznerFirewallRequestValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e RemoveHetznerFirewallRequestValidationError) ErrorName() string {
+	return "RemoveHetznerFirewallRequestValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e RemoveHetznerFirewallRequestValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sRemoveHetznerFirewallRequest.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = RemoveHetznerFirewallRequestValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = RemoveHetznerFirewallRequestValidationError{}
+
+// Validate checks the field values on RemoveHetznerFirewallResponse with the
+// rules defined in the proto definition for this message. If any rules are
+// violated, the first error encountered is returned, or nil if there are no violations.
+func (m *RemoveHetznerFirewallResponse) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on RemoveHetznerFirewallResponse with
+// the rules defined in the proto definition for this message. If any rules
+// are violated, the result is a list of violation errors wrapped in
+// RemoveHetznerFirewallResponseMultiError, or nil if none found.
+func (m *RemoveHetznerFirewallResponse) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *RemoveHetznerFirewallResponse) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	if all {
+		switch v := interface{}(m.GetResult()).(type) {
+		case interface{ ValidateAll() error }:
+			if err := v.ValidateAll(); err != nil {
+				errors = append(errors, RemoveHetznerFirewallResponseValidationError{
+					field:  "Result",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		case interface{ Validate() error }:
+			if err := v.Validate(); err != nil {
+				errors = append(errors, RemoveHetznerFirewallResponseValidationError{
+					field:  "Result",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		}
+	} else if v, ok := interface{}(m.GetResult()).(interface{ Validate() error }); ok {
+		if err := v.Validate(); err != nil {
+			return RemoveHetznerFirewallResponseValidationError{
+				field:  "Result",
+				reason: "embedded message failed validation",
+				cause:  err,
+			}
+		}
+	}
+
+	if len(errors) > 0 {
+		return RemoveHetznerFirewallResponseMultiError(errors)
+	}
+
+	return nil
+}
+
+// RemoveHetznerFirewallResponseMultiError is an error wrapping multiple
+// validation errors returned by RemoveHetznerFirewallResponse.ValidateAll()
+// if the designated constraints aren't met.
+type RemoveHetznerFirewallResponseMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m RemoveHetznerFirewallResponseMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m RemoveHetznerFirewallResponseMultiError) AllErrors() []error { return m }
+
+// RemoveHetznerFirewallResponseValidationError is the validation error
+// returned by RemoveHetznerFirewallResponse.Validate if the designated
+// constraints aren't met.
+type RemoveHetznerFirewallResponseValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e RemoveHetznerFirewallResponseValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e RemoveHetznerFirewallResponseValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e RemoveHetznerFirewallResponseValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e RemoveHetznerFirewallResponseValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e RemoveHetznerFirewallResponseValidationError) ErrorName() string {
+	return "RemoveHetznerFirewallResponseValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e RemoveHetznerFirewallResponseValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sRemoveHetznerFirewallResponse.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = RemoveHetznerFirewallResponseValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = RemoveHetznerFirewallResponseValidationError{}
+
+// Validate checks the field values on CreateHetznerSnapshotRequest with the
+// rules defined in the proto definition for this message. If any rules are
+// violated, the first error encountered is returned, or nil if there are no violations.
+func (m *CreateHetznerSnapshotRequest) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on CreateHetznerSnapshotRequest with the
+// rules defined in the proto definition for this message. If any rules are
+// violated, the result is a list of violation errors wrapped in
+// CreateHetznerSnapshotRequestMultiError, or nil if none found.
+func (m *CreateHetznerSnapshotRequest) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *CreateHetznerSnapshotRequest) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	if utf8.RuneCountInString(m.GetConnectionId()) < 1 {
+		err := CreateHetznerSnapshotRequestValidationError{
+			field:  "ConnectionId",
+			reason: "value length must be at least 1 runes",
+		}
+		if !all {
+			return err
+		}
+		errors = append(errors, err)
+	}
+
+	if utf8.RuneCountInString(m.GetServerId()) < 1 {
+		err := CreateHetznerSnapshotRequestValidationError{
+			field:  "ServerId",
+			reason: "value length must be at least 1 runes",
+		}
+		if !all {
+			return err
+		}
+		errors = append(errors, err)
+	}
+
+	// no validation rules for Description
+
+	// no validation rules for Labels
+
+	if len(errors) > 0 {
+		return CreateHetznerSnapshotRequestMultiError(errors)
+	}
+
+	return nil
+}
+
+// CreateHetznerSnapshotRequestMultiError is an error wrapping multiple
+// validation errors returned by CreateHetznerSnapshotRequest.ValidateAll() if
+// the designated constraints aren't met.
+type CreateHetznerSnapshotRequestMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m CreateHetznerSnapshotRequestMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m CreateHetznerSnapshotRequestMultiError) AllErrors() []error { return m }
+
+// CreateHetznerSnapshotRequestValidationError is the validation error returned
+// by CreateHetznerSnapshotRequest.Validate if the designated constraints
+// aren't met.
+type CreateHetznerSnapshotRequestValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e CreateHetznerSnapshotRequestValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e CreateHetznerSnapshotRequestValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e CreateHetznerSnapshotRequestValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e CreateHetznerSnapshotRequestValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e CreateHetznerSnapshotRequestValidationError) ErrorName() string {
+	return "CreateHetznerSnapshotRequestValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e CreateHetznerSnapshotRequestValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sCreateHetznerSnapshotRequest.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = CreateHetznerSnapshotRequestValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = CreateHetznerSnapshotRequestValidationError{}
+
+// Validate checks the field values on CreateHetznerSnapshotResponse with the
+// rules defined in the proto definition for this message. If any rules are
+// violated, the first error encountered is returned, or nil if there are no violations.
+func (m *CreateHetznerSnapshotResponse) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on CreateHetznerSnapshotResponse with
+// the rules defined in the proto definition for this message. If any rules
+// are violated, the result is a list of violation errors wrapped in
+// CreateHetznerSnapshotResponseMultiError, or nil if none found.
+func (m *CreateHetznerSnapshotResponse) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *CreateHetznerSnapshotResponse) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	if all {
+		switch v := interface{}(m.GetResult()).(type) {
+		case interface{ ValidateAll() error }:
+			if err := v.ValidateAll(); err != nil {
+				errors = append(errors, CreateHetznerSnapshotResponseValidationError{
+					field:  "Result",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		case interface{ Validate() error }:
+			if err := v.Validate(); err != nil {
+				errors = append(errors, CreateHetznerSnapshotResponseValidationError{
+					field:  "Result",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		}
+	} else if v, ok := interface{}(m.GetResult()).(interface{ Validate() error }); ok {
+		if err := v.Validate(); err != nil {
+			return CreateHetznerSnapshotResponseValidationError{
+				field:  "Result",
+				reason: "embedded message failed validation",
+				cause:  err,
+			}
+		}
+	}
+
+	if len(errors) > 0 {
+		return CreateHetznerSnapshotResponseMultiError(errors)
+	}
+
+	return nil
+}
+
+// CreateHetznerSnapshotResponseMultiError is an error wrapping multiple
+// validation errors returned by CreateHetznerSnapshotResponse.ValidateAll()
+// if the designated constraints aren't met.
+type CreateHetznerSnapshotResponseMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m CreateHetznerSnapshotResponseMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m CreateHetznerSnapshotResponseMultiError) AllErrors() []error { return m }
+
+// CreateHetznerSnapshotResponseValidationError is the validation error
+// returned by CreateHetznerSnapshotResponse.Validate if the designated
+// constraints aren't met.
+type CreateHetznerSnapshotResponseValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e CreateHetznerSnapshotResponseValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e CreateHetznerSnapshotResponseValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e CreateHetznerSnapshotResponseValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e CreateHetznerSnapshotResponseValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e CreateHetznerSnapshotResponseValidationError) ErrorName() string {
+	return "CreateHetznerSnapshotResponseValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e CreateHetznerSnapshotResponseValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sCreateHetznerSnapshotResponse.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = CreateHetznerSnapshotResponseValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = CreateHetznerSnapshotResponseValidationError{}
+
+// Validate checks the field values on DeleteHetznerSnapshotRequest with the
+// rules defined in the proto definition for this message. If any rules are
+// violated, the first error encountered is returned, or nil if there are no violations.
+func (m *DeleteHetznerSnapshotRequest) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on DeleteHetznerSnapshotRequest with the
+// rules defined in the proto definition for this message. If any rules are
+// violated, the result is a list of violation errors wrapped in
+// DeleteHetznerSnapshotRequestMultiError, or nil if none found.
+func (m *DeleteHetznerSnapshotRequest) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *DeleteHetznerSnapshotRequest) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	if utf8.RuneCountInString(m.GetConnectionId()) < 1 {
+		err := DeleteHetznerSnapshotRequestValidationError{
+			field:  "ConnectionId",
+			reason: "value length must be at least 1 runes",
+		}
+		if !all {
+			return err
+		}
+		errors = append(errors, err)
+	}
+
+	if utf8.RuneCountInString(m.GetImageId()) < 1 {
+		err := DeleteHetznerSnapshotRequestValidationError{
+			field:  "ImageId",
+			reason: "value length must be at least 1 runes",
+		}
+		if !all {
+			return err
+		}
+		errors = append(errors, err)
+	}
+
+	if len(errors) > 0 {
+		return DeleteHetznerSnapshotRequestMultiError(errors)
+	}
+
+	return nil
+}
+
+// DeleteHetznerSnapshotRequestMultiError is an error wrapping multiple
+// validation errors returned by DeleteHetznerSnapshotRequest.ValidateAll() if
+// the designated constraints aren't met.
+type DeleteHetznerSnapshotRequestMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m DeleteHetznerSnapshotRequestMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m DeleteHetznerSnapshotRequestMultiError) AllErrors() []error { return m }
+
+// DeleteHetznerSnapshotRequestValidationError is the validation error returned
+// by DeleteHetznerSnapshotRequest.Validate if the designated constraints
+// aren't met.
+type DeleteHetznerSnapshotRequestValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e DeleteHetznerSnapshotRequestValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e DeleteHetznerSnapshotRequestValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e DeleteHetznerSnapshotRequestValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e DeleteHetznerSnapshotRequestValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e DeleteHetznerSnapshotRequestValidationError) ErrorName() string {
+	return "DeleteHetznerSnapshotRequestValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e DeleteHetznerSnapshotRequestValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sDeleteHetznerSnapshotRequest.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = DeleteHetznerSnapshotRequestValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = DeleteHetznerSnapshotRequestValidationError{}
+
+// Validate checks the field values on DeleteHetznerSnapshotResponse with the
+// rules defined in the proto definition for this message. If any rules are
+// violated, the first error encountered is returned, or nil if there are no violations.
+func (m *DeleteHetznerSnapshotResponse) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on DeleteHetznerSnapshotResponse with
+// the rules defined in the proto definition for this message. If any rules
+// are violated, the result is a list of violation errors wrapped in
+// DeleteHetznerSnapshotResponseMultiError, or nil if none found.
+func (m *DeleteHetznerSnapshotResponse) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *DeleteHetznerSnapshotResponse) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	if all {
+		switch v := interface{}(m.GetResult()).(type) {
+		case interface{ ValidateAll() error }:
+			if err := v.ValidateAll(); err != nil {
+				errors = append(errors, DeleteHetznerSnapshotResponseValidationError{
+					field:  "Result",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		case interface{ Validate() error }:
+			if err := v.Validate(); err != nil {
+				errors = append(errors, DeleteHetznerSnapshotResponseValidationError{
+					field:  "Result",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		}
+	} else if v, ok := interface{}(m.GetResult()).(interface{ Validate() error }); ok {
+		if err := v.Validate(); err != nil {
+			return DeleteHetznerSnapshotResponseValidationError{
+				field:  "Result",
+				reason: "embedded message failed validation",
+				cause:  err,
+			}
+		}
+	}
+
+	if len(errors) > 0 {
+		return DeleteHetznerSnapshotResponseMultiError(errors)
+	}
+
+	return nil
+}
+
+// DeleteHetznerSnapshotResponseMultiError is an error wrapping multiple
+// validation errors returned by DeleteHetznerSnapshotResponse.ValidateAll()
+// if the designated constraints aren't met.
+type DeleteHetznerSnapshotResponseMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m DeleteHetznerSnapshotResponseMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m DeleteHetznerSnapshotResponseMultiError) AllErrors() []error { return m }
+
+// DeleteHetznerSnapshotResponseValidationError is the validation error
+// returned by DeleteHetznerSnapshotResponse.Validate if the designated
+// constraints aren't met.
+type DeleteHetznerSnapshotResponseValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e DeleteHetznerSnapshotResponseValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e DeleteHetznerSnapshotResponseValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e DeleteHetznerSnapshotResponseValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e DeleteHetznerSnapshotResponseValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e DeleteHetznerSnapshotResponseValidationError) ErrorName() string {
+	return "DeleteHetznerSnapshotResponseValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e DeleteHetznerSnapshotResponseValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sDeleteHetznerSnapshotResponse.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = DeleteHetznerSnapshotResponseValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = DeleteHetznerSnapshotResponseValidationError{}
+
+// Validate checks the field values on AttachHetznerVolumeRequest with the
+// rules defined in the proto definition for this message. If any rules are
+// violated, the first error encountered is returned, or nil if there are no violations.
+func (m *AttachHetznerVolumeRequest) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on AttachHetznerVolumeRequest with the
+// rules defined in the proto definition for this message. If any rules are
+// violated, the result is a list of violation errors wrapped in
+// AttachHetznerVolumeRequestMultiError, or nil if none found.
+func (m *AttachHetznerVolumeRequest) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *AttachHetznerVolumeRequest) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	if utf8.RuneCountInString(m.GetConnectionId()) < 1 {
+		err := AttachHetznerVolumeRequestValidationError{
+			field:  "ConnectionId",
+			reason: "value length must be at least 1 runes",
+		}
+		if !all {
+			return err
+		}
+		errors = append(errors, err)
+	}
+
+	if utf8.RuneCountInString(m.GetVolumeId()) < 1 {
+		err := AttachHetznerVolumeRequestValidationError{
+			field:  "VolumeId",
+			reason: "value length must be at least 1 runes",
+		}
+		if !all {
+			return err
+		}
+		errors = append(errors, err)
+	}
+
+	if utf8.RuneCountInString(m.GetServerId()) < 1 {
+		err := AttachHetznerVolumeRequestValidationError{
+			field:  "ServerId",
+			reason: "value length must be at least 1 runes",
+		}
+		if !all {
+			return err
+		}
+		errors = append(errors, err)
+	}
+
+	// no validation rules for Automount
+
+	if len(errors) > 0 {
+		return AttachHetznerVolumeRequestMultiError(errors)
+	}
+
+	return nil
+}
+
+// AttachHetznerVolumeRequestMultiError is an error wrapping multiple
+// validation errors returned by AttachHetznerVolumeRequest.ValidateAll() if
+// the designated constraints aren't met.
+type AttachHetznerVolumeRequestMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m AttachHetznerVolumeRequestMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m AttachHetznerVolumeRequestMultiError) AllErrors() []error { return m }
+
+// AttachHetznerVolumeRequestValidationError is the validation error returned
+// by AttachHetznerVolumeRequest.Validate if the designated constraints aren't met.
+type AttachHetznerVolumeRequestValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e AttachHetznerVolumeRequestValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e AttachHetznerVolumeRequestValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e AttachHetznerVolumeRequestValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e AttachHetznerVolumeRequestValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e AttachHetznerVolumeRequestValidationError) ErrorName() string {
+	return "AttachHetznerVolumeRequestValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e AttachHetznerVolumeRequestValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sAttachHetznerVolumeRequest.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = AttachHetznerVolumeRequestValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = AttachHetznerVolumeRequestValidationError{}
+
+// Validate checks the field values on AttachHetznerVolumeResponse with the
+// rules defined in the proto definition for this message. If any rules are
+// violated, the first error encountered is returned, or nil if there are no violations.
+func (m *AttachHetznerVolumeResponse) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on AttachHetznerVolumeResponse with the
+// rules defined in the proto definition for this message. If any rules are
+// violated, the result is a list of violation errors wrapped in
+// AttachHetznerVolumeResponseMultiError, or nil if none found.
+func (m *AttachHetznerVolumeResponse) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *AttachHetznerVolumeResponse) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	if all {
+		switch v := interface{}(m.GetResult()).(type) {
+		case interface{ ValidateAll() error }:
+			if err := v.ValidateAll(); err != nil {
+				errors = append(errors, AttachHetznerVolumeResponseValidationError{
+					field:  "Result",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		case interface{ Validate() error }:
+			if err := v.Validate(); err != nil {
+				errors = append(errors, AttachHetznerVolumeResponseValidationError{
+					field:  "Result",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		}
+	} else if v, ok := interface{}(m.GetResult()).(interface{ Validate() error }); ok {
+		if err := v.Validate(); err != nil {
+			return AttachHetznerVolumeResponseValidationError{
+				field:  "Result",
+				reason: "embedded message failed validation",
+				cause:  err,
+			}
+		}
+	}
+
+	if len(errors) > 0 {
+		return AttachHetznerVolumeResponseMultiError(errors)
+	}
+
+	return nil
+}
+
+// AttachHetznerVolumeResponseMultiError is an error wrapping multiple
+// validation errors returned by AttachHetznerVolumeResponse.ValidateAll() if
+// the designated constraints aren't met.
+type AttachHetznerVolumeResponseMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m AttachHetznerVolumeResponseMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m AttachHetznerVolumeResponseMultiError) AllErrors() []error { return m }
+
+// AttachHetznerVolumeResponseValidationError is the validation error returned
+// by AttachHetznerVolumeResponse.Validate if the designated constraints
+// aren't met.
+type AttachHetznerVolumeResponseValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e AttachHetznerVolumeResponseValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e AttachHetznerVolumeResponseValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e AttachHetznerVolumeResponseValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e AttachHetznerVolumeResponseValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e AttachHetznerVolumeResponseValidationError) ErrorName() string {
+	return "AttachHetznerVolumeResponseValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e AttachHetznerVolumeResponseValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sAttachHetznerVolumeResponse.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = AttachHetznerVolumeResponseValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = AttachHetznerVolumeResponseValidationError{}
+
+// Validate checks the field values on DetachHetznerVolumeRequest with the
+// rules defined in the proto definition for this message. If any rules are
+// violated, the first error encountered is returned, or nil if there are no violations.
+func (m *DetachHetznerVolumeRequest) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on DetachHetznerVolumeRequest with the
+// rules defined in the proto definition for this message. If any rules are
+// violated, the result is a list of violation errors wrapped in
+// DetachHetznerVolumeRequestMultiError, or nil if none found.
+func (m *DetachHetznerVolumeRequest) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *DetachHetznerVolumeRequest) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	if utf8.RuneCountInString(m.GetConnectionId()) < 1 {
+		err := DetachHetznerVolumeRequestValidationError{
+			field:  "ConnectionId",
+			reason: "value length must be at least 1 runes",
+		}
+		if !all {
+			return err
+		}
+		errors = append(errors, err)
+	}
+
+	if utf8.RuneCountInString(m.GetVolumeId()) < 1 {
+		err := DetachHetznerVolumeRequestValidationError{
+			field:  "VolumeId",
+			reason: "value length must be at least 1 runes",
+		}
+		if !all {
+			return err
+		}
+		errors = append(errors, err)
+	}
+
+	if len(errors) > 0 {
+		return DetachHetznerVolumeRequestMultiError(errors)
+	}
+
+	return nil
+}
+
+// DetachHetznerVolumeRequestMultiError is an error wrapping multiple
+// validation errors returned by DetachHetznerVolumeRequest.ValidateAll() if
+// the designated constraints aren't met.
+type DetachHetznerVolumeRequestMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m DetachHetznerVolumeRequestMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m DetachHetznerVolumeRequestMultiError) AllErrors() []error { return m }
+
+// DetachHetznerVolumeRequestValidationError is the validation error returned
+// by DetachHetznerVolumeRequest.Validate if the designated constraints aren't met.
+type DetachHetznerVolumeRequestValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e DetachHetznerVolumeRequestValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e DetachHetznerVolumeRequestValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e DetachHetznerVolumeRequestValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e DetachHetznerVolumeRequestValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e DetachHetznerVolumeRequestValidationError) ErrorName() string {
+	return "DetachHetznerVolumeRequestValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e DetachHetznerVolumeRequestValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sDetachHetznerVolumeRequest.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = DetachHetznerVolumeRequestValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = DetachHetznerVolumeRequestValidationError{}
+
+// Validate checks the field values on DetachHetznerVolumeResponse with the
+// rules defined in the proto definition for this message. If any rules are
+// violated, the first error encountered is returned, or nil if there are no violations.
+func (m *DetachHetznerVolumeResponse) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on DetachHetznerVolumeResponse with the
+// rules defined in the proto definition for this message. If any rules are
+// violated, the result is a list of violation errors wrapped in
+// DetachHetznerVolumeResponseMultiError, or nil if none found.
+func (m *DetachHetznerVolumeResponse) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *DetachHetznerVolumeResponse) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	if all {
+		switch v := interface{}(m.GetResult()).(type) {
+		case interface{ ValidateAll() error }:
+			if err := v.ValidateAll(); err != nil {
+				errors = append(errors, DetachHetznerVolumeResponseValidationError{
+					field:  "Result",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		case interface{ Validate() error }:
+			if err := v.Validate(); err != nil {
+				errors = append(errors, DetachHetznerVolumeResponseValidationError{
+					field:  "Result",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		}
+	} else if v, ok := interface{}(m.GetResult()).(interface{ Validate() error }); ok {
+		if err := v.Validate(); err != nil {
+			return DetachHetznerVolumeResponseValidationError{
+				field:  "Result",
+				reason: "embedded message failed validation",
+				cause:  err,
+			}
+		}
+	}
+
+	if len(errors) > 0 {
+		return DetachHetznerVolumeResponseMultiError(errors)
+	}
+
+	return nil
+}
+
+// DetachHetznerVolumeResponseMultiError is an error wrapping multiple
+// validation errors returned by DetachHetznerVolumeResponse.ValidateAll() if
+// the designated constraints aren't met.
+type DetachHetznerVolumeResponseMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m DetachHetznerVolumeResponseMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m DetachHetznerVolumeResponseMultiError) AllErrors() []error { return m }
+
+// DetachHetznerVolumeResponseValidationError is the validation error returned
+// by DetachHetznerVolumeResponse.Validate if the designated constraints
+// aren't met.
+type DetachHetznerVolumeResponseValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e DetachHetznerVolumeResponseValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e DetachHetznerVolumeResponseValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e DetachHetznerVolumeResponseValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e DetachHetznerVolumeResponseValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e DetachHetznerVolumeResponseValidationError) ErrorName() string {
+	return "DetachHetznerVolumeResponseValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e DetachHetznerVolumeResponseValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sDetachHetznerVolumeResponse.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = DetachHetznerVolumeResponseValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = DetachHetznerVolumeResponseValidationError{}
+
+// Validate checks the field values on ResizeHetznerVolumeRequest with the
+// rules defined in the proto definition for this message. If any rules are
+// violated, the first error encountered is returned, or nil if there are no violations.
+func (m *ResizeHetznerVolumeRequest) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on ResizeHetznerVolumeRequest with the
+// rules defined in the proto definition for this message. If any rules are
+// violated, the result is a list of violation errors wrapped in
+// ResizeHetznerVolumeRequestMultiError, or nil if none found.
+func (m *ResizeHetznerVolumeRequest) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *ResizeHetznerVolumeRequest) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	if utf8.RuneCountInString(m.GetConnectionId()) < 1 {
+		err := ResizeHetznerVolumeRequestValidationError{
+			field:  "ConnectionId",
+			reason: "value length must be at least 1 runes",
+		}
+		if !all {
+			return err
+		}
+		errors = append(errors, err)
+	}
+
+	if utf8.RuneCountInString(m.GetVolumeId()) < 1 {
+		err := ResizeHetznerVolumeRequestValidationError{
+			field:  "VolumeId",
+			reason: "value length must be at least 1 runes",
+		}
+		if !all {
+			return err
+		}
+		errors = append(errors, err)
+	}
+
+	// no validation rules for SizeGb
+
+	if len(errors) > 0 {
+		return ResizeHetznerVolumeRequestMultiError(errors)
+	}
+
+	return nil
+}
+
+// ResizeHetznerVolumeRequestMultiError is an error wrapping multiple
+// validation errors returned by ResizeHetznerVolumeRequest.ValidateAll() if
+// the designated constraints aren't met.
+type ResizeHetznerVolumeRequestMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m ResizeHetznerVolumeRequestMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m ResizeHetznerVolumeRequestMultiError) AllErrors() []error { return m }
+
+// ResizeHetznerVolumeRequestValidationError is the validation error returned
+// by ResizeHetznerVolumeRequest.Validate if the designated constraints aren't met.
+type ResizeHetznerVolumeRequestValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e ResizeHetznerVolumeRequestValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e ResizeHetznerVolumeRequestValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e ResizeHetznerVolumeRequestValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e ResizeHetznerVolumeRequestValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e ResizeHetznerVolumeRequestValidationError) ErrorName() string {
+	return "ResizeHetznerVolumeRequestValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e ResizeHetznerVolumeRequestValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sResizeHetznerVolumeRequest.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = ResizeHetznerVolumeRequestValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = ResizeHetznerVolumeRequestValidationError{}
+
+// Validate checks the field values on ResizeHetznerVolumeResponse with the
+// rules defined in the proto definition for this message. If any rules are
+// violated, the first error encountered is returned, or nil if there are no violations.
+func (m *ResizeHetznerVolumeResponse) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on ResizeHetznerVolumeResponse with the
+// rules defined in the proto definition for this message. If any rules are
+// violated, the result is a list of violation errors wrapped in
+// ResizeHetznerVolumeResponseMultiError, or nil if none found.
+func (m *ResizeHetznerVolumeResponse) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *ResizeHetznerVolumeResponse) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	if all {
+		switch v := interface{}(m.GetResult()).(type) {
+		case interface{ ValidateAll() error }:
+			if err := v.ValidateAll(); err != nil {
+				errors = append(errors, ResizeHetznerVolumeResponseValidationError{
+					field:  "Result",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		case interface{ Validate() error }:
+			if err := v.Validate(); err != nil {
+				errors = append(errors, ResizeHetznerVolumeResponseValidationError{
+					field:  "Result",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		}
+	} else if v, ok := interface{}(m.GetResult()).(interface{ Validate() error }); ok {
+		if err := v.Validate(); err != nil {
+			return ResizeHetznerVolumeResponseValidationError{
+				field:  "Result",
+				reason: "embedded message failed validation",
+				cause:  err,
+			}
+		}
+	}
+
+	if len(errors) > 0 {
+		return ResizeHetznerVolumeResponseMultiError(errors)
+	}
+
+	return nil
+}
+
+// ResizeHetznerVolumeResponseMultiError is an error wrapping multiple
+// validation errors returned by ResizeHetznerVolumeResponse.ValidateAll() if
+// the designated constraints aren't met.
+type ResizeHetznerVolumeResponseMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m ResizeHetznerVolumeResponseMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m ResizeHetznerVolumeResponseMultiError) AllErrors() []error { return m }
+
+// ResizeHetznerVolumeResponseValidationError is the validation error returned
+// by ResizeHetznerVolumeResponse.Validate if the designated constraints
+// aren't met.
+type ResizeHetznerVolumeResponseValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e ResizeHetznerVolumeResponseValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e ResizeHetznerVolumeResponseValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e ResizeHetznerVolumeResponseValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e ResizeHetznerVolumeResponseValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e ResizeHetznerVolumeResponseValidationError) ErrorName() string {
+	return "ResizeHetznerVolumeResponseValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e ResizeHetznerVolumeResponseValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sResizeHetznerVolumeResponse.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = ResizeHetznerVolumeResponseValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = ResizeHetznerVolumeResponseValidationError{}
+
+// Validate checks the field values on CreateHetznerSSHKeyRequest with the
+// rules defined in the proto definition for this message. If any rules are
+// violated, the first error encountered is returned, or nil if there are no violations.
+func (m *CreateHetznerSSHKeyRequest) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on CreateHetznerSSHKeyRequest with the
+// rules defined in the proto definition for this message. If any rules are
+// violated, the result is a list of violation errors wrapped in
+// CreateHetznerSSHKeyRequestMultiError, or nil if none found.
+func (m *CreateHetznerSSHKeyRequest) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *CreateHetznerSSHKeyRequest) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	if utf8.RuneCountInString(m.GetConnectionId()) < 1 {
+		err := CreateHetznerSSHKeyRequestValidationError{
+			field:  "ConnectionId",
+			reason: "value length must be at least 1 runes",
+		}
+		if !all {
+			return err
+		}
+		errors = append(errors, err)
+	}
+
+	if utf8.RuneCountInString(m.GetName()) < 1 {
+		err := CreateHetznerSSHKeyRequestValidationError{
+			field:  "Name",
+			reason: "value length must be at least 1 runes",
+		}
+		if !all {
+			return err
+		}
+		errors = append(errors, err)
+	}
+
+	if utf8.RuneCountInString(m.GetPublicKey()) < 1 {
+		err := CreateHetznerSSHKeyRequestValidationError{
+			field:  "PublicKey",
+			reason: "value length must be at least 1 runes",
+		}
+		if !all {
+			return err
+		}
+		errors = append(errors, err)
+	}
+
+	// no validation rules for Labels
+
+	if len(errors) > 0 {
+		return CreateHetznerSSHKeyRequestMultiError(errors)
+	}
+
+	return nil
+}
+
+// CreateHetznerSSHKeyRequestMultiError is an error wrapping multiple
+// validation errors returned by CreateHetznerSSHKeyRequest.ValidateAll() if
+// the designated constraints aren't met.
+type CreateHetznerSSHKeyRequestMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m CreateHetznerSSHKeyRequestMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m CreateHetznerSSHKeyRequestMultiError) AllErrors() []error { return m }
+
+// CreateHetznerSSHKeyRequestValidationError is the validation error returned
+// by CreateHetznerSSHKeyRequest.Validate if the designated constraints aren't met.
+type CreateHetznerSSHKeyRequestValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e CreateHetznerSSHKeyRequestValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e CreateHetznerSSHKeyRequestValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e CreateHetznerSSHKeyRequestValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e CreateHetznerSSHKeyRequestValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e CreateHetznerSSHKeyRequestValidationError) ErrorName() string {
+	return "CreateHetznerSSHKeyRequestValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e CreateHetznerSSHKeyRequestValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sCreateHetznerSSHKeyRequest.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = CreateHetznerSSHKeyRequestValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = CreateHetznerSSHKeyRequestValidationError{}
+
+// Validate checks the field values on CreateHetznerSSHKeyResponse with the
+// rules defined in the proto definition for this message. If any rules are
+// violated, the first error encountered is returned, or nil if there are no violations.
+func (m *CreateHetznerSSHKeyResponse) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on CreateHetznerSSHKeyResponse with the
+// rules defined in the proto definition for this message. If any rules are
+// violated, the result is a list of violation errors wrapped in
+// CreateHetznerSSHKeyResponseMultiError, or nil if none found.
+func (m *CreateHetznerSSHKeyResponse) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *CreateHetznerSSHKeyResponse) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	if all {
+		switch v := interface{}(m.GetResult()).(type) {
+		case interface{ ValidateAll() error }:
+			if err := v.ValidateAll(); err != nil {
+				errors = append(errors, CreateHetznerSSHKeyResponseValidationError{
+					field:  "Result",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		case interface{ Validate() error }:
+			if err := v.Validate(); err != nil {
+				errors = append(errors, CreateHetznerSSHKeyResponseValidationError{
+					field:  "Result",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		}
+	} else if v, ok := interface{}(m.GetResult()).(interface{ Validate() error }); ok {
+		if err := v.Validate(); err != nil {
+			return CreateHetznerSSHKeyResponseValidationError{
+				field:  "Result",
+				reason: "embedded message failed validation",
+				cause:  err,
+			}
+		}
+	}
+
+	if all {
+		switch v := interface{}(m.GetSshKey()).(type) {
+		case interface{ ValidateAll() error }:
+			if err := v.ValidateAll(); err != nil {
+				errors = append(errors, CreateHetznerSSHKeyResponseValidationError{
+					field:  "SshKey",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		case interface{ Validate() error }:
+			if err := v.Validate(); err != nil {
+				errors = append(errors, CreateHetznerSSHKeyResponseValidationError{
+					field:  "SshKey",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		}
+	} else if v, ok := interface{}(m.GetSshKey()).(interface{ Validate() error }); ok {
+		if err := v.Validate(); err != nil {
+			return CreateHetznerSSHKeyResponseValidationError{
+				field:  "SshKey",
+				reason: "embedded message failed validation",
+				cause:  err,
+			}
+		}
+	}
+
+	if len(errors) > 0 {
+		return CreateHetznerSSHKeyResponseMultiError(errors)
+	}
+
+	return nil
+}
+
+// CreateHetznerSSHKeyResponseMultiError is an error wrapping multiple
+// validation errors returned by CreateHetznerSSHKeyResponse.ValidateAll() if
+// the designated constraints aren't met.
+type CreateHetznerSSHKeyResponseMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m CreateHetznerSSHKeyResponseMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m CreateHetznerSSHKeyResponseMultiError) AllErrors() []error { return m }
+
+// CreateHetznerSSHKeyResponseValidationError is the validation error returned
+// by CreateHetznerSSHKeyResponse.Validate if the designated constraints
+// aren't met.
+type CreateHetznerSSHKeyResponseValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e CreateHetznerSSHKeyResponseValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e CreateHetznerSSHKeyResponseValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e CreateHetznerSSHKeyResponseValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e CreateHetznerSSHKeyResponseValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e CreateHetznerSSHKeyResponseValidationError) ErrorName() string {
+	return "CreateHetznerSSHKeyResponseValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e CreateHetznerSSHKeyResponseValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sCreateHetznerSSHKeyResponse.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = CreateHetznerSSHKeyResponseValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = CreateHetznerSSHKeyResponseValidationError{}
+
+// Validate checks the field values on DeleteHetznerSSHKeyRequest with the
+// rules defined in the proto definition for this message. If any rules are
+// violated, the first error encountered is returned, or nil if there are no violations.
+func (m *DeleteHetznerSSHKeyRequest) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on DeleteHetznerSSHKeyRequest with the
+// rules defined in the proto definition for this message. If any rules are
+// violated, the result is a list of violation errors wrapped in
+// DeleteHetznerSSHKeyRequestMultiError, or nil if none found.
+func (m *DeleteHetznerSSHKeyRequest) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *DeleteHetznerSSHKeyRequest) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	if utf8.RuneCountInString(m.GetConnectionId()) < 1 {
+		err := DeleteHetznerSSHKeyRequestValidationError{
+			field:  "ConnectionId",
+			reason: "value length must be at least 1 runes",
+		}
+		if !all {
+			return err
+		}
+		errors = append(errors, err)
+	}
+
+	if utf8.RuneCountInString(m.GetSshKeyId()) < 1 {
+		err := DeleteHetznerSSHKeyRequestValidationError{
+			field:  "SshKeyId",
+			reason: "value length must be at least 1 runes",
+		}
+		if !all {
+			return err
+		}
+		errors = append(errors, err)
+	}
+
+	if len(errors) > 0 {
+		return DeleteHetznerSSHKeyRequestMultiError(errors)
+	}
+
+	return nil
+}
+
+// DeleteHetznerSSHKeyRequestMultiError is an error wrapping multiple
+// validation errors returned by DeleteHetznerSSHKeyRequest.ValidateAll() if
+// the designated constraints aren't met.
+type DeleteHetznerSSHKeyRequestMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m DeleteHetznerSSHKeyRequestMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m DeleteHetznerSSHKeyRequestMultiError) AllErrors() []error { return m }
+
+// DeleteHetznerSSHKeyRequestValidationError is the validation error returned
+// by DeleteHetznerSSHKeyRequest.Validate if the designated constraints aren't met.
+type DeleteHetznerSSHKeyRequestValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e DeleteHetznerSSHKeyRequestValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e DeleteHetznerSSHKeyRequestValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e DeleteHetznerSSHKeyRequestValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e DeleteHetznerSSHKeyRequestValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e DeleteHetznerSSHKeyRequestValidationError) ErrorName() string {
+	return "DeleteHetznerSSHKeyRequestValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e DeleteHetznerSSHKeyRequestValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sDeleteHetznerSSHKeyRequest.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = DeleteHetznerSSHKeyRequestValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = DeleteHetznerSSHKeyRequestValidationError{}
+
+// Validate checks the field values on DeleteHetznerSSHKeyResponse with the
+// rules defined in the proto definition for this message. If any rules are
+// violated, the first error encountered is returned, or nil if there are no violations.
+func (m *DeleteHetznerSSHKeyResponse) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on DeleteHetznerSSHKeyResponse with the
+// rules defined in the proto definition for this message. If any rules are
+// violated, the result is a list of violation errors wrapped in
+// DeleteHetznerSSHKeyResponseMultiError, or nil if none found.
+func (m *DeleteHetznerSSHKeyResponse) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *DeleteHetznerSSHKeyResponse) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	if all {
+		switch v := interface{}(m.GetResult()).(type) {
+		case interface{ ValidateAll() error }:
+			if err := v.ValidateAll(); err != nil {
+				errors = append(errors, DeleteHetznerSSHKeyResponseValidationError{
+					field:  "Result",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		case interface{ Validate() error }:
+			if err := v.Validate(); err != nil {
+				errors = append(errors, DeleteHetznerSSHKeyResponseValidationError{
+					field:  "Result",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		}
+	} else if v, ok := interface{}(m.GetResult()).(interface{ Validate() error }); ok {
+		if err := v.Validate(); err != nil {
+			return DeleteHetznerSSHKeyResponseValidationError{
+				field:  "Result",
+				reason: "embedded message failed validation",
+				cause:  err,
+			}
+		}
+	}
+
+	if len(errors) > 0 {
+		return DeleteHetznerSSHKeyResponseMultiError(errors)
+	}
+
+	return nil
+}
+
+// DeleteHetznerSSHKeyResponseMultiError is an error wrapping multiple
+// validation errors returned by DeleteHetznerSSHKeyResponse.ValidateAll() if
+// the designated constraints aren't met.
+type DeleteHetznerSSHKeyResponseMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m DeleteHetznerSSHKeyResponseMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m DeleteHetznerSSHKeyResponseMultiError) AllErrors() []error { return m }
+
+// DeleteHetznerSSHKeyResponseValidationError is the validation error returned
+// by DeleteHetznerSSHKeyResponse.Validate if the designated constraints
+// aren't met.
+type DeleteHetznerSSHKeyResponseValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e DeleteHetznerSSHKeyResponseValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e DeleteHetznerSSHKeyResponseValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e DeleteHetznerSSHKeyResponseValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e DeleteHetznerSSHKeyResponseValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e DeleteHetznerSSHKeyResponseValidationError) ErrorName() string {
+	return "DeleteHetznerSSHKeyResponseValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e DeleteHetznerSSHKeyResponseValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sDeleteHetznerSSHKeyResponse.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = DeleteHetznerSSHKeyResponseValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = DeleteHetznerSSHKeyResponseValidationError{}
+
+// Validate checks the field values on HetznerSnapshotPolicy with the rules
+// defined in the proto definition for this message. If any rules are
+// violated, the first error encountered is returned, or nil if there are no violations.
+func (m *HetznerSnapshotPolicy) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on HetznerSnapshotPolicy with the rules
+// defined in the proto definition for this message. If any rules are
+// violated, the result is a list of violation errors wrapped in
+// HetznerSnapshotPolicyMultiError, or nil if none found.
+func (m *HetznerSnapshotPolicy) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *HetznerSnapshotPolicy) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	// no validation rules for ServerId
+
+	// no validation rules for Enabled
+
+	// no validation rules for CronExpr
+
+	// no validation rules for RetentionCount
+
+	// no validation rules for DescriptionPrefix
+
+	if all {
+		switch v := interface{}(m.GetLastRunAt()).(type) {
+		case interface{ ValidateAll() error }:
+			if err := v.ValidateAll(); err != nil {
+				errors = append(errors, HetznerSnapshotPolicyValidationError{
+					field:  "LastRunAt",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		case interface{ Validate() error }:
+			if err := v.Validate(); err != nil {
+				errors = append(errors, HetznerSnapshotPolicyValidationError{
+					field:  "LastRunAt",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		}
+	} else if v, ok := interface{}(m.GetLastRunAt()).(interface{ Validate() error }); ok {
+		if err := v.Validate(); err != nil {
+			return HetznerSnapshotPolicyValidationError{
+				field:  "LastRunAt",
+				reason: "embedded message failed validation",
+				cause:  err,
+			}
+		}
+	}
+
+	// no validation rules for LastStatus
+
+	// no validation rules for LastError
+
+	if all {
+		switch v := interface{}(m.GetNextRunAt()).(type) {
+		case interface{ ValidateAll() error }:
+			if err := v.ValidateAll(); err != nil {
+				errors = append(errors, HetznerSnapshotPolicyValidationError{
+					field:  "NextRunAt",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		case interface{ Validate() error }:
+			if err := v.Validate(); err != nil {
+				errors = append(errors, HetznerSnapshotPolicyValidationError{
+					field:  "NextRunAt",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		}
+	} else if v, ok := interface{}(m.GetNextRunAt()).(interface{ Validate() error }); ok {
+		if err := v.Validate(); err != nil {
+			return HetznerSnapshotPolicyValidationError{
+				field:  "NextRunAt",
+				reason: "embedded message failed validation",
+				cause:  err,
+			}
+		}
+	}
+
+	if all {
+		switch v := interface{}(m.GetUpdatedAt()).(type) {
+		case interface{ ValidateAll() error }:
+			if err := v.ValidateAll(); err != nil {
+				errors = append(errors, HetznerSnapshotPolicyValidationError{
+					field:  "UpdatedAt",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		case interface{ Validate() error }:
+			if err := v.Validate(); err != nil {
+				errors = append(errors, HetznerSnapshotPolicyValidationError{
+					field:  "UpdatedAt",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		}
+	} else if v, ok := interface{}(m.GetUpdatedAt()).(interface{ Validate() error }); ok {
+		if err := v.Validate(); err != nil {
+			return HetznerSnapshotPolicyValidationError{
+				field:  "UpdatedAt",
+				reason: "embedded message failed validation",
+				cause:  err,
+			}
+		}
+	}
+
+	if len(errors) > 0 {
+		return HetznerSnapshotPolicyMultiError(errors)
+	}
+
+	return nil
+}
+
+// HetznerSnapshotPolicyMultiError is an error wrapping multiple validation
+// errors returned by HetznerSnapshotPolicy.ValidateAll() if the designated
+// constraints aren't met.
+type HetznerSnapshotPolicyMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m HetznerSnapshotPolicyMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m HetznerSnapshotPolicyMultiError) AllErrors() []error { return m }
+
+// HetznerSnapshotPolicyValidationError is the validation error returned by
+// HetznerSnapshotPolicy.Validate if the designated constraints aren't met.
+type HetznerSnapshotPolicyValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e HetznerSnapshotPolicyValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e HetznerSnapshotPolicyValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e HetznerSnapshotPolicyValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e HetznerSnapshotPolicyValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e HetznerSnapshotPolicyValidationError) ErrorName() string {
+	return "HetznerSnapshotPolicyValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e HetznerSnapshotPolicyValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sHetznerSnapshotPolicy.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = HetznerSnapshotPolicyValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = HetznerSnapshotPolicyValidationError{}
+
+// Validate checks the field values on GetHetznerSnapshotPolicyRequest with the
+// rules defined in the proto definition for this message. If any rules are
+// violated, the first error encountered is returned, or nil if there are no violations.
+func (m *GetHetznerSnapshotPolicyRequest) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on GetHetznerSnapshotPolicyRequest with
+// the rules defined in the proto definition for this message. If any rules
+// are violated, the result is a list of violation errors wrapped in
+// GetHetznerSnapshotPolicyRequestMultiError, or nil if none found.
+func (m *GetHetznerSnapshotPolicyRequest) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *GetHetznerSnapshotPolicyRequest) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	if utf8.RuneCountInString(m.GetConnectionId()) < 1 {
+		err := GetHetznerSnapshotPolicyRequestValidationError{
+			field:  "ConnectionId",
+			reason: "value length must be at least 1 runes",
+		}
+		if !all {
+			return err
+		}
+		errors = append(errors, err)
+	}
+
+	if utf8.RuneCountInString(m.GetServerId()) < 1 {
+		err := GetHetznerSnapshotPolicyRequestValidationError{
+			field:  "ServerId",
+			reason: "value length must be at least 1 runes",
+		}
+		if !all {
+			return err
+		}
+		errors = append(errors, err)
+	}
+
+	if len(errors) > 0 {
+		return GetHetznerSnapshotPolicyRequestMultiError(errors)
+	}
+
+	return nil
+}
+
+// GetHetznerSnapshotPolicyRequestMultiError is an error wrapping multiple
+// validation errors returned by GetHetznerSnapshotPolicyRequest.ValidateAll()
+// if the designated constraints aren't met.
+type GetHetznerSnapshotPolicyRequestMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m GetHetznerSnapshotPolicyRequestMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m GetHetznerSnapshotPolicyRequestMultiError) AllErrors() []error { return m }
+
+// GetHetznerSnapshotPolicyRequestValidationError is the validation error
+// returned by GetHetznerSnapshotPolicyRequest.Validate if the designated
+// constraints aren't met.
+type GetHetznerSnapshotPolicyRequestValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e GetHetznerSnapshotPolicyRequestValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e GetHetznerSnapshotPolicyRequestValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e GetHetznerSnapshotPolicyRequestValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e GetHetznerSnapshotPolicyRequestValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e GetHetznerSnapshotPolicyRequestValidationError) ErrorName() string {
+	return "GetHetznerSnapshotPolicyRequestValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e GetHetznerSnapshotPolicyRequestValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sGetHetznerSnapshotPolicyRequest.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = GetHetznerSnapshotPolicyRequestValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = GetHetznerSnapshotPolicyRequestValidationError{}
+
+// Validate checks the field values on GetHetznerSnapshotPolicyResponse with
+// the rules defined in the proto definition for this message. If any rules
+// are violated, the first error encountered is returned, or nil if there are
+// no violations.
+func (m *GetHetznerSnapshotPolicyResponse) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on GetHetznerSnapshotPolicyResponse with
+// the rules defined in the proto definition for this message. If any rules
+// are violated, the result is a list of violation errors wrapped in
+// GetHetznerSnapshotPolicyResponseMultiError, or nil if none found.
+func (m *GetHetznerSnapshotPolicyResponse) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *GetHetznerSnapshotPolicyResponse) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	if all {
+		switch v := interface{}(m.GetPolicy()).(type) {
+		case interface{ ValidateAll() error }:
+			if err := v.ValidateAll(); err != nil {
+				errors = append(errors, GetHetznerSnapshotPolicyResponseValidationError{
+					field:  "Policy",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		case interface{ Validate() error }:
+			if err := v.Validate(); err != nil {
+				errors = append(errors, GetHetznerSnapshotPolicyResponseValidationError{
+					field:  "Policy",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		}
+	} else if v, ok := interface{}(m.GetPolicy()).(interface{ Validate() error }); ok {
+		if err := v.Validate(); err != nil {
+			return GetHetznerSnapshotPolicyResponseValidationError{
+				field:  "Policy",
+				reason: "embedded message failed validation",
+				cause:  err,
+			}
+		}
+	}
+
+	if len(errors) > 0 {
+		return GetHetznerSnapshotPolicyResponseMultiError(errors)
+	}
+
+	return nil
+}
+
+// GetHetznerSnapshotPolicyResponseMultiError is an error wrapping multiple
+// validation errors returned by
+// GetHetznerSnapshotPolicyResponse.ValidateAll() if the designated
+// constraints aren't met.
+type GetHetznerSnapshotPolicyResponseMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m GetHetznerSnapshotPolicyResponseMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m GetHetznerSnapshotPolicyResponseMultiError) AllErrors() []error { return m }
+
+// GetHetznerSnapshotPolicyResponseValidationError is the validation error
+// returned by GetHetznerSnapshotPolicyResponse.Validate if the designated
+// constraints aren't met.
+type GetHetznerSnapshotPolicyResponseValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e GetHetznerSnapshotPolicyResponseValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e GetHetznerSnapshotPolicyResponseValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e GetHetznerSnapshotPolicyResponseValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e GetHetznerSnapshotPolicyResponseValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e GetHetznerSnapshotPolicyResponseValidationError) ErrorName() string {
+	return "GetHetznerSnapshotPolicyResponseValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e GetHetznerSnapshotPolicyResponseValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sGetHetznerSnapshotPolicyResponse.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = GetHetznerSnapshotPolicyResponseValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = GetHetznerSnapshotPolicyResponseValidationError{}
+
+// Validate checks the field values on ListHetznerSnapshotPoliciesRequest with
+// the rules defined in the proto definition for this message. If any rules
+// are violated, the first error encountered is returned, or nil if there are
+// no violations.
+func (m *ListHetznerSnapshotPoliciesRequest) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on ListHetznerSnapshotPoliciesRequest
+// with the rules defined in the proto definition for this message. If any
+// rules are violated, the result is a list of violation errors wrapped in
+// ListHetznerSnapshotPoliciesRequestMultiError, or nil if none found.
+func (m *ListHetznerSnapshotPoliciesRequest) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *ListHetznerSnapshotPoliciesRequest) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	if utf8.RuneCountInString(m.GetConnectionId()) < 1 {
+		err := ListHetznerSnapshotPoliciesRequestValidationError{
+			field:  "ConnectionId",
+			reason: "value length must be at least 1 runes",
+		}
+		if !all {
+			return err
+		}
+		errors = append(errors, err)
+	}
+
+	if len(errors) > 0 {
+		return ListHetznerSnapshotPoliciesRequestMultiError(errors)
+	}
+
+	return nil
+}
+
+// ListHetznerSnapshotPoliciesRequestMultiError is an error wrapping multiple
+// validation errors returned by
+// ListHetznerSnapshotPoliciesRequest.ValidateAll() if the designated
+// constraints aren't met.
+type ListHetznerSnapshotPoliciesRequestMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m ListHetznerSnapshotPoliciesRequestMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m ListHetznerSnapshotPoliciesRequestMultiError) AllErrors() []error { return m }
+
+// ListHetznerSnapshotPoliciesRequestValidationError is the validation error
+// returned by ListHetznerSnapshotPoliciesRequest.Validate if the designated
+// constraints aren't met.
+type ListHetznerSnapshotPoliciesRequestValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e ListHetznerSnapshotPoliciesRequestValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e ListHetznerSnapshotPoliciesRequestValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e ListHetznerSnapshotPoliciesRequestValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e ListHetznerSnapshotPoliciesRequestValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e ListHetznerSnapshotPoliciesRequestValidationError) ErrorName() string {
+	return "ListHetznerSnapshotPoliciesRequestValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e ListHetznerSnapshotPoliciesRequestValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sListHetznerSnapshotPoliciesRequest.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = ListHetznerSnapshotPoliciesRequestValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = ListHetznerSnapshotPoliciesRequestValidationError{}
+
+// Validate checks the field values on ListHetznerSnapshotPoliciesResponse with
+// the rules defined in the proto definition for this message. If any rules
+// are violated, the first error encountered is returned, or nil if there are
+// no violations.
+func (m *ListHetznerSnapshotPoliciesResponse) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on ListHetznerSnapshotPoliciesResponse
+// with the rules defined in the proto definition for this message. If any
+// rules are violated, the result is a list of violation errors wrapped in
+// ListHetznerSnapshotPoliciesResponseMultiError, or nil if none found.
+func (m *ListHetznerSnapshotPoliciesResponse) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *ListHetznerSnapshotPoliciesResponse) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	for idx, item := range m.GetPolicies() {
+		_, _ = idx, item
+
+		if all {
+			switch v := interface{}(item).(type) {
+			case interface{ ValidateAll() error }:
+				if err := v.ValidateAll(); err != nil {
+					errors = append(errors, ListHetznerSnapshotPoliciesResponseValidationError{
+						field:  fmt.Sprintf("Policies[%v]", idx),
+						reason: "embedded message failed validation",
+						cause:  err,
+					})
+				}
+			case interface{ Validate() error }:
+				if err := v.Validate(); err != nil {
+					errors = append(errors, ListHetznerSnapshotPoliciesResponseValidationError{
+						field:  fmt.Sprintf("Policies[%v]", idx),
+						reason: "embedded message failed validation",
+						cause:  err,
+					})
+				}
+			}
+		} else if v, ok := interface{}(item).(interface{ Validate() error }); ok {
+			if err := v.Validate(); err != nil {
+				return ListHetznerSnapshotPoliciesResponseValidationError{
+					field:  fmt.Sprintf("Policies[%v]", idx),
+					reason: "embedded message failed validation",
+					cause:  err,
+				}
+			}
+		}
+
+	}
+
+	if len(errors) > 0 {
+		return ListHetznerSnapshotPoliciesResponseMultiError(errors)
+	}
+
+	return nil
+}
+
+// ListHetznerSnapshotPoliciesResponseMultiError is an error wrapping multiple
+// validation errors returned by
+// ListHetznerSnapshotPoliciesResponse.ValidateAll() if the designated
+// constraints aren't met.
+type ListHetznerSnapshotPoliciesResponseMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m ListHetznerSnapshotPoliciesResponseMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m ListHetznerSnapshotPoliciesResponseMultiError) AllErrors() []error { return m }
+
+// ListHetznerSnapshotPoliciesResponseValidationError is the validation error
+// returned by ListHetznerSnapshotPoliciesResponse.Validate if the designated
+// constraints aren't met.
+type ListHetznerSnapshotPoliciesResponseValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e ListHetznerSnapshotPoliciesResponseValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e ListHetznerSnapshotPoliciesResponseValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e ListHetznerSnapshotPoliciesResponseValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e ListHetznerSnapshotPoliciesResponseValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e ListHetznerSnapshotPoliciesResponseValidationError) ErrorName() string {
+	return "ListHetznerSnapshotPoliciesResponseValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e ListHetznerSnapshotPoliciesResponseValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sListHetznerSnapshotPoliciesResponse.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = ListHetznerSnapshotPoliciesResponseValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = ListHetznerSnapshotPoliciesResponseValidationError{}
+
+// Validate checks the field values on UpsertHetznerSnapshotPolicyRequest with
+// the rules defined in the proto definition for this message. If any rules
+// are violated, the first error encountered is returned, or nil if there are
+// no violations.
+func (m *UpsertHetznerSnapshotPolicyRequest) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on UpsertHetznerSnapshotPolicyRequest
+// with the rules defined in the proto definition for this message. If any
+// rules are violated, the result is a list of violation errors wrapped in
+// UpsertHetznerSnapshotPolicyRequestMultiError, or nil if none found.
+func (m *UpsertHetznerSnapshotPolicyRequest) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *UpsertHetznerSnapshotPolicyRequest) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	if utf8.RuneCountInString(m.GetConnectionId()) < 1 {
+		err := UpsertHetznerSnapshotPolicyRequestValidationError{
+			field:  "ConnectionId",
+			reason: "value length must be at least 1 runes",
+		}
+		if !all {
+			return err
+		}
+		errors = append(errors, err)
+	}
+
+	if utf8.RuneCountInString(m.GetServerId()) < 1 {
+		err := UpsertHetznerSnapshotPolicyRequestValidationError{
+			field:  "ServerId",
+			reason: "value length must be at least 1 runes",
+		}
+		if !all {
+			return err
+		}
+		errors = append(errors, err)
+	}
+
+	// no validation rules for Enabled
+
+	if utf8.RuneCountInString(m.GetCronExpr()) < 1 {
+		err := UpsertHetznerSnapshotPolicyRequestValidationError{
+			field:  "CronExpr",
+			reason: "value length must be at least 1 runes",
+		}
+		if !all {
+			return err
+		}
+		errors = append(errors, err)
+	}
+
+	// no validation rules for RetentionCount
+
+	// no validation rules for DescriptionPrefix
+
+	if len(errors) > 0 {
+		return UpsertHetznerSnapshotPolicyRequestMultiError(errors)
+	}
+
+	return nil
+}
+
+// UpsertHetznerSnapshotPolicyRequestMultiError is an error wrapping multiple
+// validation errors returned by
+// UpsertHetznerSnapshotPolicyRequest.ValidateAll() if the designated
+// constraints aren't met.
+type UpsertHetznerSnapshotPolicyRequestMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m UpsertHetznerSnapshotPolicyRequestMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m UpsertHetznerSnapshotPolicyRequestMultiError) AllErrors() []error { return m }
+
+// UpsertHetznerSnapshotPolicyRequestValidationError is the validation error
+// returned by UpsertHetznerSnapshotPolicyRequest.Validate if the designated
+// constraints aren't met.
+type UpsertHetznerSnapshotPolicyRequestValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e UpsertHetznerSnapshotPolicyRequestValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e UpsertHetznerSnapshotPolicyRequestValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e UpsertHetznerSnapshotPolicyRequestValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e UpsertHetznerSnapshotPolicyRequestValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e UpsertHetznerSnapshotPolicyRequestValidationError) ErrorName() string {
+	return "UpsertHetznerSnapshotPolicyRequestValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e UpsertHetznerSnapshotPolicyRequestValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sUpsertHetznerSnapshotPolicyRequest.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = UpsertHetznerSnapshotPolicyRequestValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = UpsertHetznerSnapshotPolicyRequestValidationError{}
+
+// Validate checks the field values on UpsertHetznerSnapshotPolicyResponse with
+// the rules defined in the proto definition for this message. If any rules
+// are violated, the first error encountered is returned, or nil if there are
+// no violations.
+func (m *UpsertHetznerSnapshotPolicyResponse) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on UpsertHetznerSnapshotPolicyResponse
+// with the rules defined in the proto definition for this message. If any
+// rules are violated, the result is a list of violation errors wrapped in
+// UpsertHetznerSnapshotPolicyResponseMultiError, or nil if none found.
+func (m *UpsertHetznerSnapshotPolicyResponse) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *UpsertHetznerSnapshotPolicyResponse) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	if all {
+		switch v := interface{}(m.GetPolicy()).(type) {
+		case interface{ ValidateAll() error }:
+			if err := v.ValidateAll(); err != nil {
+				errors = append(errors, UpsertHetznerSnapshotPolicyResponseValidationError{
+					field:  "Policy",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		case interface{ Validate() error }:
+			if err := v.Validate(); err != nil {
+				errors = append(errors, UpsertHetznerSnapshotPolicyResponseValidationError{
+					field:  "Policy",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		}
+	} else if v, ok := interface{}(m.GetPolicy()).(interface{ Validate() error }); ok {
+		if err := v.Validate(); err != nil {
+			return UpsertHetznerSnapshotPolicyResponseValidationError{
+				field:  "Policy",
+				reason: "embedded message failed validation",
+				cause:  err,
+			}
+		}
+	}
+
+	if len(errors) > 0 {
+		return UpsertHetznerSnapshotPolicyResponseMultiError(errors)
+	}
+
+	return nil
+}
+
+// UpsertHetznerSnapshotPolicyResponseMultiError is an error wrapping multiple
+// validation errors returned by
+// UpsertHetznerSnapshotPolicyResponse.ValidateAll() if the designated
+// constraints aren't met.
+type UpsertHetznerSnapshotPolicyResponseMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m UpsertHetznerSnapshotPolicyResponseMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m UpsertHetznerSnapshotPolicyResponseMultiError) AllErrors() []error { return m }
+
+// UpsertHetznerSnapshotPolicyResponseValidationError is the validation error
+// returned by UpsertHetznerSnapshotPolicyResponse.Validate if the designated
+// constraints aren't met.
+type UpsertHetznerSnapshotPolicyResponseValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e UpsertHetznerSnapshotPolicyResponseValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e UpsertHetznerSnapshotPolicyResponseValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e UpsertHetznerSnapshotPolicyResponseValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e UpsertHetznerSnapshotPolicyResponseValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e UpsertHetznerSnapshotPolicyResponseValidationError) ErrorName() string {
+	return "UpsertHetznerSnapshotPolicyResponseValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e UpsertHetznerSnapshotPolicyResponseValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sUpsertHetznerSnapshotPolicyResponse.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = UpsertHetznerSnapshotPolicyResponseValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = UpsertHetznerSnapshotPolicyResponseValidationError{}
+
+// Validate checks the field values on DeleteHetznerSnapshotPolicyRequest with
+// the rules defined in the proto definition for this message. If any rules
+// are violated, the first error encountered is returned, or nil if there are
+// no violations.
+func (m *DeleteHetznerSnapshotPolicyRequest) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on DeleteHetznerSnapshotPolicyRequest
+// with the rules defined in the proto definition for this message. If any
+// rules are violated, the result is a list of violation errors wrapped in
+// DeleteHetznerSnapshotPolicyRequestMultiError, or nil if none found.
+func (m *DeleteHetznerSnapshotPolicyRequest) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *DeleteHetznerSnapshotPolicyRequest) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	if utf8.RuneCountInString(m.GetConnectionId()) < 1 {
+		err := DeleteHetznerSnapshotPolicyRequestValidationError{
+			field:  "ConnectionId",
+			reason: "value length must be at least 1 runes",
+		}
+		if !all {
+			return err
+		}
+		errors = append(errors, err)
+	}
+
+	if utf8.RuneCountInString(m.GetServerId()) < 1 {
+		err := DeleteHetznerSnapshotPolicyRequestValidationError{
+			field:  "ServerId",
+			reason: "value length must be at least 1 runes",
+		}
+		if !all {
+			return err
+		}
+		errors = append(errors, err)
+	}
+
+	if len(errors) > 0 {
+		return DeleteHetznerSnapshotPolicyRequestMultiError(errors)
+	}
+
+	return nil
+}
+
+// DeleteHetznerSnapshotPolicyRequestMultiError is an error wrapping multiple
+// validation errors returned by
+// DeleteHetznerSnapshotPolicyRequest.ValidateAll() if the designated
+// constraints aren't met.
+type DeleteHetznerSnapshotPolicyRequestMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m DeleteHetznerSnapshotPolicyRequestMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m DeleteHetznerSnapshotPolicyRequestMultiError) AllErrors() []error { return m }
+
+// DeleteHetznerSnapshotPolicyRequestValidationError is the validation error
+// returned by DeleteHetznerSnapshotPolicyRequest.Validate if the designated
+// constraints aren't met.
+type DeleteHetznerSnapshotPolicyRequestValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e DeleteHetznerSnapshotPolicyRequestValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e DeleteHetznerSnapshotPolicyRequestValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e DeleteHetznerSnapshotPolicyRequestValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e DeleteHetznerSnapshotPolicyRequestValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e DeleteHetznerSnapshotPolicyRequestValidationError) ErrorName() string {
+	return "DeleteHetznerSnapshotPolicyRequestValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e DeleteHetznerSnapshotPolicyRequestValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sDeleteHetznerSnapshotPolicyRequest.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = DeleteHetznerSnapshotPolicyRequestValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = DeleteHetznerSnapshotPolicyRequestValidationError{}
+
+// Validate checks the field values on DeleteHetznerSnapshotPolicyResponse with
+// the rules defined in the proto definition for this message. If any rules
+// are violated, the first error encountered is returned, or nil if there are
+// no violations.
+func (m *DeleteHetznerSnapshotPolicyResponse) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on DeleteHetznerSnapshotPolicyResponse
+// with the rules defined in the proto definition for this message. If any
+// rules are violated, the result is a list of violation errors wrapped in
+// DeleteHetznerSnapshotPolicyResponseMultiError, or nil if none found.
+func (m *DeleteHetznerSnapshotPolicyResponse) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *DeleteHetznerSnapshotPolicyResponse) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	if len(errors) > 0 {
+		return DeleteHetznerSnapshotPolicyResponseMultiError(errors)
+	}
+
+	return nil
+}
+
+// DeleteHetznerSnapshotPolicyResponseMultiError is an error wrapping multiple
+// validation errors returned by
+// DeleteHetznerSnapshotPolicyResponse.ValidateAll() if the designated
+// constraints aren't met.
+type DeleteHetznerSnapshotPolicyResponseMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m DeleteHetznerSnapshotPolicyResponseMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m DeleteHetznerSnapshotPolicyResponseMultiError) AllErrors() []error { return m }
+
+// DeleteHetznerSnapshotPolicyResponseValidationError is the validation error
+// returned by DeleteHetznerSnapshotPolicyResponse.Validate if the designated
+// constraints aren't met.
+type DeleteHetznerSnapshotPolicyResponseValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e DeleteHetznerSnapshotPolicyResponseValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e DeleteHetznerSnapshotPolicyResponseValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e DeleteHetznerSnapshotPolicyResponseValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e DeleteHetznerSnapshotPolicyResponseValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e DeleteHetznerSnapshotPolicyResponseValidationError) ErrorName() string {
+	return "DeleteHetznerSnapshotPolicyResponseValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e DeleteHetznerSnapshotPolicyResponseValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sDeleteHetznerSnapshotPolicyResponse.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = DeleteHetznerSnapshotPolicyResponseValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = DeleteHetznerSnapshotPolicyResponseValidationError{}
+
+// Validate checks the field values on ListHetznerResourceOperationsRequest
+// with the rules defined in the proto definition for this message. If any
+// rules are violated, the first error encountered is returned, or nil if
+// there are no violations.
+func (m *ListHetznerResourceOperationsRequest) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on ListHetznerResourceOperationsRequest
+// with the rules defined in the proto definition for this message. If any
+// rules are violated, the result is a list of violation errors wrapped in
+// ListHetznerResourceOperationsRequestMultiError, or nil if none found.
+func (m *ListHetznerResourceOperationsRequest) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *ListHetznerResourceOperationsRequest) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	if utf8.RuneCountInString(m.GetConnectionId()) < 1 {
+		err := ListHetznerResourceOperationsRequestValidationError{
+			field:  "ConnectionId",
+			reason: "value length must be at least 1 runes",
+		}
+		if !all {
+			return err
+		}
+		errors = append(errors, err)
+	}
+
+	// no validation rules for ResourceKind
+
+	// no validation rules for ResourceId
+
+	// no validation rules for Offset
+
+	// no validation rules for Limit
+
+	if len(errors) > 0 {
+		return ListHetznerResourceOperationsRequestMultiError(errors)
+	}
+
+	return nil
+}
+
+// ListHetznerResourceOperationsRequestMultiError is an error wrapping multiple
+// validation errors returned by
+// ListHetznerResourceOperationsRequest.ValidateAll() if the designated
+// constraints aren't met.
+type ListHetznerResourceOperationsRequestMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m ListHetznerResourceOperationsRequestMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m ListHetznerResourceOperationsRequestMultiError) AllErrors() []error { return m }
+
+// ListHetznerResourceOperationsRequestValidationError is the validation error
+// returned by ListHetznerResourceOperationsRequest.Validate if the designated
+// constraints aren't met.
+type ListHetznerResourceOperationsRequestValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e ListHetznerResourceOperationsRequestValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e ListHetznerResourceOperationsRequestValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e ListHetznerResourceOperationsRequestValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e ListHetznerResourceOperationsRequestValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e ListHetznerResourceOperationsRequestValidationError) ErrorName() string {
+	return "ListHetznerResourceOperationsRequestValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e ListHetznerResourceOperationsRequestValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sListHetznerResourceOperationsRequest.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = ListHetznerResourceOperationsRequestValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = ListHetznerResourceOperationsRequestValidationError{}
+
+// Validate checks the field values on ListHetznerResourceOperationsResponse
+// with the rules defined in the proto definition for this message. If any
+// rules are violated, the first error encountered is returned, or nil if
+// there are no violations.
+func (m *ListHetznerResourceOperationsResponse) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on ListHetznerResourceOperationsResponse
+// with the rules defined in the proto definition for this message. If any
+// rules are violated, the result is a list of violation errors wrapped in
+// ListHetznerResourceOperationsResponseMultiError, or nil if none found.
+func (m *ListHetznerResourceOperationsResponse) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *ListHetznerResourceOperationsResponse) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	for idx, item := range m.GetOperations() {
+		_, _ = idx, item
+
+		if all {
+			switch v := interface{}(item).(type) {
+			case interface{ ValidateAll() error }:
+				if err := v.ValidateAll(); err != nil {
+					errors = append(errors, ListHetznerResourceOperationsResponseValidationError{
+						field:  fmt.Sprintf("Operations[%v]", idx),
+						reason: "embedded message failed validation",
+						cause:  err,
+					})
+				}
+			case interface{ Validate() error }:
+				if err := v.Validate(); err != nil {
+					errors = append(errors, ListHetznerResourceOperationsResponseValidationError{
+						field:  fmt.Sprintf("Operations[%v]", idx),
+						reason: "embedded message failed validation",
+						cause:  err,
+					})
+				}
+			}
+		} else if v, ok := interface{}(item).(interface{ Validate() error }); ok {
+			if err := v.Validate(); err != nil {
+				return ListHetznerResourceOperationsResponseValidationError{
+					field:  fmt.Sprintf("Operations[%v]", idx),
+					reason: "embedded message failed validation",
+					cause:  err,
+				}
+			}
+		}
+
+	}
+
+	// no validation rules for Total
+
+	if len(errors) > 0 {
+		return ListHetznerResourceOperationsResponseMultiError(errors)
+	}
+
+	return nil
+}
+
+// ListHetznerResourceOperationsResponseMultiError is an error wrapping
+// multiple validation errors returned by
+// ListHetznerResourceOperationsResponse.ValidateAll() if the designated
+// constraints aren't met.
+type ListHetznerResourceOperationsResponseMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m ListHetznerResourceOperationsResponseMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m ListHetznerResourceOperationsResponseMultiError) AllErrors() []error { return m }
+
+// ListHetznerResourceOperationsResponseValidationError is the validation error
+// returned by ListHetznerResourceOperationsResponse.Validate if the
+// designated constraints aren't met.
+type ListHetznerResourceOperationsResponseValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e ListHetznerResourceOperationsResponseValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e ListHetznerResourceOperationsResponseValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e ListHetznerResourceOperationsResponseValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e ListHetznerResourceOperationsResponseValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e ListHetznerResourceOperationsResponseValidationError) ErrorName() string {
+	return "ListHetznerResourceOperationsResponseValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e ListHetznerResourceOperationsResponseValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sListHetznerResourceOperationsResponse.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = ListHetznerResourceOperationsResponseValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = ListHetznerResourceOperationsResponseValidationError{}

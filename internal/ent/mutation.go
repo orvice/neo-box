@@ -16,6 +16,8 @@ import (
 	"go.orx.me/apps/neo-box/internal/ent/cloudflarednsoperation"
 	"go.orx.me/apps/neo-box/internal/ent/cloudflareresourceoperation"
 	"go.orx.me/apps/neo-box/internal/ent/connection"
+	"go.orx.me/apps/neo-box/internal/ent/hetznerresourceoperation"
+	"go.orx.me/apps/neo-box/internal/ent/hetznersnapshotpolicy"
 	"go.orx.me/apps/neo-box/internal/ent/nocodbbackuppolicy"
 	"go.orx.me/apps/neo-box/internal/ent/nocodbfile"
 	"go.orx.me/apps/neo-box/internal/ent/nocodbfilesource"
@@ -50,6 +52,8 @@ const (
 	TypeCloudflareDNSOperation      = "CloudflareDNSOperation"
 	TypeCloudflareResourceOperation = "CloudflareResourceOperation"
 	TypeConnection                  = "Connection"
+	TypeHetznerResourceOperation    = "HetznerResourceOperation"
+	TypeHetznerSnapshotPolicy       = "HetznerSnapshotPolicy"
 	TypeNocoDBBackupPolicy          = "NocoDBBackupPolicy"
 	TypeNocoDBFile                  = "NocoDBFile"
 	TypeNocoDBFileSource            = "NocoDBFileSource"
@@ -4405,6 +4409,2132 @@ func (m *ConnectionMutation) ClearEdge(name string) error {
 // It returns an error if the edge is not defined in the schema.
 func (m *ConnectionMutation) ResetEdge(name string) error {
 	return fmt.Errorf("unknown Connection edge %s", name)
+}
+
+// HetznerResourceOperationMutation represents an operation that mutates the HetznerResourceOperation nodes in the graph.
+type HetznerResourceOperationMutation struct {
+	config
+	op                Op
+	typ               string
+	id                *string
+	user_id           *string
+	connection_id     *string
+	resource_kind     *string
+	resource_id       *string
+	resource_name     *string
+	action            *string
+	requested_summary *string
+	before            *map[string]string
+	after             *map[string]string
+	hetzner_action_id *string
+	status            *string
+	error             *string
+	actor_id          *string
+	actor_name        *string
+	created_at        *time.Time
+	finished_at       *time.Time
+	clearedFields     map[string]struct{}
+	done              bool
+	oldValue          func(context.Context) (*HetznerResourceOperation, error)
+	predicates        []predicate.HetznerResourceOperation
+}
+
+var _ ent.Mutation = (*HetznerResourceOperationMutation)(nil)
+
+// hetznerresourceoperationOption allows management of the mutation configuration using functional options.
+type hetznerresourceoperationOption func(*HetznerResourceOperationMutation)
+
+// newHetznerResourceOperationMutation creates new mutation for the HetznerResourceOperation entity.
+func newHetznerResourceOperationMutation(c config, op Op, opts ...hetznerresourceoperationOption) *HetznerResourceOperationMutation {
+	m := &HetznerResourceOperationMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeHetznerResourceOperation,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withHetznerResourceOperationID sets the ID field of the mutation.
+func withHetznerResourceOperationID(id string) hetznerresourceoperationOption {
+	return func(m *HetznerResourceOperationMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *HetznerResourceOperation
+		)
+		m.oldValue = func(ctx context.Context) (*HetznerResourceOperation, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().HetznerResourceOperation.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withHetznerResourceOperation sets the old HetznerResourceOperation of the mutation.
+func withHetznerResourceOperation(node *HetznerResourceOperation) hetznerresourceoperationOption {
+	return func(m *HetznerResourceOperationMutation) {
+		m.oldValue = func(context.Context) (*HetznerResourceOperation, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m HetznerResourceOperationMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m HetznerResourceOperationMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// SetID sets the value of the id field. Note that this
+// operation is only accepted on creation of HetznerResourceOperation entities.
+func (m *HetznerResourceOperationMutation) SetID(id string) {
+	m.id = &id
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *HetznerResourceOperationMutation) ID() (id string, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *HetznerResourceOperationMutation) IDs(ctx context.Context) ([]string, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []string{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().HetznerResourceOperation.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetUserID sets the "user_id" field.
+func (m *HetznerResourceOperationMutation) SetUserID(s string) {
+	m.user_id = &s
+}
+
+// UserID returns the value of the "user_id" field in the mutation.
+func (m *HetznerResourceOperationMutation) UserID() (r string, exists bool) {
+	v := m.user_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUserID returns the old "user_id" field's value of the HetznerResourceOperation entity.
+// If the HetznerResourceOperation object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *HetznerResourceOperationMutation) OldUserID(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUserID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUserID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUserID: %w", err)
+	}
+	return oldValue.UserID, nil
+}
+
+// ResetUserID resets all changes to the "user_id" field.
+func (m *HetznerResourceOperationMutation) ResetUserID() {
+	m.user_id = nil
+}
+
+// SetConnectionID sets the "connection_id" field.
+func (m *HetznerResourceOperationMutation) SetConnectionID(s string) {
+	m.connection_id = &s
+}
+
+// ConnectionID returns the value of the "connection_id" field in the mutation.
+func (m *HetznerResourceOperationMutation) ConnectionID() (r string, exists bool) {
+	v := m.connection_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldConnectionID returns the old "connection_id" field's value of the HetznerResourceOperation entity.
+// If the HetznerResourceOperation object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *HetznerResourceOperationMutation) OldConnectionID(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldConnectionID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldConnectionID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldConnectionID: %w", err)
+	}
+	return oldValue.ConnectionID, nil
+}
+
+// ResetConnectionID resets all changes to the "connection_id" field.
+func (m *HetznerResourceOperationMutation) ResetConnectionID() {
+	m.connection_id = nil
+}
+
+// SetResourceKind sets the "resource_kind" field.
+func (m *HetznerResourceOperationMutation) SetResourceKind(s string) {
+	m.resource_kind = &s
+}
+
+// ResourceKind returns the value of the "resource_kind" field in the mutation.
+func (m *HetznerResourceOperationMutation) ResourceKind() (r string, exists bool) {
+	v := m.resource_kind
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldResourceKind returns the old "resource_kind" field's value of the HetznerResourceOperation entity.
+// If the HetznerResourceOperation object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *HetznerResourceOperationMutation) OldResourceKind(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldResourceKind is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldResourceKind requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldResourceKind: %w", err)
+	}
+	return oldValue.ResourceKind, nil
+}
+
+// ResetResourceKind resets all changes to the "resource_kind" field.
+func (m *HetznerResourceOperationMutation) ResetResourceKind() {
+	m.resource_kind = nil
+}
+
+// SetResourceID sets the "resource_id" field.
+func (m *HetznerResourceOperationMutation) SetResourceID(s string) {
+	m.resource_id = &s
+}
+
+// ResourceID returns the value of the "resource_id" field in the mutation.
+func (m *HetznerResourceOperationMutation) ResourceID() (r string, exists bool) {
+	v := m.resource_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldResourceID returns the old "resource_id" field's value of the HetznerResourceOperation entity.
+// If the HetznerResourceOperation object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *HetznerResourceOperationMutation) OldResourceID(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldResourceID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldResourceID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldResourceID: %w", err)
+	}
+	return oldValue.ResourceID, nil
+}
+
+// ResetResourceID resets all changes to the "resource_id" field.
+func (m *HetznerResourceOperationMutation) ResetResourceID() {
+	m.resource_id = nil
+}
+
+// SetResourceName sets the "resource_name" field.
+func (m *HetznerResourceOperationMutation) SetResourceName(s string) {
+	m.resource_name = &s
+}
+
+// ResourceName returns the value of the "resource_name" field in the mutation.
+func (m *HetznerResourceOperationMutation) ResourceName() (r string, exists bool) {
+	v := m.resource_name
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldResourceName returns the old "resource_name" field's value of the HetznerResourceOperation entity.
+// If the HetznerResourceOperation object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *HetznerResourceOperationMutation) OldResourceName(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldResourceName is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldResourceName requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldResourceName: %w", err)
+	}
+	return oldValue.ResourceName, nil
+}
+
+// ResetResourceName resets all changes to the "resource_name" field.
+func (m *HetznerResourceOperationMutation) ResetResourceName() {
+	m.resource_name = nil
+}
+
+// SetAction sets the "action" field.
+func (m *HetznerResourceOperationMutation) SetAction(s string) {
+	m.action = &s
+}
+
+// Action returns the value of the "action" field in the mutation.
+func (m *HetznerResourceOperationMutation) Action() (r string, exists bool) {
+	v := m.action
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldAction returns the old "action" field's value of the HetznerResourceOperation entity.
+// If the HetznerResourceOperation object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *HetznerResourceOperationMutation) OldAction(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldAction is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldAction requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldAction: %w", err)
+	}
+	return oldValue.Action, nil
+}
+
+// ResetAction resets all changes to the "action" field.
+func (m *HetznerResourceOperationMutation) ResetAction() {
+	m.action = nil
+}
+
+// SetRequestedSummary sets the "requested_summary" field.
+func (m *HetznerResourceOperationMutation) SetRequestedSummary(s string) {
+	m.requested_summary = &s
+}
+
+// RequestedSummary returns the value of the "requested_summary" field in the mutation.
+func (m *HetznerResourceOperationMutation) RequestedSummary() (r string, exists bool) {
+	v := m.requested_summary
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldRequestedSummary returns the old "requested_summary" field's value of the HetznerResourceOperation entity.
+// If the HetznerResourceOperation object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *HetznerResourceOperationMutation) OldRequestedSummary(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldRequestedSummary is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldRequestedSummary requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldRequestedSummary: %w", err)
+	}
+	return oldValue.RequestedSummary, nil
+}
+
+// ResetRequestedSummary resets all changes to the "requested_summary" field.
+func (m *HetznerResourceOperationMutation) ResetRequestedSummary() {
+	m.requested_summary = nil
+}
+
+// SetBefore sets the "before" field.
+func (m *HetznerResourceOperationMutation) SetBefore(value map[string]string) {
+	m.before = &value
+}
+
+// Before returns the value of the "before" field in the mutation.
+func (m *HetznerResourceOperationMutation) Before() (r map[string]string, exists bool) {
+	v := m.before
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldBefore returns the old "before" field's value of the HetznerResourceOperation entity.
+// If the HetznerResourceOperation object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *HetznerResourceOperationMutation) OldBefore(ctx context.Context) (v map[string]string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldBefore is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldBefore requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldBefore: %w", err)
+	}
+	return oldValue.Before, nil
+}
+
+// ClearBefore clears the value of the "before" field.
+func (m *HetznerResourceOperationMutation) ClearBefore() {
+	m.before = nil
+	m.clearedFields[hetznerresourceoperation.FieldBefore] = struct{}{}
+}
+
+// BeforeCleared returns if the "before" field was cleared in this mutation.
+func (m *HetznerResourceOperationMutation) BeforeCleared() bool {
+	_, ok := m.clearedFields[hetznerresourceoperation.FieldBefore]
+	return ok
+}
+
+// ResetBefore resets all changes to the "before" field.
+func (m *HetznerResourceOperationMutation) ResetBefore() {
+	m.before = nil
+	delete(m.clearedFields, hetznerresourceoperation.FieldBefore)
+}
+
+// SetAfter sets the "after" field.
+func (m *HetznerResourceOperationMutation) SetAfter(value map[string]string) {
+	m.after = &value
+}
+
+// After returns the value of the "after" field in the mutation.
+func (m *HetznerResourceOperationMutation) After() (r map[string]string, exists bool) {
+	v := m.after
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldAfter returns the old "after" field's value of the HetznerResourceOperation entity.
+// If the HetznerResourceOperation object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *HetznerResourceOperationMutation) OldAfter(ctx context.Context) (v map[string]string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldAfter is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldAfter requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldAfter: %w", err)
+	}
+	return oldValue.After, nil
+}
+
+// ClearAfter clears the value of the "after" field.
+func (m *HetznerResourceOperationMutation) ClearAfter() {
+	m.after = nil
+	m.clearedFields[hetznerresourceoperation.FieldAfter] = struct{}{}
+}
+
+// AfterCleared returns if the "after" field was cleared in this mutation.
+func (m *HetznerResourceOperationMutation) AfterCleared() bool {
+	_, ok := m.clearedFields[hetznerresourceoperation.FieldAfter]
+	return ok
+}
+
+// ResetAfter resets all changes to the "after" field.
+func (m *HetznerResourceOperationMutation) ResetAfter() {
+	m.after = nil
+	delete(m.clearedFields, hetznerresourceoperation.FieldAfter)
+}
+
+// SetHetznerActionID sets the "hetzner_action_id" field.
+func (m *HetznerResourceOperationMutation) SetHetznerActionID(s string) {
+	m.hetzner_action_id = &s
+}
+
+// HetznerActionID returns the value of the "hetzner_action_id" field in the mutation.
+func (m *HetznerResourceOperationMutation) HetznerActionID() (r string, exists bool) {
+	v := m.hetzner_action_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldHetznerActionID returns the old "hetzner_action_id" field's value of the HetznerResourceOperation entity.
+// If the HetznerResourceOperation object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *HetznerResourceOperationMutation) OldHetznerActionID(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldHetznerActionID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldHetznerActionID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldHetznerActionID: %w", err)
+	}
+	return oldValue.HetznerActionID, nil
+}
+
+// ResetHetznerActionID resets all changes to the "hetzner_action_id" field.
+func (m *HetznerResourceOperationMutation) ResetHetznerActionID() {
+	m.hetzner_action_id = nil
+}
+
+// SetStatus sets the "status" field.
+func (m *HetznerResourceOperationMutation) SetStatus(s string) {
+	m.status = &s
+}
+
+// Status returns the value of the "status" field in the mutation.
+func (m *HetznerResourceOperationMutation) Status() (r string, exists bool) {
+	v := m.status
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldStatus returns the old "status" field's value of the HetznerResourceOperation entity.
+// If the HetznerResourceOperation object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *HetznerResourceOperationMutation) OldStatus(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldStatus is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldStatus requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldStatus: %w", err)
+	}
+	return oldValue.Status, nil
+}
+
+// ResetStatus resets all changes to the "status" field.
+func (m *HetznerResourceOperationMutation) ResetStatus() {
+	m.status = nil
+}
+
+// SetError sets the "error" field.
+func (m *HetznerResourceOperationMutation) SetError(s string) {
+	m.error = &s
+}
+
+// Error returns the value of the "error" field in the mutation.
+func (m *HetznerResourceOperationMutation) Error() (r string, exists bool) {
+	v := m.error
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldError returns the old "error" field's value of the HetznerResourceOperation entity.
+// If the HetznerResourceOperation object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *HetznerResourceOperationMutation) OldError(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldError is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldError requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldError: %w", err)
+	}
+	return oldValue.Error, nil
+}
+
+// ResetError resets all changes to the "error" field.
+func (m *HetznerResourceOperationMutation) ResetError() {
+	m.error = nil
+}
+
+// SetActorID sets the "actor_id" field.
+func (m *HetznerResourceOperationMutation) SetActorID(s string) {
+	m.actor_id = &s
+}
+
+// ActorID returns the value of the "actor_id" field in the mutation.
+func (m *HetznerResourceOperationMutation) ActorID() (r string, exists bool) {
+	v := m.actor_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldActorID returns the old "actor_id" field's value of the HetznerResourceOperation entity.
+// If the HetznerResourceOperation object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *HetznerResourceOperationMutation) OldActorID(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldActorID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldActorID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldActorID: %w", err)
+	}
+	return oldValue.ActorID, nil
+}
+
+// ResetActorID resets all changes to the "actor_id" field.
+func (m *HetznerResourceOperationMutation) ResetActorID() {
+	m.actor_id = nil
+}
+
+// SetActorName sets the "actor_name" field.
+func (m *HetznerResourceOperationMutation) SetActorName(s string) {
+	m.actor_name = &s
+}
+
+// ActorName returns the value of the "actor_name" field in the mutation.
+func (m *HetznerResourceOperationMutation) ActorName() (r string, exists bool) {
+	v := m.actor_name
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldActorName returns the old "actor_name" field's value of the HetznerResourceOperation entity.
+// If the HetznerResourceOperation object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *HetznerResourceOperationMutation) OldActorName(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldActorName is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldActorName requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldActorName: %w", err)
+	}
+	return oldValue.ActorName, nil
+}
+
+// ResetActorName resets all changes to the "actor_name" field.
+func (m *HetznerResourceOperationMutation) ResetActorName() {
+	m.actor_name = nil
+}
+
+// SetCreatedAt sets the "created_at" field.
+func (m *HetznerResourceOperationMutation) SetCreatedAt(t time.Time) {
+	m.created_at = &t
+}
+
+// CreatedAt returns the value of the "created_at" field in the mutation.
+func (m *HetznerResourceOperationMutation) CreatedAt() (r time.Time, exists bool) {
+	v := m.created_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedAt returns the old "created_at" field's value of the HetznerResourceOperation entity.
+// If the HetznerResourceOperation object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *HetznerResourceOperationMutation) OldCreatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedAt: %w", err)
+	}
+	return oldValue.CreatedAt, nil
+}
+
+// ResetCreatedAt resets all changes to the "created_at" field.
+func (m *HetznerResourceOperationMutation) ResetCreatedAt() {
+	m.created_at = nil
+}
+
+// SetFinishedAt sets the "finished_at" field.
+func (m *HetznerResourceOperationMutation) SetFinishedAt(t time.Time) {
+	m.finished_at = &t
+}
+
+// FinishedAt returns the value of the "finished_at" field in the mutation.
+func (m *HetznerResourceOperationMutation) FinishedAt() (r time.Time, exists bool) {
+	v := m.finished_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldFinishedAt returns the old "finished_at" field's value of the HetznerResourceOperation entity.
+// If the HetznerResourceOperation object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *HetznerResourceOperationMutation) OldFinishedAt(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldFinishedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldFinishedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldFinishedAt: %w", err)
+	}
+	return oldValue.FinishedAt, nil
+}
+
+// ClearFinishedAt clears the value of the "finished_at" field.
+func (m *HetznerResourceOperationMutation) ClearFinishedAt() {
+	m.finished_at = nil
+	m.clearedFields[hetznerresourceoperation.FieldFinishedAt] = struct{}{}
+}
+
+// FinishedAtCleared returns if the "finished_at" field was cleared in this mutation.
+func (m *HetznerResourceOperationMutation) FinishedAtCleared() bool {
+	_, ok := m.clearedFields[hetznerresourceoperation.FieldFinishedAt]
+	return ok
+}
+
+// ResetFinishedAt resets all changes to the "finished_at" field.
+func (m *HetznerResourceOperationMutation) ResetFinishedAt() {
+	m.finished_at = nil
+	delete(m.clearedFields, hetznerresourceoperation.FieldFinishedAt)
+}
+
+// Where appends a list predicates to the HetznerResourceOperationMutation builder.
+func (m *HetznerResourceOperationMutation) Where(ps ...predicate.HetznerResourceOperation) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the HetznerResourceOperationMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *HetznerResourceOperationMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.HetznerResourceOperation, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *HetznerResourceOperationMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *HetznerResourceOperationMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (HetznerResourceOperation).
+func (m *HetznerResourceOperationMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *HetznerResourceOperationMutation) Fields() []string {
+	fields := make([]string, 0, 16)
+	if m.user_id != nil {
+		fields = append(fields, hetznerresourceoperation.FieldUserID)
+	}
+	if m.connection_id != nil {
+		fields = append(fields, hetznerresourceoperation.FieldConnectionID)
+	}
+	if m.resource_kind != nil {
+		fields = append(fields, hetznerresourceoperation.FieldResourceKind)
+	}
+	if m.resource_id != nil {
+		fields = append(fields, hetznerresourceoperation.FieldResourceID)
+	}
+	if m.resource_name != nil {
+		fields = append(fields, hetznerresourceoperation.FieldResourceName)
+	}
+	if m.action != nil {
+		fields = append(fields, hetznerresourceoperation.FieldAction)
+	}
+	if m.requested_summary != nil {
+		fields = append(fields, hetznerresourceoperation.FieldRequestedSummary)
+	}
+	if m.before != nil {
+		fields = append(fields, hetznerresourceoperation.FieldBefore)
+	}
+	if m.after != nil {
+		fields = append(fields, hetznerresourceoperation.FieldAfter)
+	}
+	if m.hetzner_action_id != nil {
+		fields = append(fields, hetznerresourceoperation.FieldHetznerActionID)
+	}
+	if m.status != nil {
+		fields = append(fields, hetznerresourceoperation.FieldStatus)
+	}
+	if m.error != nil {
+		fields = append(fields, hetznerresourceoperation.FieldError)
+	}
+	if m.actor_id != nil {
+		fields = append(fields, hetznerresourceoperation.FieldActorID)
+	}
+	if m.actor_name != nil {
+		fields = append(fields, hetznerresourceoperation.FieldActorName)
+	}
+	if m.created_at != nil {
+		fields = append(fields, hetznerresourceoperation.FieldCreatedAt)
+	}
+	if m.finished_at != nil {
+		fields = append(fields, hetznerresourceoperation.FieldFinishedAt)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *HetznerResourceOperationMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case hetznerresourceoperation.FieldUserID:
+		return m.UserID()
+	case hetznerresourceoperation.FieldConnectionID:
+		return m.ConnectionID()
+	case hetznerresourceoperation.FieldResourceKind:
+		return m.ResourceKind()
+	case hetznerresourceoperation.FieldResourceID:
+		return m.ResourceID()
+	case hetznerresourceoperation.FieldResourceName:
+		return m.ResourceName()
+	case hetznerresourceoperation.FieldAction:
+		return m.Action()
+	case hetznerresourceoperation.FieldRequestedSummary:
+		return m.RequestedSummary()
+	case hetznerresourceoperation.FieldBefore:
+		return m.Before()
+	case hetznerresourceoperation.FieldAfter:
+		return m.After()
+	case hetznerresourceoperation.FieldHetznerActionID:
+		return m.HetznerActionID()
+	case hetznerresourceoperation.FieldStatus:
+		return m.Status()
+	case hetznerresourceoperation.FieldError:
+		return m.Error()
+	case hetznerresourceoperation.FieldActorID:
+		return m.ActorID()
+	case hetznerresourceoperation.FieldActorName:
+		return m.ActorName()
+	case hetznerresourceoperation.FieldCreatedAt:
+		return m.CreatedAt()
+	case hetznerresourceoperation.FieldFinishedAt:
+		return m.FinishedAt()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *HetznerResourceOperationMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case hetznerresourceoperation.FieldUserID:
+		return m.OldUserID(ctx)
+	case hetznerresourceoperation.FieldConnectionID:
+		return m.OldConnectionID(ctx)
+	case hetznerresourceoperation.FieldResourceKind:
+		return m.OldResourceKind(ctx)
+	case hetznerresourceoperation.FieldResourceID:
+		return m.OldResourceID(ctx)
+	case hetznerresourceoperation.FieldResourceName:
+		return m.OldResourceName(ctx)
+	case hetznerresourceoperation.FieldAction:
+		return m.OldAction(ctx)
+	case hetznerresourceoperation.FieldRequestedSummary:
+		return m.OldRequestedSummary(ctx)
+	case hetznerresourceoperation.FieldBefore:
+		return m.OldBefore(ctx)
+	case hetznerresourceoperation.FieldAfter:
+		return m.OldAfter(ctx)
+	case hetznerresourceoperation.FieldHetznerActionID:
+		return m.OldHetznerActionID(ctx)
+	case hetznerresourceoperation.FieldStatus:
+		return m.OldStatus(ctx)
+	case hetznerresourceoperation.FieldError:
+		return m.OldError(ctx)
+	case hetznerresourceoperation.FieldActorID:
+		return m.OldActorID(ctx)
+	case hetznerresourceoperation.FieldActorName:
+		return m.OldActorName(ctx)
+	case hetznerresourceoperation.FieldCreatedAt:
+		return m.OldCreatedAt(ctx)
+	case hetznerresourceoperation.FieldFinishedAt:
+		return m.OldFinishedAt(ctx)
+	}
+	return nil, fmt.Errorf("unknown HetznerResourceOperation field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *HetznerResourceOperationMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case hetznerresourceoperation.FieldUserID:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUserID(v)
+		return nil
+	case hetznerresourceoperation.FieldConnectionID:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetConnectionID(v)
+		return nil
+	case hetznerresourceoperation.FieldResourceKind:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetResourceKind(v)
+		return nil
+	case hetznerresourceoperation.FieldResourceID:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetResourceID(v)
+		return nil
+	case hetznerresourceoperation.FieldResourceName:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetResourceName(v)
+		return nil
+	case hetznerresourceoperation.FieldAction:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetAction(v)
+		return nil
+	case hetznerresourceoperation.FieldRequestedSummary:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetRequestedSummary(v)
+		return nil
+	case hetznerresourceoperation.FieldBefore:
+		v, ok := value.(map[string]string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetBefore(v)
+		return nil
+	case hetznerresourceoperation.FieldAfter:
+		v, ok := value.(map[string]string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetAfter(v)
+		return nil
+	case hetznerresourceoperation.FieldHetznerActionID:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetHetznerActionID(v)
+		return nil
+	case hetznerresourceoperation.FieldStatus:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetStatus(v)
+		return nil
+	case hetznerresourceoperation.FieldError:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetError(v)
+		return nil
+	case hetznerresourceoperation.FieldActorID:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetActorID(v)
+		return nil
+	case hetznerresourceoperation.FieldActorName:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetActorName(v)
+		return nil
+	case hetznerresourceoperation.FieldCreatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedAt(v)
+		return nil
+	case hetznerresourceoperation.FieldFinishedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetFinishedAt(v)
+		return nil
+	}
+	return fmt.Errorf("unknown HetznerResourceOperation field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *HetznerResourceOperationMutation) AddedFields() []string {
+	return nil
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *HetznerResourceOperationMutation) AddedField(name string) (ent.Value, bool) {
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *HetznerResourceOperationMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	}
+	return fmt.Errorf("unknown HetznerResourceOperation numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *HetznerResourceOperationMutation) ClearedFields() []string {
+	var fields []string
+	if m.FieldCleared(hetznerresourceoperation.FieldBefore) {
+		fields = append(fields, hetznerresourceoperation.FieldBefore)
+	}
+	if m.FieldCleared(hetznerresourceoperation.FieldAfter) {
+		fields = append(fields, hetznerresourceoperation.FieldAfter)
+	}
+	if m.FieldCleared(hetznerresourceoperation.FieldFinishedAt) {
+		fields = append(fields, hetznerresourceoperation.FieldFinishedAt)
+	}
+	return fields
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *HetznerResourceOperationMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *HetznerResourceOperationMutation) ClearField(name string) error {
+	switch name {
+	case hetznerresourceoperation.FieldBefore:
+		m.ClearBefore()
+		return nil
+	case hetznerresourceoperation.FieldAfter:
+		m.ClearAfter()
+		return nil
+	case hetznerresourceoperation.FieldFinishedAt:
+		m.ClearFinishedAt()
+		return nil
+	}
+	return fmt.Errorf("unknown HetznerResourceOperation nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *HetznerResourceOperationMutation) ResetField(name string) error {
+	switch name {
+	case hetznerresourceoperation.FieldUserID:
+		m.ResetUserID()
+		return nil
+	case hetznerresourceoperation.FieldConnectionID:
+		m.ResetConnectionID()
+		return nil
+	case hetznerresourceoperation.FieldResourceKind:
+		m.ResetResourceKind()
+		return nil
+	case hetznerresourceoperation.FieldResourceID:
+		m.ResetResourceID()
+		return nil
+	case hetznerresourceoperation.FieldResourceName:
+		m.ResetResourceName()
+		return nil
+	case hetznerresourceoperation.FieldAction:
+		m.ResetAction()
+		return nil
+	case hetznerresourceoperation.FieldRequestedSummary:
+		m.ResetRequestedSummary()
+		return nil
+	case hetznerresourceoperation.FieldBefore:
+		m.ResetBefore()
+		return nil
+	case hetznerresourceoperation.FieldAfter:
+		m.ResetAfter()
+		return nil
+	case hetznerresourceoperation.FieldHetznerActionID:
+		m.ResetHetznerActionID()
+		return nil
+	case hetznerresourceoperation.FieldStatus:
+		m.ResetStatus()
+		return nil
+	case hetznerresourceoperation.FieldError:
+		m.ResetError()
+		return nil
+	case hetznerresourceoperation.FieldActorID:
+		m.ResetActorID()
+		return nil
+	case hetznerresourceoperation.FieldActorName:
+		m.ResetActorName()
+		return nil
+	case hetznerresourceoperation.FieldCreatedAt:
+		m.ResetCreatedAt()
+		return nil
+	case hetznerresourceoperation.FieldFinishedAt:
+		m.ResetFinishedAt()
+		return nil
+	}
+	return fmt.Errorf("unknown HetznerResourceOperation field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *HetznerResourceOperationMutation) AddedEdges() []string {
+	edges := make([]string, 0, 0)
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *HetznerResourceOperationMutation) AddedIDs(name string) []ent.Value {
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *HetznerResourceOperationMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 0)
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *HetznerResourceOperationMutation) RemovedIDs(name string) []ent.Value {
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *HetznerResourceOperationMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 0)
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *HetznerResourceOperationMutation) EdgeCleared(name string) bool {
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *HetznerResourceOperationMutation) ClearEdge(name string) error {
+	return fmt.Errorf("unknown HetznerResourceOperation unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *HetznerResourceOperationMutation) ResetEdge(name string) error {
+	return fmt.Errorf("unknown HetznerResourceOperation edge %s", name)
+}
+
+// HetznerSnapshotPolicyMutation represents an operation that mutates the HetznerSnapshotPolicy nodes in the graph.
+type HetznerSnapshotPolicyMutation struct {
+	config
+	op                 Op
+	typ                string
+	id                 *int
+	connection_id      *string
+	server_id          *string
+	user_id            *string
+	enabled            *bool
+	cron_expr          *string
+	retention_count    *int
+	addretention_count *int
+	description_prefix *string
+	last_run_at        *time.Time
+	last_status        *string
+	last_error         *string
+	updated_at         *time.Time
+	clearedFields      map[string]struct{}
+	done               bool
+	oldValue           func(context.Context) (*HetznerSnapshotPolicy, error)
+	predicates         []predicate.HetznerSnapshotPolicy
+}
+
+var _ ent.Mutation = (*HetznerSnapshotPolicyMutation)(nil)
+
+// hetznersnapshotpolicyOption allows management of the mutation configuration using functional options.
+type hetznersnapshotpolicyOption func(*HetznerSnapshotPolicyMutation)
+
+// newHetznerSnapshotPolicyMutation creates new mutation for the HetznerSnapshotPolicy entity.
+func newHetznerSnapshotPolicyMutation(c config, op Op, opts ...hetznersnapshotpolicyOption) *HetznerSnapshotPolicyMutation {
+	m := &HetznerSnapshotPolicyMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeHetznerSnapshotPolicy,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withHetznerSnapshotPolicyID sets the ID field of the mutation.
+func withHetznerSnapshotPolicyID(id int) hetznersnapshotpolicyOption {
+	return func(m *HetznerSnapshotPolicyMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *HetznerSnapshotPolicy
+		)
+		m.oldValue = func(ctx context.Context) (*HetznerSnapshotPolicy, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().HetznerSnapshotPolicy.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withHetznerSnapshotPolicy sets the old HetznerSnapshotPolicy of the mutation.
+func withHetznerSnapshotPolicy(node *HetznerSnapshotPolicy) hetznersnapshotpolicyOption {
+	return func(m *HetznerSnapshotPolicyMutation) {
+		m.oldValue = func(context.Context) (*HetznerSnapshotPolicy, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m HetznerSnapshotPolicyMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m HetznerSnapshotPolicyMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *HetznerSnapshotPolicyMutation) ID() (id int, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *HetznerSnapshotPolicyMutation) IDs(ctx context.Context) ([]int, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []int{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().HetznerSnapshotPolicy.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetConnectionID sets the "connection_id" field.
+func (m *HetznerSnapshotPolicyMutation) SetConnectionID(s string) {
+	m.connection_id = &s
+}
+
+// ConnectionID returns the value of the "connection_id" field in the mutation.
+func (m *HetznerSnapshotPolicyMutation) ConnectionID() (r string, exists bool) {
+	v := m.connection_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldConnectionID returns the old "connection_id" field's value of the HetznerSnapshotPolicy entity.
+// If the HetznerSnapshotPolicy object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *HetznerSnapshotPolicyMutation) OldConnectionID(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldConnectionID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldConnectionID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldConnectionID: %w", err)
+	}
+	return oldValue.ConnectionID, nil
+}
+
+// ResetConnectionID resets all changes to the "connection_id" field.
+func (m *HetznerSnapshotPolicyMutation) ResetConnectionID() {
+	m.connection_id = nil
+}
+
+// SetServerID sets the "server_id" field.
+func (m *HetznerSnapshotPolicyMutation) SetServerID(s string) {
+	m.server_id = &s
+}
+
+// ServerID returns the value of the "server_id" field in the mutation.
+func (m *HetznerSnapshotPolicyMutation) ServerID() (r string, exists bool) {
+	v := m.server_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldServerID returns the old "server_id" field's value of the HetznerSnapshotPolicy entity.
+// If the HetznerSnapshotPolicy object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *HetznerSnapshotPolicyMutation) OldServerID(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldServerID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldServerID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldServerID: %w", err)
+	}
+	return oldValue.ServerID, nil
+}
+
+// ResetServerID resets all changes to the "server_id" field.
+func (m *HetznerSnapshotPolicyMutation) ResetServerID() {
+	m.server_id = nil
+}
+
+// SetUserID sets the "user_id" field.
+func (m *HetznerSnapshotPolicyMutation) SetUserID(s string) {
+	m.user_id = &s
+}
+
+// UserID returns the value of the "user_id" field in the mutation.
+func (m *HetznerSnapshotPolicyMutation) UserID() (r string, exists bool) {
+	v := m.user_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUserID returns the old "user_id" field's value of the HetznerSnapshotPolicy entity.
+// If the HetznerSnapshotPolicy object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *HetznerSnapshotPolicyMutation) OldUserID(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUserID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUserID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUserID: %w", err)
+	}
+	return oldValue.UserID, nil
+}
+
+// ResetUserID resets all changes to the "user_id" field.
+func (m *HetznerSnapshotPolicyMutation) ResetUserID() {
+	m.user_id = nil
+}
+
+// SetEnabled sets the "enabled" field.
+func (m *HetznerSnapshotPolicyMutation) SetEnabled(b bool) {
+	m.enabled = &b
+}
+
+// Enabled returns the value of the "enabled" field in the mutation.
+func (m *HetznerSnapshotPolicyMutation) Enabled() (r bool, exists bool) {
+	v := m.enabled
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldEnabled returns the old "enabled" field's value of the HetznerSnapshotPolicy entity.
+// If the HetznerSnapshotPolicy object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *HetznerSnapshotPolicyMutation) OldEnabled(ctx context.Context) (v bool, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldEnabled is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldEnabled requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldEnabled: %w", err)
+	}
+	return oldValue.Enabled, nil
+}
+
+// ResetEnabled resets all changes to the "enabled" field.
+func (m *HetznerSnapshotPolicyMutation) ResetEnabled() {
+	m.enabled = nil
+}
+
+// SetCronExpr sets the "cron_expr" field.
+func (m *HetznerSnapshotPolicyMutation) SetCronExpr(s string) {
+	m.cron_expr = &s
+}
+
+// CronExpr returns the value of the "cron_expr" field in the mutation.
+func (m *HetznerSnapshotPolicyMutation) CronExpr() (r string, exists bool) {
+	v := m.cron_expr
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCronExpr returns the old "cron_expr" field's value of the HetznerSnapshotPolicy entity.
+// If the HetznerSnapshotPolicy object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *HetznerSnapshotPolicyMutation) OldCronExpr(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCronExpr is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCronExpr requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCronExpr: %w", err)
+	}
+	return oldValue.CronExpr, nil
+}
+
+// ResetCronExpr resets all changes to the "cron_expr" field.
+func (m *HetznerSnapshotPolicyMutation) ResetCronExpr() {
+	m.cron_expr = nil
+}
+
+// SetRetentionCount sets the "retention_count" field.
+func (m *HetznerSnapshotPolicyMutation) SetRetentionCount(i int) {
+	m.retention_count = &i
+	m.addretention_count = nil
+}
+
+// RetentionCount returns the value of the "retention_count" field in the mutation.
+func (m *HetznerSnapshotPolicyMutation) RetentionCount() (r int, exists bool) {
+	v := m.retention_count
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldRetentionCount returns the old "retention_count" field's value of the HetznerSnapshotPolicy entity.
+// If the HetznerSnapshotPolicy object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *HetznerSnapshotPolicyMutation) OldRetentionCount(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldRetentionCount is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldRetentionCount requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldRetentionCount: %w", err)
+	}
+	return oldValue.RetentionCount, nil
+}
+
+// AddRetentionCount adds i to the "retention_count" field.
+func (m *HetznerSnapshotPolicyMutation) AddRetentionCount(i int) {
+	if m.addretention_count != nil {
+		*m.addretention_count += i
+	} else {
+		m.addretention_count = &i
+	}
+}
+
+// AddedRetentionCount returns the value that was added to the "retention_count" field in this mutation.
+func (m *HetznerSnapshotPolicyMutation) AddedRetentionCount() (r int, exists bool) {
+	v := m.addretention_count
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetRetentionCount resets all changes to the "retention_count" field.
+func (m *HetznerSnapshotPolicyMutation) ResetRetentionCount() {
+	m.retention_count = nil
+	m.addretention_count = nil
+}
+
+// SetDescriptionPrefix sets the "description_prefix" field.
+func (m *HetznerSnapshotPolicyMutation) SetDescriptionPrefix(s string) {
+	m.description_prefix = &s
+}
+
+// DescriptionPrefix returns the value of the "description_prefix" field in the mutation.
+func (m *HetznerSnapshotPolicyMutation) DescriptionPrefix() (r string, exists bool) {
+	v := m.description_prefix
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldDescriptionPrefix returns the old "description_prefix" field's value of the HetznerSnapshotPolicy entity.
+// If the HetznerSnapshotPolicy object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *HetznerSnapshotPolicyMutation) OldDescriptionPrefix(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldDescriptionPrefix is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldDescriptionPrefix requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldDescriptionPrefix: %w", err)
+	}
+	return oldValue.DescriptionPrefix, nil
+}
+
+// ResetDescriptionPrefix resets all changes to the "description_prefix" field.
+func (m *HetznerSnapshotPolicyMutation) ResetDescriptionPrefix() {
+	m.description_prefix = nil
+}
+
+// SetLastRunAt sets the "last_run_at" field.
+func (m *HetznerSnapshotPolicyMutation) SetLastRunAt(t time.Time) {
+	m.last_run_at = &t
+}
+
+// LastRunAt returns the value of the "last_run_at" field in the mutation.
+func (m *HetznerSnapshotPolicyMutation) LastRunAt() (r time.Time, exists bool) {
+	v := m.last_run_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldLastRunAt returns the old "last_run_at" field's value of the HetznerSnapshotPolicy entity.
+// If the HetznerSnapshotPolicy object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *HetznerSnapshotPolicyMutation) OldLastRunAt(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldLastRunAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldLastRunAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldLastRunAt: %w", err)
+	}
+	return oldValue.LastRunAt, nil
+}
+
+// ClearLastRunAt clears the value of the "last_run_at" field.
+func (m *HetznerSnapshotPolicyMutation) ClearLastRunAt() {
+	m.last_run_at = nil
+	m.clearedFields[hetznersnapshotpolicy.FieldLastRunAt] = struct{}{}
+}
+
+// LastRunAtCleared returns if the "last_run_at" field was cleared in this mutation.
+func (m *HetznerSnapshotPolicyMutation) LastRunAtCleared() bool {
+	_, ok := m.clearedFields[hetznersnapshotpolicy.FieldLastRunAt]
+	return ok
+}
+
+// ResetLastRunAt resets all changes to the "last_run_at" field.
+func (m *HetznerSnapshotPolicyMutation) ResetLastRunAt() {
+	m.last_run_at = nil
+	delete(m.clearedFields, hetznersnapshotpolicy.FieldLastRunAt)
+}
+
+// SetLastStatus sets the "last_status" field.
+func (m *HetznerSnapshotPolicyMutation) SetLastStatus(s string) {
+	m.last_status = &s
+}
+
+// LastStatus returns the value of the "last_status" field in the mutation.
+func (m *HetznerSnapshotPolicyMutation) LastStatus() (r string, exists bool) {
+	v := m.last_status
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldLastStatus returns the old "last_status" field's value of the HetznerSnapshotPolicy entity.
+// If the HetznerSnapshotPolicy object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *HetznerSnapshotPolicyMutation) OldLastStatus(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldLastStatus is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldLastStatus requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldLastStatus: %w", err)
+	}
+	return oldValue.LastStatus, nil
+}
+
+// ResetLastStatus resets all changes to the "last_status" field.
+func (m *HetznerSnapshotPolicyMutation) ResetLastStatus() {
+	m.last_status = nil
+}
+
+// SetLastError sets the "last_error" field.
+func (m *HetznerSnapshotPolicyMutation) SetLastError(s string) {
+	m.last_error = &s
+}
+
+// LastError returns the value of the "last_error" field in the mutation.
+func (m *HetznerSnapshotPolicyMutation) LastError() (r string, exists bool) {
+	v := m.last_error
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldLastError returns the old "last_error" field's value of the HetznerSnapshotPolicy entity.
+// If the HetznerSnapshotPolicy object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *HetznerSnapshotPolicyMutation) OldLastError(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldLastError is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldLastError requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldLastError: %w", err)
+	}
+	return oldValue.LastError, nil
+}
+
+// ResetLastError resets all changes to the "last_error" field.
+func (m *HetznerSnapshotPolicyMutation) ResetLastError() {
+	m.last_error = nil
+}
+
+// SetUpdatedAt sets the "updated_at" field.
+func (m *HetznerSnapshotPolicyMutation) SetUpdatedAt(t time.Time) {
+	m.updated_at = &t
+}
+
+// UpdatedAt returns the value of the "updated_at" field in the mutation.
+func (m *HetznerSnapshotPolicyMutation) UpdatedAt() (r time.Time, exists bool) {
+	v := m.updated_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdatedAt returns the old "updated_at" field's value of the HetznerSnapshotPolicy entity.
+// If the HetznerSnapshotPolicy object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *HetznerSnapshotPolicyMutation) OldUpdatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdatedAt: %w", err)
+	}
+	return oldValue.UpdatedAt, nil
+}
+
+// ResetUpdatedAt resets all changes to the "updated_at" field.
+func (m *HetznerSnapshotPolicyMutation) ResetUpdatedAt() {
+	m.updated_at = nil
+}
+
+// Where appends a list predicates to the HetznerSnapshotPolicyMutation builder.
+func (m *HetznerSnapshotPolicyMutation) Where(ps ...predicate.HetznerSnapshotPolicy) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the HetznerSnapshotPolicyMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *HetznerSnapshotPolicyMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.HetznerSnapshotPolicy, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *HetznerSnapshotPolicyMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *HetznerSnapshotPolicyMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (HetznerSnapshotPolicy).
+func (m *HetznerSnapshotPolicyMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *HetznerSnapshotPolicyMutation) Fields() []string {
+	fields := make([]string, 0, 11)
+	if m.connection_id != nil {
+		fields = append(fields, hetznersnapshotpolicy.FieldConnectionID)
+	}
+	if m.server_id != nil {
+		fields = append(fields, hetznersnapshotpolicy.FieldServerID)
+	}
+	if m.user_id != nil {
+		fields = append(fields, hetznersnapshotpolicy.FieldUserID)
+	}
+	if m.enabled != nil {
+		fields = append(fields, hetznersnapshotpolicy.FieldEnabled)
+	}
+	if m.cron_expr != nil {
+		fields = append(fields, hetznersnapshotpolicy.FieldCronExpr)
+	}
+	if m.retention_count != nil {
+		fields = append(fields, hetznersnapshotpolicy.FieldRetentionCount)
+	}
+	if m.description_prefix != nil {
+		fields = append(fields, hetznersnapshotpolicy.FieldDescriptionPrefix)
+	}
+	if m.last_run_at != nil {
+		fields = append(fields, hetznersnapshotpolicy.FieldLastRunAt)
+	}
+	if m.last_status != nil {
+		fields = append(fields, hetznersnapshotpolicy.FieldLastStatus)
+	}
+	if m.last_error != nil {
+		fields = append(fields, hetznersnapshotpolicy.FieldLastError)
+	}
+	if m.updated_at != nil {
+		fields = append(fields, hetznersnapshotpolicy.FieldUpdatedAt)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *HetznerSnapshotPolicyMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case hetznersnapshotpolicy.FieldConnectionID:
+		return m.ConnectionID()
+	case hetznersnapshotpolicy.FieldServerID:
+		return m.ServerID()
+	case hetznersnapshotpolicy.FieldUserID:
+		return m.UserID()
+	case hetznersnapshotpolicy.FieldEnabled:
+		return m.Enabled()
+	case hetznersnapshotpolicy.FieldCronExpr:
+		return m.CronExpr()
+	case hetznersnapshotpolicy.FieldRetentionCount:
+		return m.RetentionCount()
+	case hetznersnapshotpolicy.FieldDescriptionPrefix:
+		return m.DescriptionPrefix()
+	case hetznersnapshotpolicy.FieldLastRunAt:
+		return m.LastRunAt()
+	case hetznersnapshotpolicy.FieldLastStatus:
+		return m.LastStatus()
+	case hetznersnapshotpolicy.FieldLastError:
+		return m.LastError()
+	case hetznersnapshotpolicy.FieldUpdatedAt:
+		return m.UpdatedAt()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *HetznerSnapshotPolicyMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case hetznersnapshotpolicy.FieldConnectionID:
+		return m.OldConnectionID(ctx)
+	case hetznersnapshotpolicy.FieldServerID:
+		return m.OldServerID(ctx)
+	case hetznersnapshotpolicy.FieldUserID:
+		return m.OldUserID(ctx)
+	case hetznersnapshotpolicy.FieldEnabled:
+		return m.OldEnabled(ctx)
+	case hetznersnapshotpolicy.FieldCronExpr:
+		return m.OldCronExpr(ctx)
+	case hetznersnapshotpolicy.FieldRetentionCount:
+		return m.OldRetentionCount(ctx)
+	case hetznersnapshotpolicy.FieldDescriptionPrefix:
+		return m.OldDescriptionPrefix(ctx)
+	case hetznersnapshotpolicy.FieldLastRunAt:
+		return m.OldLastRunAt(ctx)
+	case hetznersnapshotpolicy.FieldLastStatus:
+		return m.OldLastStatus(ctx)
+	case hetznersnapshotpolicy.FieldLastError:
+		return m.OldLastError(ctx)
+	case hetznersnapshotpolicy.FieldUpdatedAt:
+		return m.OldUpdatedAt(ctx)
+	}
+	return nil, fmt.Errorf("unknown HetznerSnapshotPolicy field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *HetznerSnapshotPolicyMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case hetznersnapshotpolicy.FieldConnectionID:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetConnectionID(v)
+		return nil
+	case hetznersnapshotpolicy.FieldServerID:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetServerID(v)
+		return nil
+	case hetznersnapshotpolicy.FieldUserID:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUserID(v)
+		return nil
+	case hetznersnapshotpolicy.FieldEnabled:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetEnabled(v)
+		return nil
+	case hetznersnapshotpolicy.FieldCronExpr:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCronExpr(v)
+		return nil
+	case hetznersnapshotpolicy.FieldRetentionCount:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetRetentionCount(v)
+		return nil
+	case hetznersnapshotpolicy.FieldDescriptionPrefix:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetDescriptionPrefix(v)
+		return nil
+	case hetznersnapshotpolicy.FieldLastRunAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetLastRunAt(v)
+		return nil
+	case hetznersnapshotpolicy.FieldLastStatus:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetLastStatus(v)
+		return nil
+	case hetznersnapshotpolicy.FieldLastError:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetLastError(v)
+		return nil
+	case hetznersnapshotpolicy.FieldUpdatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdatedAt(v)
+		return nil
+	}
+	return fmt.Errorf("unknown HetznerSnapshotPolicy field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *HetznerSnapshotPolicyMutation) AddedFields() []string {
+	var fields []string
+	if m.addretention_count != nil {
+		fields = append(fields, hetznersnapshotpolicy.FieldRetentionCount)
+	}
+	return fields
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *HetznerSnapshotPolicyMutation) AddedField(name string) (ent.Value, bool) {
+	switch name {
+	case hetznersnapshotpolicy.FieldRetentionCount:
+		return m.AddedRetentionCount()
+	}
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *HetznerSnapshotPolicyMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	case hetznersnapshotpolicy.FieldRetentionCount:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddRetentionCount(v)
+		return nil
+	}
+	return fmt.Errorf("unknown HetznerSnapshotPolicy numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *HetznerSnapshotPolicyMutation) ClearedFields() []string {
+	var fields []string
+	if m.FieldCleared(hetznersnapshotpolicy.FieldLastRunAt) {
+		fields = append(fields, hetznersnapshotpolicy.FieldLastRunAt)
+	}
+	return fields
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *HetznerSnapshotPolicyMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *HetznerSnapshotPolicyMutation) ClearField(name string) error {
+	switch name {
+	case hetznersnapshotpolicy.FieldLastRunAt:
+		m.ClearLastRunAt()
+		return nil
+	}
+	return fmt.Errorf("unknown HetznerSnapshotPolicy nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *HetznerSnapshotPolicyMutation) ResetField(name string) error {
+	switch name {
+	case hetznersnapshotpolicy.FieldConnectionID:
+		m.ResetConnectionID()
+		return nil
+	case hetznersnapshotpolicy.FieldServerID:
+		m.ResetServerID()
+		return nil
+	case hetznersnapshotpolicy.FieldUserID:
+		m.ResetUserID()
+		return nil
+	case hetznersnapshotpolicy.FieldEnabled:
+		m.ResetEnabled()
+		return nil
+	case hetznersnapshotpolicy.FieldCronExpr:
+		m.ResetCronExpr()
+		return nil
+	case hetznersnapshotpolicy.FieldRetentionCount:
+		m.ResetRetentionCount()
+		return nil
+	case hetznersnapshotpolicy.FieldDescriptionPrefix:
+		m.ResetDescriptionPrefix()
+		return nil
+	case hetznersnapshotpolicy.FieldLastRunAt:
+		m.ResetLastRunAt()
+		return nil
+	case hetznersnapshotpolicy.FieldLastStatus:
+		m.ResetLastStatus()
+		return nil
+	case hetznersnapshotpolicy.FieldLastError:
+		m.ResetLastError()
+		return nil
+	case hetznersnapshotpolicy.FieldUpdatedAt:
+		m.ResetUpdatedAt()
+		return nil
+	}
+	return fmt.Errorf("unknown HetznerSnapshotPolicy field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *HetznerSnapshotPolicyMutation) AddedEdges() []string {
+	edges := make([]string, 0, 0)
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *HetznerSnapshotPolicyMutation) AddedIDs(name string) []ent.Value {
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *HetznerSnapshotPolicyMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 0)
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *HetznerSnapshotPolicyMutation) RemovedIDs(name string) []ent.Value {
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *HetznerSnapshotPolicyMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 0)
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *HetznerSnapshotPolicyMutation) EdgeCleared(name string) bool {
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *HetznerSnapshotPolicyMutation) ClearEdge(name string) error {
+	return fmt.Errorf("unknown HetznerSnapshotPolicy unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *HetznerSnapshotPolicyMutation) ResetEdge(name string) error {
+	return fmt.Errorf("unknown HetznerSnapshotPolicy edge %s", name)
 }
 
 // NocoDBBackupPolicyMutation represents an operation that mutates the NocoDBBackupPolicy nodes in the graph.

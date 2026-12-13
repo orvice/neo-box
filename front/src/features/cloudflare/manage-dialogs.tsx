@@ -74,7 +74,8 @@ export function Field({
 export type TextFieldSpec = {
   name: string
   label: string
-  hint?: string
+  /** Static text, or text that follows the other values as they are typed. */
+  hint?: string | ((text: Record<string, string>) => string | undefined)
   placeholder?: string
   initial?: string
   mono?: boolean
@@ -109,6 +110,7 @@ export function FormDialog({
   pendingLabel = 'Saving…',
   failureTitle = 'Not saved',
   what,
+  provider,
   fields,
   toggles = [],
   children,
@@ -122,6 +124,8 @@ export function FormDialog({
   failureTitle?: string
   /** What to check before trying again, for an unconfirmed change. */
   what: string
+  /** Who makes the change when it is not Cloudflare. */
+  provider?: string
   fields: TextFieldSpec[]
   toggles?: ToggleSpec[]
   children?: ReactNode
@@ -157,7 +161,7 @@ export function FormDialog({
       await run({ text: clean, on })
       onClose()
     } catch (err) {
-      setFailure(changeError(err, what))
+      setFailure(changeError(err, what, provider))
       setPending(false)
     }
   }
@@ -176,7 +180,7 @@ export function FormDialog({
               label={f.label}
               id={`field-${f.name}`}
               error={errors[f.name]}
-              hint={f.hint}
+              hint={typeof f.hint === 'function' ? f.hint(text) : f.hint}
             >
               <Input
                 id={`field-${f.name}`}
@@ -243,6 +247,7 @@ export function ConfirmChangeDialog({
   confirmLabel,
   pendingLabel = 'Working…',
   what,
+  provider,
   typeName,
   destructive = true,
   disabled = false,
@@ -255,6 +260,8 @@ export function ConfirmChangeDialog({
   confirmLabel: string
   pendingLabel?: string
   what: string
+  /** Who makes the change when it is not Cloudflare. */
+  provider?: string
   typeName?: string
   destructive?: boolean
   /** Keeps the confirm button off, e.g. while there is nothing to confirm. */
@@ -277,7 +284,7 @@ export function ConfirmChangeDialog({
       await run()
       onClose()
     } catch (err) {
-      setFailure(changeError(err, what))
+      setFailure(changeError(err, what, provider))
       setPending(false)
     }
   }

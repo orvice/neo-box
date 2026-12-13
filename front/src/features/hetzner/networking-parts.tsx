@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import {
   HetznerLoadBalancerHealthStatus,
   type HetznerFirewall,
@@ -5,6 +6,7 @@ import {
   type HetznerNetwork,
 } from '@/api/hetzner'
 import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
 import { DataTable, type Column } from '@/components/data-table'
 import {
   Card,
@@ -21,6 +23,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
+import { FirewallRulesDialog, FirewallTargetsDialog } from './firewall-editor'
 import { trafficQuotaLabel } from './format'
 import { LabelBadges } from './list-parts'
 import {
@@ -34,10 +37,21 @@ import {
   summarizeFirewallApplied,
 } from './networking'
 
-export function FirewallList({ firewalls }: { firewalls: HetznerFirewall[] }) {
+export function FirewallList({
+  connectionId,
+  firewalls,
+}: {
+  connectionId: string
+  firewalls: HetznerFirewall[]
+}) {
+  const [dialog, setDialog] = useState<{
+    kind: 'rules' | 'targets'
+    id: string
+  }>()
   if (firewalls.length === 0) {
     return null
   }
+  const open = firewalls.find((f) => f.id === dialog?.id)
   return (
     <ul className='space-y-4'>
       {firewalls.map((fw) => (
@@ -52,6 +66,22 @@ export function FirewallList({ firewalls }: { firewalls: HetznerFirewall[] }) {
                   </CardDescription>
                 </div>
                 <LabelBadges labels={fw.labels} />
+              </div>
+              <div className='flex flex-wrap gap-2 pt-2'>
+                <Button
+                  size='sm'
+                  variant='outline'
+                  onClick={() => setDialog({ kind: 'rules', id: fw.id })}
+                >
+                  Edit rules
+                </Button>
+                <Button
+                  size='sm'
+                  variant='outline'
+                  onClick={() => setDialog({ kind: 'targets', id: fw.id })}
+                >
+                  Applied to…
+                </Button>
               </div>
             </CardHeader>
             <CardContent>
@@ -98,6 +128,20 @@ export function FirewallList({ firewalls }: { firewalls: HetznerFirewall[] }) {
           </Card>
         </li>
       ))}
+      {open && dialog?.kind === 'rules' && (
+        <FirewallRulesDialog
+          connectionId={connectionId}
+          firewall={open}
+          onClose={() => setDialog(undefined)}
+        />
+      )}
+      {open && dialog?.kind === 'targets' && (
+        <FirewallTargetsDialog
+          connectionId={connectionId}
+          firewall={open}
+          onClose={() => setDialog(undefined)}
+        />
+      )}
     </ul>
   )
 }

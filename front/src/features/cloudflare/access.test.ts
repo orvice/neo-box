@@ -115,4 +115,20 @@ describe('changeError', () => {
       ).uncertain
     ).toBe(false)
   })
+
+  it('names the provider, and does not blame it for a form problem', () => {
+    const e = changeError(
+      new ConnectError('no answer', Code.Unknown),
+      'volumes',
+      'Hetzner'
+    )
+    expect(e.uncertain).toBe(true)
+    expect(e.message).toMatch(/^Hetzner did not confirm/)
+    expect(e.message).toMatch(/Check the volumes/)
+    // Found before anything was sent: not uncertain.
+    expect(changeError(new Error('Choose a server.'))).toEqual({
+      uncertain: false,
+      message: 'Choose a server.',
+    })
+  })
 })

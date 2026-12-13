@@ -31,6 +31,8 @@ type ImageFixture struct {
 	CreatedFrom *schema.ImageCreatedFrom
 	Status      string
 	Labels      map[string]string
+	// ProtectedDelete is the image's delete protection.
+	ProtectedDelete bool
 }
 
 // ServerFixture is fake server detail for name / private-net resolution.

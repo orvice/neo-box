@@ -1,19 +1,28 @@
 import {
   keepPreviousData,
   useIsFetching,
+  useMutation,
   useQuery,
   useQueryClient,
 } from '@tanstack/react-query'
 import {
   HetznerService,
+  type HetznerFirewallRuleChange,
+  type HetznerFirewallTarget,
   type HetznerImageType,
   type HetznerMetricsWindow,
+  type HetznerResourceKind,
+  type HetznerServerPowerAction,
 } from '@/gen/neobox/v1/hetzner_pb'
 import { makeClient } from './transport'
 
 export {
   HetznerFindingKind,
+  HetznerOperationStatus,
+  HetznerResourceKind,
+  HetznerServerPowerAction,
   HetznerFirewallDirection,
+  HetznerFirewallTargetSchema,
   HetznerImageType,
   HetznerIpType,
   HetznerLoadBalancerHealthStatus,
@@ -23,8 +32,12 @@ export {
   type GetHetznerServerResponse,
   type HetznerFinding,
   type HetznerFirewall,
+  type HetznerFirewallTarget,
   type HetznerFloatingIp,
   type HetznerImage,
+  type HetznerOperationResult,
+  type HetznerResourceOperation,
+  type HetznerSnapshotPolicy,
   type HetznerLoadBalancer,
   type HetznerMetricsSeries,
   type HetznerMonthlyCostEstimate,
@@ -95,7 +108,19 @@ const keys = {
     ['hetzner', connectionId, 'floating-ips', q] as const,
   sshKeys: (connectionId: string, q: ListQuery) =>
     ['hetzner', connectionId, 'ssh-keys', q] as const,
+  operations: (
+    connectionId: string,
+    kind: HetznerResourceKind,
+    resourceId: string,
+    page: number
+  ) => ['hetzner', connectionId, 'operations', kind, resourceId, page] as const,
+  policies: (connectionId: string) =>
+    ['hetzner', connectionId, 'snapshot-policies'] as const,
+  policy: (connectionId: string, serverId: string) =>
+    ['hetzner', connectionId, 'snapshot-policy', serverId] as const,
 }
+
+export const OPERATIONS_PAGE_SIZE = 25
 
 export function useHetznerOverview(connectionId: string, enabled = true) {
   return useQuery({
@@ -293,4 +318,182 @@ export function useRefreshHetzner(connectionId: string) {
 
 export function useHetznerFetching(connectionId: string) {
   return useIsFetching({ queryKey: keys.all(connectionId) })
+}
+
+export function useHetznerOperations(
+  connectionId: string,
+  kind: HetznerResourceKind,
+  resourceId: string,
+  page: number
+) {
+  return useQuery({
+    queryKey: keys.operations(connectionId, kind, resourceId, page),
+    queryFn: async () =>
+      await client.listHetznerResourceOperations({
+        connectionId,
+        resourceKind: kind,
+        resourceId,
+        offset: (page - 1) * OPERATIONS_PAGE_SIZE,
+        limit: OPERATIONS_PAGE_SIZE,
+      }),
+    placeholderData: keepPreviousData,
+    enabled: Boolean(connectionId),
+    retry: false,
+  })
+}
+
+export function useHetznerSnapshotPolicy(
+  connectionId: string,
+  serverId: string
+) {
+  return useQuery({
+    queryKey: keys.policy(connectionId, serverId),
+    queryFn: async () =>
+      (await client.getHetznerSnapshotPolicy({ connectionId, serverId }))
+        .policy ?? null,
+    enabled: Boolean(connectionId && serverId),
+    staleTime: STALE_MS,
+    retry: false,
+  })
+}
+
+export function useHetznerSnapshotPolicies(connectionId: string) {
+  return useQuery({
+    queryKey: keys.policies(connectionId),
+    queryFn: async () =>
+      (await client.listHetznerSnapshotPolicies({ connectionId })).policies,
+    enabled: Boolean(connectionId),
+    staleTime: STALE_MS,
+    retry: false,
+  })
+}
+
+export type SnapshotPolicyInput = {
+  enabled: boolean
+  cronExpr: string
+  retentionCount: number
+  descriptionPrefix: string
+}
+
+/**
+ * Every change to Hetzner resources. A change can leave anything stale (the
+ * resource, lists that show it, the operation log), so each one refreshes
+ * everything cached for the connection.
+ */
+export function useHetznerChanges(connectionId: string) {
+  const qc = useQueryClient()
+  const onSettled = () => qc.invalidateQueries({ queryKey: keys.all(connectionId) })
+  const opts = { onSettled }
+  return {
+    power: useMutation({
+      mutationFn: async (v: {
+        serverId: string
+        action: HetznerServerPowerAction
+      }) =>
+        (await client.powerHetznerServer({ connectionId, ...v })).result,
+      ...opts,
+    }),
+    setBackups: useMutation({
+      mutationFn: async (v: { serverId: string; enabled: boolean }) =>
+        (await client.setHetznerServerBackups({ connectionId, ...v })).result,
+      ...opts,
+    }),
+    setProtection: useMutation({
+      mutationFn: async (v: {
+        serverId: string
+        delete: boolean
+        rebuild: boolean
+      }) =>
+        (await client.setHetznerServerProtection({ connectionId, ...v }))
+          .result,
+      ...opts,
+    }),
+    updateServer: useMutation({
+      mutationFn: async (v: {
+        serverId: string
+        name: string
+        labels: Record<string, string>
+      }) => (await client.updateHetznerServer({ connectionId, ...v })).result,
+      ...opts,
+    }),
+    editFirewallRules: useMutation({
+      mutationFn: async (v: {
+        firewallId: string
+        changes: HetznerFirewallRuleChange[]
+      }) =>
+        (await client.editHetznerFirewallRules({ connectionId, ...v })).result,
+      ...opts,
+    }),
+    applyFirewall: useMutation({
+      mutationFn: async (v: {
+        firewallId: string
+        targets: HetznerFirewallTarget[]
+      }) => (await client.applyHetznerFirewall({ connectionId, ...v })).result,
+      ...opts,
+    }),
+    removeFirewall: useMutation({
+      mutationFn: async (v: {
+        firewallId: string
+        targets: HetznerFirewallTarget[]
+      }) =>
+        (await client.removeHetznerFirewall({ connectionId, ...v })).result,
+      ...opts,
+    }),
+    createSnapshot: useMutation({
+      mutationFn: async (v: {
+        serverId: string
+        description: string
+        labels: Record<string, string>
+      }) => (await client.createHetznerSnapshot({ connectionId, ...v })).result,
+      ...opts,
+    }),
+    deleteSnapshot: useMutation({
+      mutationFn: async (v: { imageId: string }) =>
+        (await client.deleteHetznerSnapshot({ connectionId, ...v })).result,
+      ...opts,
+    }),
+    attachVolume: useMutation({
+      mutationFn: async (v: {
+        volumeId: string
+        serverId: string
+        automount: boolean
+      }) => (await client.attachHetznerVolume({ connectionId, ...v })).result,
+      ...opts,
+    }),
+    detachVolume: useMutation({
+      mutationFn: async (v: { volumeId: string }) =>
+        (await client.detachHetznerVolume({ connectionId, ...v })).result,
+      ...opts,
+    }),
+    resizeVolume: useMutation({
+      mutationFn: async (v: { volumeId: string; sizeGb: bigint }) =>
+        (await client.resizeHetznerVolume({ connectionId, ...v })).result,
+      ...opts,
+    }),
+    createSshKey: useMutation({
+      mutationFn: async (v: {
+        name: string
+        publicKey: string
+        labels: Record<string, string>
+      }) => (await client.createHetznerSSHKey({ connectionId, ...v })).result,
+      ...opts,
+    }),
+    deleteSshKey: useMutation({
+      mutationFn: async (v: { sshKeyId: string }) =>
+        (await client.deleteHetznerSSHKey({ connectionId, ...v })).result,
+      ...opts,
+    }),
+    upsertPolicy: useMutation({
+      mutationFn: async (v: { serverId: string } & SnapshotPolicyInput) =>
+        (await client.upsertHetznerSnapshotPolicy({ connectionId, ...v }))
+          .policy,
+      ...opts,
+    }),
+    deletePolicy: useMutation({
+      mutationFn: async (v: { serverId: string }) => {
+        await client.deleteHetznerSnapshotPolicy({ connectionId, ...v })
+      },
+      ...opts,
+    }),
+  }
 }

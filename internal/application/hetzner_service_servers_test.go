@@ -12,6 +12,7 @@ import (
 	"go.orx.me/apps/neo-box/internal/hetzneracct"
 	connrepo "go.orx.me/apps/neo-box/internal/repo/connection"
 	connmemory "go.orx.me/apps/neo-box/internal/repo/connection/memory"
+	hzmemory "go.orx.me/apps/neo-box/internal/repo/hetzner/memory"
 	"go.orx.me/apps/neo-box/internal/secretbox"
 	neoboxv1 "go.orx.me/apps/neo-box/pkg/proto/neobox/v1"
 )
@@ -41,7 +42,7 @@ func newHZServersFixture(t *testing.T) (*hzServersFixture, *neoboxv1.Connection)
 		RetryBackoff: func(int) time.Duration { return time.Millisecond },
 		Limiter:      func() *rate.Limiter { return rate.NewLimiter(rate.Inf, 1) },
 		Now:          func() time.Time { return now },
-	}, svc)
+	}, hzmemory.New(), svc)
 	svc.Register(m.ConnectionProvider())
 
 	f := &hzFixture{api: api, conns: conns, svc: svc, connSrv: NewConnectionServiceServer(), srv: NewHetznerServiceServer()}

@@ -5,7 +5,9 @@ import { useHetznerServer } from '@/api/hetzner'
 import { Page, PageHeader, PageScroll } from '@/components/common/page-parts'
 import { Skeleton } from '@/components/ui/skeleton'
 import { ProblemAlert, RefreshButton } from './list-parts'
+import { ServerActionsCard } from './server-actions'
 import { ServerMetricsCharts } from './server-metrics-charts'
+import { SnapshotPolicyCard } from './snapshot-policy'
 import {
   ServerAddressesCard,
   ServerLabelsCard,
@@ -61,6 +63,10 @@ export function HetznerServerPage() {
               server={server}
               createdAt={detail.data?.server?.createdAt}
             />
+            <div className='grid gap-4 lg:grid-cols-2'>
+              <ServerActionsCard connectionId={connectionId} server={server} />
+              <SnapshotPolicyCard connectionId={connectionId} server={server} />
+            </div>
             <div className='grid gap-4 lg:grid-cols-2'>
               <ServerAddressesCard server={server} />
               <ServerTrafficCard server={server} />

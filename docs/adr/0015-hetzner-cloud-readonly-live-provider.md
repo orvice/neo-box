@@ -1,6 +1,7 @@
 # ADR 0015: Hetzner Cloud read-only live provider
 
-Status: accepted (2026-12-11)
+Status: accepted (2026-12-11); the read-only scope is extended by
+[ADR 0016](0016-hetzner-day-2-operations.md)
 
 ## Context
 

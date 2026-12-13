@@ -51,8 +51,14 @@ func (p provider) Verify(ctx context.Context, config, secret json.RawMessage) er
 	return nil
 }
 
-// Cleanup drops the in-memory rate limiter. Nothing changes at Hetzner.
-func (p provider) Cleanup(_ context.Context, c *connrepo.Connection) error {
+// Cleanup deletes the connection's operation log and snapshot policies,
+// stops their schedules and drops the in-memory rate limiter. Nothing changes
+// at Hetzner: snapshots taken earlier stay.
+func (p provider) Cleanup(ctx context.Context, c *connrepo.Connection) error {
+	p.m.unscheduleConnection(c.ID)
+	if err := p.m.repo.DeleteConnectionData(ctx, c.ID); err != nil {
+		return err
+	}
 	p.m.forget(c.ID)
 	return nil
 }

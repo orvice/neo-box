@@ -60,6 +60,63 @@ const (
 	// HetznerServiceListHetznerSSHKeysProcedure is the procedure name of the HetznerService's
 	// ListHetznerSSHKeys RPC.
 	HetznerServiceListHetznerSSHKeysProcedure = "/neobox.v1.HetznerService/ListHetznerSSHKeys"
+	// HetznerServicePowerHetznerServerProcedure is the procedure name of the HetznerService's
+	// PowerHetznerServer RPC.
+	HetznerServicePowerHetznerServerProcedure = "/neobox.v1.HetznerService/PowerHetznerServer"
+	// HetznerServiceSetHetznerServerBackupsProcedure is the procedure name of the HetznerService's
+	// SetHetznerServerBackups RPC.
+	HetznerServiceSetHetznerServerBackupsProcedure = "/neobox.v1.HetznerService/SetHetznerServerBackups"
+	// HetznerServiceSetHetznerServerProtectionProcedure is the procedure name of the HetznerService's
+	// SetHetznerServerProtection RPC.
+	HetznerServiceSetHetznerServerProtectionProcedure = "/neobox.v1.HetznerService/SetHetznerServerProtection"
+	// HetznerServiceUpdateHetznerServerProcedure is the procedure name of the HetznerService's
+	// UpdateHetznerServer RPC.
+	HetznerServiceUpdateHetznerServerProcedure = "/neobox.v1.HetznerService/UpdateHetznerServer"
+	// HetznerServiceEditHetznerFirewallRulesProcedure is the procedure name of the HetznerService's
+	// EditHetznerFirewallRules RPC.
+	HetznerServiceEditHetznerFirewallRulesProcedure = "/neobox.v1.HetznerService/EditHetznerFirewallRules"
+	// HetznerServiceApplyHetznerFirewallProcedure is the procedure name of the HetznerService's
+	// ApplyHetznerFirewall RPC.
+	HetznerServiceApplyHetznerFirewallProcedure = "/neobox.v1.HetznerService/ApplyHetznerFirewall"
+	// HetznerServiceRemoveHetznerFirewallProcedure is the procedure name of the HetznerService's
+	// RemoveHetznerFirewall RPC.
+	HetznerServiceRemoveHetznerFirewallProcedure = "/neobox.v1.HetznerService/RemoveHetznerFirewall"
+	// HetznerServiceCreateHetznerSnapshotProcedure is the procedure name of the HetznerService's
+	// CreateHetznerSnapshot RPC.
+	HetznerServiceCreateHetznerSnapshotProcedure = "/neobox.v1.HetznerService/CreateHetznerSnapshot"
+	// HetznerServiceDeleteHetznerSnapshotProcedure is the procedure name of the HetznerService's
+	// DeleteHetznerSnapshot RPC.
+	HetznerServiceDeleteHetznerSnapshotProcedure = "/neobox.v1.HetznerService/DeleteHetznerSnapshot"
+	// HetznerServiceAttachHetznerVolumeProcedure is the procedure name of the HetznerService's
+	// AttachHetznerVolume RPC.
+	HetznerServiceAttachHetznerVolumeProcedure = "/neobox.v1.HetznerService/AttachHetznerVolume"
+	// HetznerServiceDetachHetznerVolumeProcedure is the procedure name of the HetznerService's
+	// DetachHetznerVolume RPC.
+	HetznerServiceDetachHetznerVolumeProcedure = "/neobox.v1.HetznerService/DetachHetznerVolume"
+	// HetznerServiceResizeHetznerVolumeProcedure is the procedure name of the HetznerService's
+	// ResizeHetznerVolume RPC.
+	HetznerServiceResizeHetznerVolumeProcedure = "/neobox.v1.HetznerService/ResizeHetznerVolume"
+	// HetznerServiceCreateHetznerSSHKeyProcedure is the procedure name of the HetznerService's
+	// CreateHetznerSSHKey RPC.
+	HetznerServiceCreateHetznerSSHKeyProcedure = "/neobox.v1.HetznerService/CreateHetznerSSHKey"
+	// HetznerServiceDeleteHetznerSSHKeyProcedure is the procedure name of the HetznerService's
+	// DeleteHetznerSSHKey RPC.
+	HetznerServiceDeleteHetznerSSHKeyProcedure = "/neobox.v1.HetznerService/DeleteHetznerSSHKey"
+	// HetznerServiceGetHetznerSnapshotPolicyProcedure is the procedure name of the HetznerService's
+	// GetHetznerSnapshotPolicy RPC.
+	HetznerServiceGetHetznerSnapshotPolicyProcedure = "/neobox.v1.HetznerService/GetHetznerSnapshotPolicy"
+	// HetznerServiceListHetznerSnapshotPoliciesProcedure is the procedure name of the HetznerService's
+	// ListHetznerSnapshotPolicies RPC.
+	HetznerServiceListHetznerSnapshotPoliciesProcedure = "/neobox.v1.HetznerService/ListHetznerSnapshotPolicies"
+	// HetznerServiceUpsertHetznerSnapshotPolicyProcedure is the procedure name of the HetznerService's
+	// UpsertHetznerSnapshotPolicy RPC.
+	HetznerServiceUpsertHetznerSnapshotPolicyProcedure = "/neobox.v1.HetznerService/UpsertHetznerSnapshotPolicy"
+	// HetznerServiceDeleteHetznerSnapshotPolicyProcedure is the procedure name of the HetznerService's
+	// DeleteHetznerSnapshotPolicy RPC.
+	HetznerServiceDeleteHetznerSnapshotPolicyProcedure = "/neobox.v1.HetznerService/DeleteHetznerSnapshotPolicy"
+	// HetznerServiceListHetznerResourceOperationsProcedure is the procedure name of the
+	// HetznerService's ListHetznerResourceOperations RPC.
+	HetznerServiceListHetznerResourceOperationsProcedure = "/neobox.v1.HetznerService/ListHetznerResourceOperations"
 )
 
 var (
@@ -147,6 +204,139 @@ var (
 			Procedure:  HetznerServiceListHetznerSSHKeysProcedure,
 		}
 	})
+	hetznerServicePowerHetznerServerSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_neobox_v1_hetzner_proto.Services().ByName("HetznerService").Methods().ByName("PowerHetznerServer"),
+			Procedure:  HetznerServicePowerHetznerServerProcedure,
+		}
+	})
+	hetznerServiceSetHetznerServerBackupsSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_neobox_v1_hetzner_proto.Services().ByName("HetznerService").Methods().ByName("SetHetznerServerBackups"),
+			Procedure:  HetznerServiceSetHetznerServerBackupsProcedure,
+		}
+	})
+	hetznerServiceSetHetznerServerProtectionSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_neobox_v1_hetzner_proto.Services().ByName("HetznerService").Methods().ByName("SetHetznerServerProtection"),
+			Procedure:  HetznerServiceSetHetznerServerProtectionProcedure,
+		}
+	})
+	hetznerServiceUpdateHetznerServerSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_neobox_v1_hetzner_proto.Services().ByName("HetznerService").Methods().ByName("UpdateHetznerServer"),
+			Procedure:  HetznerServiceUpdateHetznerServerProcedure,
+		}
+	})
+	hetznerServiceEditHetznerFirewallRulesSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_neobox_v1_hetzner_proto.Services().ByName("HetznerService").Methods().ByName("EditHetznerFirewallRules"),
+			Procedure:  HetznerServiceEditHetznerFirewallRulesProcedure,
+		}
+	})
+	hetznerServiceApplyHetznerFirewallSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_neobox_v1_hetzner_proto.Services().ByName("HetznerService").Methods().ByName("ApplyHetznerFirewall"),
+			Procedure:  HetznerServiceApplyHetznerFirewallProcedure,
+		}
+	})
+	hetznerServiceRemoveHetznerFirewallSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_neobox_v1_hetzner_proto.Services().ByName("HetznerService").Methods().ByName("RemoveHetznerFirewall"),
+			Procedure:  HetznerServiceRemoveHetznerFirewallProcedure,
+		}
+	})
+	hetznerServiceCreateHetznerSnapshotSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_neobox_v1_hetzner_proto.Services().ByName("HetznerService").Methods().ByName("CreateHetznerSnapshot"),
+			Procedure:  HetznerServiceCreateHetznerSnapshotProcedure,
+		}
+	})
+	hetznerServiceDeleteHetznerSnapshotSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_neobox_v1_hetzner_proto.Services().ByName("HetznerService").Methods().ByName("DeleteHetznerSnapshot"),
+			Procedure:  HetznerServiceDeleteHetznerSnapshotProcedure,
+		}
+	})
+	hetznerServiceAttachHetznerVolumeSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_neobox_v1_hetzner_proto.Services().ByName("HetznerService").Methods().ByName("AttachHetznerVolume"),
+			Procedure:  HetznerServiceAttachHetznerVolumeProcedure,
+		}
+	})
+	hetznerServiceDetachHetznerVolumeSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_neobox_v1_hetzner_proto.Services().ByName("HetznerService").Methods().ByName("DetachHetznerVolume"),
+			Procedure:  HetznerServiceDetachHetznerVolumeProcedure,
+		}
+	})
+	hetznerServiceResizeHetznerVolumeSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_neobox_v1_hetzner_proto.Services().ByName("HetznerService").Methods().ByName("ResizeHetznerVolume"),
+			Procedure:  HetznerServiceResizeHetznerVolumeProcedure,
+		}
+	})
+	hetznerServiceCreateHetznerSSHKeySpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_neobox_v1_hetzner_proto.Services().ByName("HetznerService").Methods().ByName("CreateHetznerSSHKey"),
+			Procedure:  HetznerServiceCreateHetznerSSHKeyProcedure,
+		}
+	})
+	hetznerServiceDeleteHetznerSSHKeySpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_neobox_v1_hetzner_proto.Services().ByName("HetznerService").Methods().ByName("DeleteHetznerSSHKey"),
+			Procedure:  HetznerServiceDeleteHetznerSSHKeyProcedure,
+		}
+	})
+	hetznerServiceGetHetznerSnapshotPolicySpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_neobox_v1_hetzner_proto.Services().ByName("HetznerService").Methods().ByName("GetHetznerSnapshotPolicy"),
+			Procedure:  HetznerServiceGetHetznerSnapshotPolicyProcedure,
+		}
+	})
+	hetznerServiceListHetznerSnapshotPoliciesSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_neobox_v1_hetzner_proto.Services().ByName("HetznerService").Methods().ByName("ListHetznerSnapshotPolicies"),
+			Procedure:  HetznerServiceListHetznerSnapshotPoliciesProcedure,
+		}
+	})
+	hetznerServiceUpsertHetznerSnapshotPolicySpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_neobox_v1_hetzner_proto.Services().ByName("HetznerService").Methods().ByName("UpsertHetznerSnapshotPolicy"),
+			Procedure:  HetznerServiceUpsertHetznerSnapshotPolicyProcedure,
+		}
+	})
+	hetznerServiceDeleteHetznerSnapshotPolicySpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_neobox_v1_hetzner_proto.Services().ByName("HetznerService").Methods().ByName("DeleteHetznerSnapshotPolicy"),
+			Procedure:  HetznerServiceDeleteHetznerSnapshotPolicyProcedure,
+		}
+	})
+	hetznerServiceListHetznerResourceOperationsSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_neobox_v1_hetzner_proto.Services().ByName("HetznerService").Methods().ByName("ListHetznerResourceOperations"),
+			Procedure:  HetznerServiceListHetznerResourceOperationsProcedure,
+		}
+	})
 )
 
 // HetznerServiceClient is a client for the neobox.v1.HetznerService service.
@@ -170,6 +360,45 @@ type HetznerServiceClient interface {
 	ListHetznerPrimaryIPs(context.Context, *v1.ListHetznerPrimaryIPsRequest) (*v1.ListHetznerPrimaryIPsResponse, error)
 	ListHetznerFloatingIPs(context.Context, *v1.ListHetznerFloatingIPsRequest) (*v1.ListHetznerFloatingIPsResponse, error)
 	ListHetznerSSHKeys(context.Context, *v1.ListHetznerSSHKeysRequest) (*v1.ListHetznerSSHKeysResponse, error)
+	// PowerHetznerServer powers a server on, shuts it down gracefully,
+	// reboots it, cuts its power, or hard-resets it.
+	PowerHetznerServer(context.Context, *v1.PowerHetznerServerRequest) (*v1.PowerHetznerServerResponse, error)
+	// SetHetznerServerBackups enables or disables automatic backups.
+	SetHetznerServerBackups(context.Context, *v1.SetHetznerServerBackupsRequest) (*v1.SetHetznerServerBackupsResponse, error)
+	// SetHetznerServerProtection sets the delete and rebuild protection.
+	SetHetznerServerProtection(context.Context, *v1.SetHetznerServerProtectionRequest) (*v1.SetHetznerServerProtectionResponse, error)
+	// UpdateHetznerServer renames a server and replaces its labels.
+	UpdateHetznerServer(context.Context, *v1.UpdateHetznerServerRequest) (*v1.UpdateHetznerServerResponse, error)
+	// EditHetznerFirewallRules adds, updates and deletes rules of a firewall
+	// by reading it, applying the changes to the rules it has and writing the
+	// whole rule set back (SetRules) under a per-firewall lock. Rules the
+	// changes do not name stay as they are.
+	EditHetznerFirewallRules(context.Context, *v1.EditHetznerFirewallRulesRequest) (*v1.EditHetznerFirewallRulesResponse, error)
+	// ApplyHetznerFirewall applies a firewall to servers or label selectors.
+	ApplyHetznerFirewall(context.Context, *v1.ApplyHetznerFirewallRequest) (*v1.ApplyHetznerFirewallResponse, error)
+	// RemoveHetznerFirewall removes a firewall from servers or label selectors.
+	RemoveHetznerFirewall(context.Context, *v1.RemoveHetznerFirewallRequest) (*v1.RemoveHetznerFirewallResponse, error)
+	// CreateHetznerSnapshot takes a manual snapshot of a server.
+	CreateHetznerSnapshot(context.Context, *v1.CreateHetznerSnapshotRequest) (*v1.CreateHetznerSnapshotResponse, error)
+	// DeleteHetznerSnapshot deletes a snapshot image; other image types are
+	// refused.
+	DeleteHetznerSnapshot(context.Context, *v1.DeleteHetznerSnapshotRequest) (*v1.DeleteHetznerSnapshotResponse, error)
+	AttachHetznerVolume(context.Context, *v1.AttachHetznerVolumeRequest) (*v1.AttachHetznerVolumeResponse, error)
+	DetachHetznerVolume(context.Context, *v1.DetachHetznerVolumeRequest) (*v1.DetachHetznerVolumeResponse, error)
+	// ResizeHetznerVolume only grows a volume.
+	ResizeHetznerVolume(context.Context, *v1.ResizeHetznerVolumeRequest) (*v1.ResizeHetznerVolumeResponse, error)
+	CreateHetznerSSHKey(context.Context, *v1.CreateHetznerSSHKeyRequest) (*v1.CreateHetznerSSHKeyResponse, error)
+	DeleteHetznerSSHKey(context.Context, *v1.DeleteHetznerSSHKeyRequest) (*v1.DeleteHetznerSSHKeyResponse, error)
+	// Scheduled snapshot policies: one per server, run by Neo Box's in-process
+	// cron. Only snapshots labelled as Neo Box scheduled snapshots are ever
+	// pruned by retention.
+	GetHetznerSnapshotPolicy(context.Context, *v1.GetHetznerSnapshotPolicyRequest) (*v1.GetHetznerSnapshotPolicyResponse, error)
+	ListHetznerSnapshotPolicies(context.Context, *v1.ListHetznerSnapshotPoliciesRequest) (*v1.ListHetznerSnapshotPoliciesResponse, error)
+	UpsertHetznerSnapshotPolicy(context.Context, *v1.UpsertHetznerSnapshotPolicyRequest) (*v1.UpsertHetznerSnapshotPolicyResponse, error)
+	DeleteHetznerSnapshotPolicy(context.Context, *v1.DeleteHetznerSnapshotPolicyRequest) (*v1.DeleteHetznerSnapshotPolicyResponse, error)
+	// ListHetznerResourceOperations returns the log of changes started from
+	// Neo Box on this connection, newest first.
+	ListHetznerResourceOperations(context.Context, *v1.ListHetznerResourceOperationsRequest) (*v1.ListHetznerResourceOperationsResponse, error)
 }
 
 // NewHetznerServiceClient constructs a client for the neobox.v1.HetznerService service. Multiple
@@ -199,6 +428,45 @@ type HetznerServiceHandler interface {
 	ListHetznerPrimaryIPs(context.Context, *v1.ListHetznerPrimaryIPsRequest) (*v1.ListHetznerPrimaryIPsResponse, error)
 	ListHetznerFloatingIPs(context.Context, *v1.ListHetznerFloatingIPsRequest) (*v1.ListHetznerFloatingIPsResponse, error)
 	ListHetznerSSHKeys(context.Context, *v1.ListHetznerSSHKeysRequest) (*v1.ListHetznerSSHKeysResponse, error)
+	// PowerHetznerServer powers a server on, shuts it down gracefully,
+	// reboots it, cuts its power, or hard-resets it.
+	PowerHetznerServer(context.Context, *v1.PowerHetznerServerRequest) (*v1.PowerHetznerServerResponse, error)
+	// SetHetznerServerBackups enables or disables automatic backups.
+	SetHetznerServerBackups(context.Context, *v1.SetHetznerServerBackupsRequest) (*v1.SetHetznerServerBackupsResponse, error)
+	// SetHetznerServerProtection sets the delete and rebuild protection.
+	SetHetznerServerProtection(context.Context, *v1.SetHetznerServerProtectionRequest) (*v1.SetHetznerServerProtectionResponse, error)
+	// UpdateHetznerServer renames a server and replaces its labels.
+	UpdateHetznerServer(context.Context, *v1.UpdateHetznerServerRequest) (*v1.UpdateHetznerServerResponse, error)
+	// EditHetznerFirewallRules adds, updates and deletes rules of a firewall
+	// by reading it, applying the changes to the rules it has and writing the
+	// whole rule set back (SetRules) under a per-firewall lock. Rules the
+	// changes do not name stay as they are.
+	EditHetznerFirewallRules(context.Context, *v1.EditHetznerFirewallRulesRequest) (*v1.EditHetznerFirewallRulesResponse, error)
+	// ApplyHetznerFirewall applies a firewall to servers or label selectors.
+	ApplyHetznerFirewall(context.Context, *v1.ApplyHetznerFirewallRequest) (*v1.ApplyHetznerFirewallResponse, error)
+	// RemoveHetznerFirewall removes a firewall from servers or label selectors.
+	RemoveHetznerFirewall(context.Context, *v1.RemoveHetznerFirewallRequest) (*v1.RemoveHetznerFirewallResponse, error)
+	// CreateHetznerSnapshot takes a manual snapshot of a server.
+	CreateHetznerSnapshot(context.Context, *v1.CreateHetznerSnapshotRequest) (*v1.CreateHetznerSnapshotResponse, error)
+	// DeleteHetznerSnapshot deletes a snapshot image; other image types are
+	// refused.
+	DeleteHetznerSnapshot(context.Context, *v1.DeleteHetznerSnapshotRequest) (*v1.DeleteHetznerSnapshotResponse, error)
+	AttachHetznerVolume(context.Context, *v1.AttachHetznerVolumeRequest) (*v1.AttachHetznerVolumeResponse, error)
+	DetachHetznerVolume(context.Context, *v1.DetachHetznerVolumeRequest) (*v1.DetachHetznerVolumeResponse, error)
+	// ResizeHetznerVolume only grows a volume.
+	ResizeHetznerVolume(context.Context, *v1.ResizeHetznerVolumeRequest) (*v1.ResizeHetznerVolumeResponse, error)
+	CreateHetznerSSHKey(context.Context, *v1.CreateHetznerSSHKeyRequest) (*v1.CreateHetznerSSHKeyResponse, error)
+	DeleteHetznerSSHKey(context.Context, *v1.DeleteHetznerSSHKeyRequest) (*v1.DeleteHetznerSSHKeyResponse, error)
+	// Scheduled snapshot policies: one per server, run by Neo Box's in-process
+	// cron. Only snapshots labelled as Neo Box scheduled snapshots are ever
+	// pruned by retention.
+	GetHetznerSnapshotPolicy(context.Context, *v1.GetHetznerSnapshotPolicyRequest) (*v1.GetHetznerSnapshotPolicyResponse, error)
+	ListHetznerSnapshotPolicies(context.Context, *v1.ListHetznerSnapshotPoliciesRequest) (*v1.ListHetznerSnapshotPoliciesResponse, error)
+	UpsertHetznerSnapshotPolicy(context.Context, *v1.UpsertHetznerSnapshotPolicyRequest) (*v1.UpsertHetznerSnapshotPolicyResponse, error)
+	DeleteHetznerSnapshotPolicy(context.Context, *v1.DeleteHetznerSnapshotPolicyRequest) (*v1.DeleteHetznerSnapshotPolicyResponse, error)
+	// ListHetznerResourceOperations returns the log of changes started from
+	// Neo Box on this connection, newest first.
+	ListHetznerResourceOperations(context.Context, *v1.ListHetznerResourceOperationsRequest) (*v1.ListHetznerResourceOperationsResponse, error)
 }
 
 // RegisterHetznerServiceHandler registers svc as the neobox.v1.HetznerService implementation on
@@ -218,6 +486,25 @@ func RegisterHetznerServiceHandler(server *connect.Server, svc HetznerServiceHan
 		connect.Method{Spec: hetznerServiceListHetznerPrimaryIPsSpec(), Handler: adapter.listHetznerPrimaryIPs},
 		connect.Method{Spec: hetznerServiceListHetznerFloatingIPsSpec(), Handler: adapter.listHetznerFloatingIPs},
 		connect.Method{Spec: hetznerServiceListHetznerSSHKeysSpec(), Handler: adapter.listHetznerSSHKeys},
+		connect.Method{Spec: hetznerServicePowerHetznerServerSpec(), Handler: adapter.powerHetznerServer},
+		connect.Method{Spec: hetznerServiceSetHetznerServerBackupsSpec(), Handler: adapter.setHetznerServerBackups},
+		connect.Method{Spec: hetznerServiceSetHetznerServerProtectionSpec(), Handler: adapter.setHetznerServerProtection},
+		connect.Method{Spec: hetznerServiceUpdateHetznerServerSpec(), Handler: adapter.updateHetznerServer},
+		connect.Method{Spec: hetznerServiceEditHetznerFirewallRulesSpec(), Handler: adapter.editHetznerFirewallRules},
+		connect.Method{Spec: hetznerServiceApplyHetznerFirewallSpec(), Handler: adapter.applyHetznerFirewall},
+		connect.Method{Spec: hetznerServiceRemoveHetznerFirewallSpec(), Handler: adapter.removeHetznerFirewall},
+		connect.Method{Spec: hetznerServiceCreateHetznerSnapshotSpec(), Handler: adapter.createHetznerSnapshot},
+		connect.Method{Spec: hetznerServiceDeleteHetznerSnapshotSpec(), Handler: adapter.deleteHetznerSnapshot},
+		connect.Method{Spec: hetznerServiceAttachHetznerVolumeSpec(), Handler: adapter.attachHetznerVolume},
+		connect.Method{Spec: hetznerServiceDetachHetznerVolumeSpec(), Handler: adapter.detachHetznerVolume},
+		connect.Method{Spec: hetznerServiceResizeHetznerVolumeSpec(), Handler: adapter.resizeHetznerVolume},
+		connect.Method{Spec: hetznerServiceCreateHetznerSSHKeySpec(), Handler: adapter.createHetznerSSHKey},
+		connect.Method{Spec: hetznerServiceDeleteHetznerSSHKeySpec(), Handler: adapter.deleteHetznerSSHKey},
+		connect.Method{Spec: hetznerServiceGetHetznerSnapshotPolicySpec(), Handler: adapter.getHetznerSnapshotPolicy},
+		connect.Method{Spec: hetznerServiceListHetznerSnapshotPoliciesSpec(), Handler: adapter.listHetznerSnapshotPolicies},
+		connect.Method{Spec: hetznerServiceUpsertHetznerSnapshotPolicySpec(), Handler: adapter.upsertHetznerSnapshotPolicy},
+		connect.Method{Spec: hetznerServiceDeleteHetznerSnapshotPolicySpec(), Handler: adapter.deleteHetznerSnapshotPolicy},
+		connect.Method{Spec: hetznerServiceListHetznerResourceOperationsSpec(), Handler: adapter.listHetznerResourceOperations},
 	)
 }
 
@@ -270,6 +557,82 @@ func (UnimplementedHetznerServiceHandler) ListHetznerFloatingIPs(context.Context
 
 func (UnimplementedHetznerServiceHandler) ListHetznerSSHKeys(context.Context, *v1.ListHetznerSSHKeysRequest) (*v1.ListHetznerSSHKeysResponse, error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, "neobox.v1.HetznerService.ListHetznerSSHKeys is not implemented")
+}
+
+func (UnimplementedHetznerServiceHandler) PowerHetznerServer(context.Context, *v1.PowerHetznerServerRequest) (*v1.PowerHetznerServerResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "neobox.v1.HetznerService.PowerHetznerServer is not implemented")
+}
+
+func (UnimplementedHetznerServiceHandler) SetHetznerServerBackups(context.Context, *v1.SetHetznerServerBackupsRequest) (*v1.SetHetznerServerBackupsResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "neobox.v1.HetznerService.SetHetznerServerBackups is not implemented")
+}
+
+func (UnimplementedHetznerServiceHandler) SetHetznerServerProtection(context.Context, *v1.SetHetznerServerProtectionRequest) (*v1.SetHetznerServerProtectionResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "neobox.v1.HetznerService.SetHetznerServerProtection is not implemented")
+}
+
+func (UnimplementedHetznerServiceHandler) UpdateHetznerServer(context.Context, *v1.UpdateHetznerServerRequest) (*v1.UpdateHetznerServerResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "neobox.v1.HetznerService.UpdateHetznerServer is not implemented")
+}
+
+func (UnimplementedHetznerServiceHandler) EditHetznerFirewallRules(context.Context, *v1.EditHetznerFirewallRulesRequest) (*v1.EditHetznerFirewallRulesResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "neobox.v1.HetznerService.EditHetznerFirewallRules is not implemented")
+}
+
+func (UnimplementedHetznerServiceHandler) ApplyHetznerFirewall(context.Context, *v1.ApplyHetznerFirewallRequest) (*v1.ApplyHetznerFirewallResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "neobox.v1.HetznerService.ApplyHetznerFirewall is not implemented")
+}
+
+func (UnimplementedHetznerServiceHandler) RemoveHetznerFirewall(context.Context, *v1.RemoveHetznerFirewallRequest) (*v1.RemoveHetznerFirewallResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "neobox.v1.HetznerService.RemoveHetznerFirewall is not implemented")
+}
+
+func (UnimplementedHetznerServiceHandler) CreateHetznerSnapshot(context.Context, *v1.CreateHetznerSnapshotRequest) (*v1.CreateHetznerSnapshotResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "neobox.v1.HetznerService.CreateHetznerSnapshot is not implemented")
+}
+
+func (UnimplementedHetznerServiceHandler) DeleteHetznerSnapshot(context.Context, *v1.DeleteHetznerSnapshotRequest) (*v1.DeleteHetznerSnapshotResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "neobox.v1.HetznerService.DeleteHetznerSnapshot is not implemented")
+}
+
+func (UnimplementedHetznerServiceHandler) AttachHetznerVolume(context.Context, *v1.AttachHetznerVolumeRequest) (*v1.AttachHetznerVolumeResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "neobox.v1.HetznerService.AttachHetznerVolume is not implemented")
+}
+
+func (UnimplementedHetznerServiceHandler) DetachHetznerVolume(context.Context, *v1.DetachHetznerVolumeRequest) (*v1.DetachHetznerVolumeResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "neobox.v1.HetznerService.DetachHetznerVolume is not implemented")
+}
+
+func (UnimplementedHetznerServiceHandler) ResizeHetznerVolume(context.Context, *v1.ResizeHetznerVolumeRequest) (*v1.ResizeHetznerVolumeResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "neobox.v1.HetznerService.ResizeHetznerVolume is not implemented")
+}
+
+func (UnimplementedHetznerServiceHandler) CreateHetznerSSHKey(context.Context, *v1.CreateHetznerSSHKeyRequest) (*v1.CreateHetznerSSHKeyResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "neobox.v1.HetznerService.CreateHetznerSSHKey is not implemented")
+}
+
+func (UnimplementedHetznerServiceHandler) DeleteHetznerSSHKey(context.Context, *v1.DeleteHetznerSSHKeyRequest) (*v1.DeleteHetznerSSHKeyResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "neobox.v1.HetznerService.DeleteHetznerSSHKey is not implemented")
+}
+
+func (UnimplementedHetznerServiceHandler) GetHetznerSnapshotPolicy(context.Context, *v1.GetHetznerSnapshotPolicyRequest) (*v1.GetHetznerSnapshotPolicyResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "neobox.v1.HetznerService.GetHetznerSnapshotPolicy is not implemented")
+}
+
+func (UnimplementedHetznerServiceHandler) ListHetznerSnapshotPolicies(context.Context, *v1.ListHetznerSnapshotPoliciesRequest) (*v1.ListHetznerSnapshotPoliciesResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "neobox.v1.HetznerService.ListHetznerSnapshotPolicies is not implemented")
+}
+
+func (UnimplementedHetznerServiceHandler) UpsertHetznerSnapshotPolicy(context.Context, *v1.UpsertHetznerSnapshotPolicyRequest) (*v1.UpsertHetznerSnapshotPolicyResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "neobox.v1.HetznerService.UpsertHetznerSnapshotPolicy is not implemented")
+}
+
+func (UnimplementedHetznerServiceHandler) DeleteHetznerSnapshotPolicy(context.Context, *v1.DeleteHetznerSnapshotPolicyRequest) (*v1.DeleteHetznerSnapshotPolicyResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "neobox.v1.HetznerService.DeleteHetznerSnapshotPolicy is not implemented")
+}
+
+func (UnimplementedHetznerServiceHandler) ListHetznerResourceOperations(context.Context, *v1.ListHetznerResourceOperationsRequest) (*v1.ListHetznerResourceOperationsResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "neobox.v1.HetznerService.ListHetznerResourceOperations is not implemented")
 }
 
 type hetznerServiceClient struct {
@@ -367,6 +730,158 @@ func (c *hetznerServiceClient) ListHetznerFloatingIPs(ctx context.Context, req *
 func (c *hetznerServiceClient) ListHetznerSSHKeys(ctx context.Context, req *v1.ListHetznerSSHKeysRequest) (*v1.ListHetznerSSHKeysResponse, error) {
 	var res v1.ListHetznerSSHKeysResponse
 	if err := c.client.CallUnary(ctx, hetznerServiceListHetznerSSHKeysSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *hetznerServiceClient) PowerHetznerServer(ctx context.Context, req *v1.PowerHetznerServerRequest) (*v1.PowerHetznerServerResponse, error) {
+	var res v1.PowerHetznerServerResponse
+	if err := c.client.CallUnary(ctx, hetznerServicePowerHetznerServerSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *hetznerServiceClient) SetHetznerServerBackups(ctx context.Context, req *v1.SetHetznerServerBackupsRequest) (*v1.SetHetznerServerBackupsResponse, error) {
+	var res v1.SetHetznerServerBackupsResponse
+	if err := c.client.CallUnary(ctx, hetznerServiceSetHetznerServerBackupsSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *hetznerServiceClient) SetHetznerServerProtection(ctx context.Context, req *v1.SetHetznerServerProtectionRequest) (*v1.SetHetznerServerProtectionResponse, error) {
+	var res v1.SetHetznerServerProtectionResponse
+	if err := c.client.CallUnary(ctx, hetznerServiceSetHetznerServerProtectionSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *hetznerServiceClient) UpdateHetznerServer(ctx context.Context, req *v1.UpdateHetznerServerRequest) (*v1.UpdateHetznerServerResponse, error) {
+	var res v1.UpdateHetznerServerResponse
+	if err := c.client.CallUnary(ctx, hetznerServiceUpdateHetznerServerSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *hetznerServiceClient) EditHetznerFirewallRules(ctx context.Context, req *v1.EditHetznerFirewallRulesRequest) (*v1.EditHetznerFirewallRulesResponse, error) {
+	var res v1.EditHetznerFirewallRulesResponse
+	if err := c.client.CallUnary(ctx, hetznerServiceEditHetznerFirewallRulesSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *hetznerServiceClient) ApplyHetznerFirewall(ctx context.Context, req *v1.ApplyHetznerFirewallRequest) (*v1.ApplyHetznerFirewallResponse, error) {
+	var res v1.ApplyHetznerFirewallResponse
+	if err := c.client.CallUnary(ctx, hetznerServiceApplyHetznerFirewallSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *hetznerServiceClient) RemoveHetznerFirewall(ctx context.Context, req *v1.RemoveHetznerFirewallRequest) (*v1.RemoveHetznerFirewallResponse, error) {
+	var res v1.RemoveHetznerFirewallResponse
+	if err := c.client.CallUnary(ctx, hetznerServiceRemoveHetznerFirewallSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *hetznerServiceClient) CreateHetznerSnapshot(ctx context.Context, req *v1.CreateHetznerSnapshotRequest) (*v1.CreateHetznerSnapshotResponse, error) {
+	var res v1.CreateHetznerSnapshotResponse
+	if err := c.client.CallUnary(ctx, hetznerServiceCreateHetznerSnapshotSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *hetznerServiceClient) DeleteHetznerSnapshot(ctx context.Context, req *v1.DeleteHetznerSnapshotRequest) (*v1.DeleteHetznerSnapshotResponse, error) {
+	var res v1.DeleteHetznerSnapshotResponse
+	if err := c.client.CallUnary(ctx, hetznerServiceDeleteHetznerSnapshotSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *hetznerServiceClient) AttachHetznerVolume(ctx context.Context, req *v1.AttachHetznerVolumeRequest) (*v1.AttachHetznerVolumeResponse, error) {
+	var res v1.AttachHetznerVolumeResponse
+	if err := c.client.CallUnary(ctx, hetznerServiceAttachHetznerVolumeSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *hetznerServiceClient) DetachHetznerVolume(ctx context.Context, req *v1.DetachHetznerVolumeRequest) (*v1.DetachHetznerVolumeResponse, error) {
+	var res v1.DetachHetznerVolumeResponse
+	if err := c.client.CallUnary(ctx, hetznerServiceDetachHetznerVolumeSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *hetznerServiceClient) ResizeHetznerVolume(ctx context.Context, req *v1.ResizeHetznerVolumeRequest) (*v1.ResizeHetznerVolumeResponse, error) {
+	var res v1.ResizeHetznerVolumeResponse
+	if err := c.client.CallUnary(ctx, hetznerServiceResizeHetznerVolumeSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *hetznerServiceClient) CreateHetznerSSHKey(ctx context.Context, req *v1.CreateHetznerSSHKeyRequest) (*v1.CreateHetznerSSHKeyResponse, error) {
+	var res v1.CreateHetznerSSHKeyResponse
+	if err := c.client.CallUnary(ctx, hetznerServiceCreateHetznerSSHKeySpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *hetznerServiceClient) DeleteHetznerSSHKey(ctx context.Context, req *v1.DeleteHetznerSSHKeyRequest) (*v1.DeleteHetznerSSHKeyResponse, error) {
+	var res v1.DeleteHetznerSSHKeyResponse
+	if err := c.client.CallUnary(ctx, hetznerServiceDeleteHetznerSSHKeySpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *hetznerServiceClient) GetHetznerSnapshotPolicy(ctx context.Context, req *v1.GetHetznerSnapshotPolicyRequest) (*v1.GetHetznerSnapshotPolicyResponse, error) {
+	var res v1.GetHetznerSnapshotPolicyResponse
+	if err := c.client.CallUnary(ctx, hetznerServiceGetHetznerSnapshotPolicySpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *hetznerServiceClient) ListHetznerSnapshotPolicies(ctx context.Context, req *v1.ListHetznerSnapshotPoliciesRequest) (*v1.ListHetznerSnapshotPoliciesResponse, error) {
+	var res v1.ListHetznerSnapshotPoliciesResponse
+	if err := c.client.CallUnary(ctx, hetznerServiceListHetznerSnapshotPoliciesSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *hetznerServiceClient) UpsertHetznerSnapshotPolicy(ctx context.Context, req *v1.UpsertHetznerSnapshotPolicyRequest) (*v1.UpsertHetznerSnapshotPolicyResponse, error) {
+	var res v1.UpsertHetznerSnapshotPolicyResponse
+	if err := c.client.CallUnary(ctx, hetznerServiceUpsertHetznerSnapshotPolicySpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *hetznerServiceClient) DeleteHetznerSnapshotPolicy(ctx context.Context, req *v1.DeleteHetznerSnapshotPolicyRequest) (*v1.DeleteHetznerSnapshotPolicyResponse, error) {
+	var res v1.DeleteHetznerSnapshotPolicyResponse
+	if err := c.client.CallUnary(ctx, hetznerServiceDeleteHetznerSnapshotPolicySpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *hetznerServiceClient) ListHetznerResourceOperations(ctx context.Context, req *v1.ListHetznerResourceOperationsRequest) (*v1.ListHetznerResourceOperationsResponse, error) {
+	var res v1.ListHetznerResourceOperationsResponse
+	if err := c.client.CallUnary(ctx, hetznerServiceListHetznerResourceOperationsSpec(), req, &res); err != nil {
 		return nil, err
 	}
 	return &res, nil
@@ -512,6 +1027,234 @@ func (h hetznerServiceHandler) listHetznerSSHKeys(ctx context.Context, _ connect
 		return err
 	}
 	res, err := h.svc.ListHetznerSSHKeys(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h hetznerServiceHandler) powerHetznerServer(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.PowerHetznerServerRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.PowerHetznerServer(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h hetznerServiceHandler) setHetznerServerBackups(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.SetHetznerServerBackupsRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.SetHetznerServerBackups(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h hetznerServiceHandler) setHetznerServerProtection(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.SetHetznerServerProtectionRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.SetHetznerServerProtection(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h hetznerServiceHandler) updateHetznerServer(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.UpdateHetznerServerRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.UpdateHetznerServer(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h hetznerServiceHandler) editHetznerFirewallRules(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.EditHetznerFirewallRulesRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.EditHetznerFirewallRules(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h hetznerServiceHandler) applyHetznerFirewall(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.ApplyHetznerFirewallRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.ApplyHetznerFirewall(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h hetznerServiceHandler) removeHetznerFirewall(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.RemoveHetznerFirewallRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.RemoveHetznerFirewall(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h hetznerServiceHandler) createHetznerSnapshot(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.CreateHetznerSnapshotRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.CreateHetznerSnapshot(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h hetznerServiceHandler) deleteHetznerSnapshot(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.DeleteHetznerSnapshotRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.DeleteHetznerSnapshot(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h hetznerServiceHandler) attachHetznerVolume(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.AttachHetznerVolumeRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.AttachHetznerVolume(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h hetznerServiceHandler) detachHetznerVolume(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.DetachHetznerVolumeRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.DetachHetznerVolume(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h hetznerServiceHandler) resizeHetznerVolume(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.ResizeHetznerVolumeRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.ResizeHetznerVolume(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h hetznerServiceHandler) createHetznerSSHKey(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.CreateHetznerSSHKeyRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.CreateHetznerSSHKey(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h hetznerServiceHandler) deleteHetznerSSHKey(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.DeleteHetznerSSHKeyRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.DeleteHetznerSSHKey(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h hetznerServiceHandler) getHetznerSnapshotPolicy(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.GetHetznerSnapshotPolicyRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.GetHetznerSnapshotPolicy(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h hetznerServiceHandler) listHetznerSnapshotPolicies(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.ListHetznerSnapshotPoliciesRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.ListHetznerSnapshotPolicies(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h hetznerServiceHandler) upsertHetznerSnapshotPolicy(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.UpsertHetznerSnapshotPolicyRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.UpsertHetznerSnapshotPolicy(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h hetznerServiceHandler) deleteHetznerSnapshotPolicy(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.DeleteHetznerSnapshotPolicyRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.DeleteHetznerSnapshotPolicy(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h hetznerServiceHandler) listHetznerResourceOperations(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.ListHetznerResourceOperationsRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.ListHetznerResourceOperations(ctx, &req)
 	if err != nil {
 		return err
 	}

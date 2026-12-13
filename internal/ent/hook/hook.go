@@ -57,6 +57,30 @@ func (f ConnectionFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, 
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.ConnectionMutation", m)
 }
 
+// The HetznerResourceOperationFunc type is an adapter to allow the use of ordinary
+// function as HetznerResourceOperation mutator.
+type HetznerResourceOperationFunc func(context.Context, *ent.HetznerResourceOperationMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f HetznerResourceOperationFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.HetznerResourceOperationMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.HetznerResourceOperationMutation", m)
+}
+
+// The HetznerSnapshotPolicyFunc type is an adapter to allow the use of ordinary
+// function as HetznerSnapshotPolicy mutator.
+type HetznerSnapshotPolicyFunc func(context.Context, *ent.HetznerSnapshotPolicyMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f HetznerSnapshotPolicyFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.HetznerSnapshotPolicyMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.HetznerSnapshotPolicyMutation", m)
+}
+
 // The NocoDBBackupPolicyFunc type is an adapter to allow the use of ordinary
 // function as NocoDBBackupPolicy mutator.
 type NocoDBBackupPolicyFunc func(context.Context, *ent.NocoDBBackupPolicyMutation) (ent.Value, error)
