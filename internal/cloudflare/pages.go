@@ -27,12 +27,86 @@ type PagesBuildConfig struct {
 // PagesSource is the Git repository a project builds from; nil Source means
 // a Direct Upload project.
 type PagesSource struct {
-	Type   string `json:"type"`
-	Config struct {
-		Owner            string `json:"owner"`
-		RepoName         string `json:"repo_name"`
-		ProductionBranch string `json:"production_branch"`
-	} `json:"config"`
+	Type   string            `json:"type"`
+	Config PagesSourceConfig `json:"config"`
+}
+
+// Preview deployment settings of a Git project.
+const (
+	PagesPreviewAll    = "all"
+	PagesPreviewNone   = "none"
+	PagesPreviewCustom = "custom"
+)
+
+// PagesSourceConfig is a Git project's repository and auto-build policy.
+// The pointer and slice fields are nil when Cloudflare does not say. The
+// raw config is kept so that a read-modify-write keeps every key Neo Box
+// does not know.
+type PagesSourceConfig struct {
+	Owner            string
+	RepoName         string
+	ProductionBranch string
+
+	DeploymentsEnabled           *bool
+	ProductionDeploymentsEnabled *bool
+	// PreviewDeploymentSetting is "all", "none" or "custom"; empty when
+	// Cloudflare does not say.
+	PreviewDeploymentSetting string
+	PreviewBranchIncludes    []string
+	PreviewBranchExcludes    []string
+	PRCommentsEnabled        *bool
+	PathIncludes             []string
+	PathExcludes             []string
+
+	raw map[string]json.RawMessage
+}
+
+type pagesSourceConfigWire struct {
+	Owner                        string   `json:"owner"`
+	RepoName                     string   `json:"repo_name"`
+	ProductionBranch             string   `json:"production_branch"`
+	DeploymentsEnabled           *bool    `json:"deployments_enabled"`
+	ProductionDeploymentsEnabled *bool    `json:"production_deployments_enabled"`
+	PreviewDeploymentSetting     string   `json:"preview_deployment_setting"`
+	PreviewBranchIncludes        []string `json:"preview_branch_includes"`
+	PreviewBranchExcludes        []string `json:"preview_branch_excludes"`
+	PRCommentsEnabled            *bool    `json:"pr_comments_enabled"`
+	PathIncludes                 []string `json:"path_includes"`
+	PathExcludes                 []string `json:"path_excludes"`
+}
+
+func (c *PagesSourceConfig) UnmarshalJSON(b []byte) error {
+	var w pagesSourceConfigWire
+	if err := json.Unmarshal(b, &w); err != nil {
+		return err
+	}
+	var raw map[string]json.RawMessage
+	if err := json.Unmarshal(b, &raw); err != nil {
+		return err
+	}
+	*c = PagesSourceConfig{
+		Owner: w.Owner, RepoName: w.RepoName, ProductionBranch: w.ProductionBranch,
+		DeploymentsEnabled: w.DeploymentsEnabled, ProductionDeploymentsEnabled: w.ProductionDeploymentsEnabled,
+		PreviewDeploymentSetting: w.PreviewDeploymentSetting,
+		PreviewBranchIncludes:    w.PreviewBranchIncludes, PreviewBranchExcludes: w.PreviewBranchExcludes,
+		PRCommentsEnabled: w.PRCommentsEnabled, PathIncludes: w.PathIncludes, PathExcludes: w.PathExcludes,
+		raw: raw,
+	}
+	return nil
+}
+
+// PatchBody is the whole source config as it should be sent after setting
+// the given keys: every key Cloudflare returned stays, so a partial update
+// cannot reset what it leaves out.
+func (c PagesSourceConfig) PatchBody(set map[string]any) map[string]any {
+	out := make(map[string]any, len(c.raw)+len(set))
+	for k, v := range c.raw {
+		out[k] = v
+	}
+	for k, v := range set {
+		out[k] = v
+	}
+	return out
 }
 
 // PagesEnvVar is an environment variable. Value is empty for secrets:
@@ -135,6 +209,25 @@ func (d PagesDeploymentConfigs) Environment(env string) PagesEnvironmentConfig {
 		return d.Preview
 	}
 	return d.Production
+}
+
+// EditPagesSource sends a partial update of a Git project's source config
+// (PATCH). The type goes along so that Cloudflare keeps the connection.
+func (c *Client) EditPagesSource(ctx context.Context, accountID, project, sourceType string, config map[string]any) (*PagesProject, error) {
+	return c.EditPagesProject(ctx, accountID, project, map[string]any{
+		"source": map[string]any{"type": sourceType, "config": config},
+	})
+}
+
+// TriggerPagesDeployment starts a new deployment of a Git project from the
+// latest commit of a branch. Nothing is uploaded: Cloudflare pulls the
+// commit itself.
+func (c *Client) TriggerPagesDeployment(ctx context.Context, accountID, project, branch string) (*PagesDeployment, error) {
+	var out PagesDeployment
+	if err := c.sendForm(ctx, http.MethodPost, pagesPath(accountID, project)+"/deployments", map[string]string{"branch": branch}, &out); err != nil {
+		return nil, err
+	}
+	return &out, nil
 }
 
 func (c *Client) GetPagesProject(ctx context.Context, accountID, project string) (*PagesProject, error) {

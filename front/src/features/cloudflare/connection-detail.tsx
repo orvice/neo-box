@@ -30,8 +30,14 @@ import {
   RefreshButton,
   SearchBox,
 } from './list-parts'
-import { branchProblem, projectNameProblem } from './manage'
+import {
+  branchProblem,
+  latestProductionBadge,
+  projectNameProblem,
+  projectSource,
+} from './manage'
 import { FormDialog } from './manage-dialogs'
+import { formatTime } from './tunnels'
 import { TunnelsTab } from './tunnels-tab'
 
 const PAGE_SIZE = 20
@@ -294,6 +300,41 @@ function PagesTab({ connectionId }: { connectionId: string }) {
           {p.name}
         </Link>
       ),
+    },
+    {
+      header: 'Source',
+      cell: (p) => (
+        <div className='min-w-0 text-xs'>
+          <div className='font-mono break-all'>{projectSource(p)}</div>
+          {p.productionBranch && (
+            <div className='text-muted-foreground'>
+              Branch {p.productionBranch}
+            </div>
+          )}
+        </div>
+      ),
+    },
+    {
+      header: 'Production',
+      cell: (p) => {
+        const badge = latestProductionBadge(p)
+        if (!badge)
+          return (
+            <span className='text-xs text-muted-foreground'>
+              No deployments
+            </span>
+          )
+        return (
+          <div className='space-y-1'>
+            <Badge className={badge.className}>{badge.label}</Badge>
+            {p.latestProductionDeployment?.createdAt && (
+              <div className='text-xs text-muted-foreground'>
+                {formatTime(p.latestProductionDeployment.createdAt)}
+              </div>
+            )}
+          </div>
+        )
+      },
     },
     {
       header: 'Addresses',

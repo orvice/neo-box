@@ -104,7 +104,13 @@ type PagesProject struct {
 	ProductionBranch   string
 	FailDomainsRequest bool
 	// Repo makes it a Git project ("owner/name"); empty is Direct Upload.
-	Repo                                  string
+	Repo string
+	// SourceConfig holds the rest of a Git project's source.config
+	// (deployments_enabled, preview_deployment_setting, path_includes, ...,
+	// and keys the app does not know); PATCHes merge into it.
+	SourceConfig map[string]any
+	// Triggered lists the branches of manual deployments received.
+	Triggered                             []string
 	BuildCommand, DestinationDir, RootDir string
 	ProductionEnv, PreviewEnv             map[string]EnvVar
 	Deployments                           []*PagesDeployment
@@ -355,7 +361,17 @@ func notFound(w http.ResponseWriter, path string) {
 func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
 	path := strings.TrimPrefix(r.URL.Path, "/client/v4")
 	var body map[string]any
-	if r.Body != nil && r.Method != http.MethodGet {
+	if strings.HasPrefix(r.Header.Get("Content-Type"), "multipart/form-data") {
+		// Text fields only; the fake has no file uploads.
+		if err := r.ParseMultipartForm(1 << 20); err == nil && r.MultipartForm != nil {
+			body = map[string]any{}
+			for k, v := range r.MultipartForm.Value {
+				if len(v) > 0 {
+					body[k] = v[0]
+				}
+			}
+		}
+	} else if r.Body != nil && r.Method != http.MethodGet {
 		var raw json.RawMessage
 		_ = json.NewDecoder(r.Body).Decode(&raw)
 		if err := json.Unmarshal(raw, &body); err != nil {
@@ -778,8 +794,11 @@ func (s *Server) pages(w http.ResponseWriter, r *http.Request, tok *Token, parts
 				"name": p.Name, "subdomain": p.Subdomain, "domains": p.Domains,
 				"production_branch": p.ProductionBranch, "created_on": "2026-08-01T00:00:00Z",
 			}
-			if p.CanonicalURL != "" {
-				item["canonical_deployment"] = map[string]any{"url": p.CanonicalURL}
+			if cd := canonicalJSON(p); cd != nil {
+				item["canonical_deployment"] = cd
+			}
+			if src := sourceJSON(p); src != nil {
+				item["source"] = src
 			}
 			out = append(out, item)
 		}

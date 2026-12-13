@@ -736,3 +736,389 @@ func (a *Account) DeletePagesEnvVar(ctx context.Context, actor Actor, project, e
 		},
 	})
 }
+
+// --- Git build policy and manual deployments ---
+
+// PagesGitBuildUpdate is a partial change to a Git project's auto-build
+// policy: nil fields stay as they are. The repository and its production
+// branch are never touched.
+type PagesGitBuildUpdate struct {
+	DeploymentsEnabled           *bool
+	ProductionDeploymentsEnabled *bool
+	PreviewDeploymentSetting     *string
+	PreviewBranchIncludes        *[]string
+	PreviewBranchExcludes        *[]string
+	PRCommentsEnabled            *bool
+	PathIncludes                 *[]string
+	PathExcludes                 *[]string
+}
+
+func (u PagesGitBuildUpdate) empty() bool {
+	return u.DeploymentsEnabled == nil && u.ProductionDeploymentsEnabled == nil && u.PreviewDeploymentSetting == nil &&
+		u.PreviewBranchIncludes == nil && u.PreviewBranchExcludes == nil && u.PRCommentsEnabled == nil &&
+		u.PathIncludes == nil && u.PathExcludes == nil
+}
+
+func boolState(v *bool) any {
+	if v == nil {
+		return nil
+	}
+	return *v
+}
+
+func listState(v []string) any {
+	out := make([]any, len(v))
+	for i, s := range v {
+		out[i] = s
+	}
+	return out
+}
+
+// gitBuildOf is what the log keeps of a Git project's auto-build policy.
+func gitBuildOf(c cloudflare.PagesSourceConfig) map[string]any {
+	return map[string]any{
+		"deployments_enabled":            boolState(c.DeploymentsEnabled),
+		"production_deployments_enabled": boolState(c.ProductionDeploymentsEnabled),
+		"preview_deployment_setting":     c.PreviewDeploymentSetting,
+		"preview_branch_includes":        listState(c.PreviewBranchIncludes),
+		"preview_branch_excludes":        listState(c.PreviewBranchExcludes),
+		"pr_comments_enabled":            boolState(c.PRCommentsEnabled),
+		"path_includes":                  listState(c.PathIncludes),
+		"path_excludes":                  listState(c.PathExcludes),
+	}
+}
+
+// UpdatePagesGitBuildConfig changes a Git project's auto-build policy: pause
+// or resume builds, preview deployments and their branch filters, PR
+// comments, and the paths that trigger a build. The whole source config is
+// read and sent back with the change, so nothing else in it is lost, and the
+// production branch is not touched. A Direct Upload project has no policy.
+func (a *Account) UpdatePagesGitBuildConfig(ctx context.Context, actor Actor, project string, in PagesGitBuildUpdate) (*OperationResult, error) {
+	if in.empty() {
+		return nil, &cloudflare.FieldError{Field: "git_build", Message: "nothing to change"}
+	}
+	if in.PreviewDeploymentSetting != nil {
+		v := strings.TrimSpace(*in.PreviewDeploymentSetting)
+		in.PreviewDeploymentSetting = &v
+		if err := cloudflare.ValidatePreviewDeploymentSetting(v); err != nil {
+			return nil, err
+		}
+	}
+	for _, l := range []struct {
+		field string
+		v     **[]string
+	}{
+		{"preview_branch_includes", &in.PreviewBranchIncludes}, {"preview_branch_excludes", &in.PreviewBranchExcludes},
+		{"path_includes", &in.PathIncludes}, {"path_excludes", &in.PathExcludes},
+	} {
+		if *l.v == nil {
+			continue
+		}
+		n, err := cloudflare.NormalizeGitPatterns(l.field, **l.v)
+		if err != nil {
+			return nil, err
+		}
+		*l.v = &n
+	}
+
+	defer a.pagesLock(project)()
+	cur, err := a.api.GetPagesProject(ctx, a.ID, project)
+	if err != nil {
+		return nil, a.pagesError(ctx, err, "read this Pages project", pagesReadPermission)
+	}
+	if cur.Source == nil {
+		return nil, ErrNotGitProject
+	}
+	cfg := cur.Source.Config
+	next := cfg
+	set := map[string]any{}
+	if in.DeploymentsEnabled != nil {
+		v := *in.DeploymentsEnabled
+		next.DeploymentsEnabled, set["deployments_enabled"] = &v, v
+	}
+	if in.ProductionDeploymentsEnabled != nil {
+		v := *in.ProductionDeploymentsEnabled
+		next.ProductionDeploymentsEnabled, set["production_deployments_enabled"] = &v, v
+	}
+	if in.PreviewDeploymentSetting != nil {
+		next.PreviewDeploymentSetting, set["preview_deployment_setting"] = *in.PreviewDeploymentSetting, *in.PreviewDeploymentSetting
+	}
+	if in.PreviewBranchIncludes != nil {
+		next.PreviewBranchIncludes, set["preview_branch_includes"] = *in.PreviewBranchIncludes, *in.PreviewBranchIncludes
+	}
+	if in.PreviewBranchExcludes != nil {
+		next.PreviewBranchExcludes, set["preview_branch_excludes"] = *in.PreviewBranchExcludes, *in.PreviewBranchExcludes
+	}
+	if in.PRCommentsEnabled != nil {
+		v := *in.PRCommentsEnabled
+		next.PRCommentsEnabled, set["pr_comments_enabled"] = &v, v
+	}
+	if in.PathIncludes != nil {
+		next.PathIncludes, set["path_includes"] = *in.PathIncludes, *in.PathIncludes
+	}
+	if in.PathExcludes != nil {
+		next.PathExcludes, set["path_excludes"] = *in.PathExcludes, *in.PathExcludes
+	}
+	before, after := gitBuildOf(cfg), gitBuildOf(next)
+	if jsonEqual(before, after) {
+		return noChange(), nil
+	}
+	sourceType := cur.Source.Type
+	body := cfg.PatchBody(set)
+	return a.operate(ctx, actor, resourceChange{
+		kind: cfrepo.KindPages, resource: project, action: "update_git_build_config",
+		before: before, requested: after,
+		what: "change this Pages project's build triggers", permission: pagesEditPermission,
+		send: func(ctx context.Context) (map[string]any, error) {
+			p, err := a.api.EditPagesSource(ctx, a.ID, project, sourceType, body)
+			if err != nil {
+				return nil, err
+			}
+			if p.Source == nil {
+				return after, nil
+			}
+			return gitBuildOf(p.Source.Config), nil
+		},
+	})
+}
+
+// PagesTriggerResult is a manually started deployment.
+type PagesTriggerResult struct {
+	*OperationResult
+	Branch string
+	// DeploymentID is the new deployment's ID, "" when Cloudflare sent none.
+	DeploymentID string
+}
+
+// TriggerPagesDeployment starts a new build of a Git project from the
+// latest commit of a branch (the production branch when branch is empty).
+// Cloudflare pulls the commit itself: nothing is uploaded. A Direct Upload
+// project is refused.
+func (a *Account) TriggerPagesDeployment(ctx context.Context, actor Actor, project, branch string) (*PagesTriggerResult, error) {
+	branch = strings.TrimSpace(branch)
+	if branch != "" {
+		if err := cloudflare.ValidateTriggerBranch(branch); err != nil {
+			return nil, err
+		}
+	}
+	cur, err := a.api.GetPagesProject(ctx, a.ID, project)
+	if err != nil {
+		return nil, a.pagesError(ctx, err, "read this Pages project", pagesReadPermission)
+	}
+	if cur.Source == nil {
+		return nil, ErrNotGitProject
+	}
+	if branch == "" {
+		branch = cur.ProductionBranch
+	}
+	if branch == "" {
+		return nil, &cloudflare.FieldError{Field: "branch", Message: "is required: the project has no production branch"}
+	}
+	out := &PagesTriggerResult{Branch: branch}
+	res, err := a.operate(ctx, actor, resourceChange{
+		kind: cfrepo.KindPages, resource: project, action: "trigger_deployment", target: branch,
+		requested: map[string]any{"branch": branch, "production": branch == cur.ProductionBranch},
+		what:      "start deployments of this Pages project", permission: pagesEditPermission,
+		send: func(ctx context.Context) (map[string]any, error) {
+			d, err := a.api.TriggerPagesDeployment(ctx, a.ID, project, branch)
+			if err != nil {
+				return nil, err
+			}
+			out.DeploymentID = d.ID
+			return deploymentState(d), nil
+		},
+	})
+	if err != nil {
+		return nil, err
+	}
+	out.OperationResult = res
+	return out, nil
+}
+
+// --- Bulk environment variables ---
+
+// PagesEnvVarInput is one variable of a bulk write. Value is write-only.
+type PagesEnvVarInput struct {
+	Name   string
+	Value  string
+	Secret bool
+}
+
+func envVarType(secret bool) string {
+	if secret {
+		return cloudflare.PagesEnvSecret
+	}
+	return cloudflare.PagesEnvPlainText
+}
+
+// envVarsPatch is the PATCH body setting variables of one environment.
+func envVarsPatch(env string, vars map[string]any) map[string]any {
+	return map[string]any{"deployment_configs": map[string]any{env: map[string]any{"env_vars": vars}}}
+}
+
+// SetPagesEnvVars sets several variables of one environment in one write,
+// each as plain text or as a secret. Every name and value is checked before
+// anything is sent. The log keeps names, types and the count, never a
+// value.
+func (a *Account) SetPagesEnvVars(ctx context.Context, actor Actor, project, environment string, in []PagesEnvVarInput) (*OperationResult, error) {
+	if err := validPagesEnv(environment); err != nil {
+		return nil, err
+	}
+	if len(in) == 0 {
+		return nil, &cloudflare.FieldError{Field: "variables", Message: "at least one variable is required"}
+	}
+	if len(in) > cloudflare.MaxPagesEnvVarsPerBatch {
+		return nil, &cloudflare.FieldError{Field: "variables", Message: fmt.Sprintf("at most %d variables at a time", cloudflare.MaxPagesEnvVarsPerBatch)}
+	}
+	seen := map[string]bool{}
+	for i := range in {
+		in[i].Name = strings.TrimSpace(in[i].Name)
+		if err := cloudflare.ValidateBindingName(in[i].Name); err != nil {
+			return nil, &cloudflare.FieldError{Field: fmt.Sprintf("variables[%d].name", i), Message: err.(*cloudflare.FieldError).Message}
+		}
+		if seen[in[i].Name] {
+			return nil, &cloudflare.FieldError{Field: fmt.Sprintf("variables[%d].name", i), Message: fmt.Sprintf("%s is listed twice", in[i].Name)}
+		}
+		seen[in[i].Name] = true
+		if err := cloudflare.ValidateSecretValue(in[i].Value); err != nil {
+			return nil, &cloudflare.FieldError{Field: fmt.Sprintf("variables[%d].value", i), Message: fmt.Sprintf("of %s: %s", in[i].Name, err.(*cloudflare.FieldError).Message)}
+		}
+	}
+	sort.Slice(in, func(i, j int) bool { return in[i].Name < in[j].Name })
+
+	defer a.pagesLock(project)()
+	cur, err := a.api.GetPagesProject(ctx, a.ID, project)
+	if err != nil {
+		return nil, a.pagesError(ctx, err, "read this Pages project", pagesReadPermission)
+	}
+	existing := cur.DeploymentConfigs.Environment(environment).EnvVars
+	patchVars := make(map[string]any, len(in))
+	before := map[string]any{}
+	vars := make([]any, 0, len(in))
+	for _, v := range in {
+		typ := envVarType(v.Secret)
+		patchVars[v.Name] = cloudflare.PagesEnvVar{Type: typ, Value: v.Value}
+		vars = append(vars, map[string]any{"name": v.Name, "type": typ})
+		if old := existing[v.Name]; old != nil {
+			before[v.Name] = old.Type
+		}
+	}
+	requested := map[string]any{"environment": environment, "count": len(in), "variables": vars}
+	return a.operate(ctx, actor, resourceChange{
+		kind: cfrepo.KindPages, resource: project, action: "set_env_vars", target: environment,
+		before: map[string]any{"existing": before}, requested: requested,
+		what: "change this Pages project's environment variables", permission: pagesEditPermission,
+		send: func(ctx context.Context) (map[string]any, error) {
+			_, err := a.api.EditPagesProject(ctx, a.ID, project, envVarsPatch(environment, patchVars))
+			return requested, err
+		},
+	})
+}
+
+// PagesEnvVarSyncPlan is what copying one environment's plain text
+// variables to the other adds and overwrites. Secrets are never copied.
+type PagesEnvVarSyncPlan struct {
+	Added       []string
+	Overwritten []string
+	// SkippedSecrets are the source's secrets; KeptSecrets are target
+	// secrets that a plain text variable of the same name would replace
+	// and that stay as they are.
+	SkippedSecrets []string
+	KeptSecrets    []string
+	Unchanged      int
+
+	values map[string]string
+}
+
+func planEnvVarSync(src, dst map[string]*cloudflare.PagesEnvVar) *PagesEnvVarSyncPlan {
+	plan := &PagesEnvVarSyncPlan{values: map[string]string{}}
+	names := make([]string, 0, len(src))
+	for n := range src {
+		names = append(names, n)
+	}
+	sort.Strings(names)
+	for _, n := range names {
+		v := src[n]
+		if v == nil {
+			continue
+		}
+		if v.Type != cloudflare.PagesEnvPlainText {
+			plan.SkippedSecrets = append(plan.SkippedSecrets, n)
+			continue
+		}
+		old := dst[n]
+		switch {
+		case old == nil:
+			plan.Added = append(plan.Added, n)
+		case old.Type != cloudflare.PagesEnvPlainText:
+			plan.KeptSecrets = append(plan.KeptSecrets, n)
+			continue
+		case old.Value == v.Value:
+			plan.Unchanged++
+			continue
+		default:
+			plan.Overwritten = append(plan.Overwritten, n)
+		}
+		plan.values[n] = v.Value
+	}
+	return plan
+}
+
+// PagesEnvVarSyncResult is a sync that was planned and, unless it was a dry
+// run, applied.
+type PagesEnvVarSyncResult struct {
+	*OperationResult
+	Plan *PagesEnvVarSyncPlan
+	// Applied is false for a dry run and when there was nothing to copy.
+	Applied bool
+}
+
+// SyncPagesEnvVars copies the plain text variables of one environment to
+// the other, adding the missing ones and overwriting the different ones;
+// secrets are skipped (their values are unreadable) and a secret of the
+// target is never replaced. With dryRun nothing is written or logged.
+func (a *Account) SyncPagesEnvVars(ctx context.Context, actor Actor, project, from, to string, dryRun bool) (*PagesEnvVarSyncResult, error) {
+	if err := validPagesEnv(from); err != nil {
+		return nil, err
+	}
+	if err := validPagesEnv(to); err != nil {
+		return nil, err
+	}
+	if from == to {
+		return nil, &cloudflare.FieldError{Field: "environment", Message: "source and target must be different environments"}
+	}
+	defer a.pagesLock(project)()
+	cur, err := a.api.GetPagesProject(ctx, a.ID, project)
+	if err != nil {
+		return nil, a.pagesError(ctx, err, "read this Pages project", pagesReadPermission)
+	}
+	plan := planEnvVarSync(cur.DeploymentConfigs.Environment(from).EnvVars, cur.DeploymentConfigs.Environment(to).EnvVars)
+	out := &PagesEnvVarSyncResult{Plan: plan}
+	changed := len(plan.Added) + len(plan.Overwritten)
+	if dryRun || changed == 0 {
+		out.OperationResult = noChange()
+		return out, nil
+	}
+	patchVars := make(map[string]any, changed)
+	for _, n := range append(append([]string{}, plan.Added...), plan.Overwritten...) {
+		patchVars[n] = cloudflare.PagesEnvVar{Type: cloudflare.PagesEnvPlainText, Value: plan.values[n]}
+	}
+	requested := map[string]any{
+		"from": from, "to": to, "count": changed,
+		"added": toAny(plan.Added), "overwritten": toAny(plan.Overwritten), "skipped_secrets": toAny(plan.SkippedSecrets),
+	}
+	res, err := a.operate(ctx, actor, resourceChange{
+		kind: cfrepo.KindPages, resource: project, action: "sync_env_vars", target: from + "->" + to,
+		requested: requested,
+		what:      "change this Pages project's environment variables", permission: pagesEditPermission,
+		send: func(ctx context.Context) (map[string]any, error) {
+			_, err := a.api.EditPagesProject(ctx, a.ID, project, envVarsPatch(to, patchVars))
+			return requested, err
+		},
+	})
+	if err != nil {
+		return nil, err
+	}
+	out.OperationResult, out.Applied = res, true
+	return out, nil
+}

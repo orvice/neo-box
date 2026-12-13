@@ -463,6 +463,8 @@ type PagesProjectState struct {
 	PreviewRuntime            PagesRuntime
 	DomainRetries             map[string]int
 	DomainStatus              map[string]string
+	SourceConfig              map[string]any
+	Triggered                 []string
 }
 
 func (s *Server) project(account, name string) *PagesProject {
@@ -488,6 +490,7 @@ func (s *Server) Project(account, name string) PagesProjectState {
 		ProductionEnv: copyEnv(p.ProductionEnv), PreviewEnv: copyEnv(p.PreviewEnv),
 		PurgedCaches: p.PurgedCaches, ProductionRuntime: p.ProductionRuntime, PreviewRuntime: p.PreviewRuntime,
 		DomainRetries: map[string]int{}, DomainStatus: map[string]string{},
+		SourceConfig: copyAnyMap(p.SourceConfig), Triggered: append([]string(nil), p.Triggered...),
 	}
 	if p.BuildCaching != nil {
 		v := *p.BuildCaching
@@ -503,6 +506,14 @@ func (s *Server) Project(account, name string) PagesProjectState {
 		st.DeploymentIDs = append(st.DeploymentIDs, d.ID)
 	}
 	return st
+}
+
+func copyAnyMap(in map[string]any) map[string]any {
+	out := map[string]any{}
+	for k, v := range in {
+		out[k] = v
+	}
+	return out
 }
 
 func copyEnv(in map[string]EnvVar) map[string]EnvVar {
@@ -560,7 +571,7 @@ func (s *Server) managePages(w http.ResponseWriter, r *http.Request, tok *Token,
 	switch {
 	case rest == "" && (r.Method == http.MethodGet || r.Method == http.MethodPatch || r.Method == http.MethodDelete):
 		handled = true
-	case rest == "deployments" && r.Method == http.MethodGet:
+	case rest == "deployments" && (r.Method == http.MethodGet || r.Method == http.MethodPost):
 		handled = true
 	case strings.HasPrefix(rest, "deployments/"):
 		handled = true
@@ -595,6 +606,24 @@ func (s *Server) managePages(w http.ResponseWriter, r *http.Request, tok *Token,
 			}
 		}
 		ok(w, nil, nil)
+	case rest == "deployments" && r.Method == http.MethodPost:
+		branch, _ := body["branch"].(string)
+		if p.Repo == "" {
+			Fail(w, http.StatusBadRequest, 8000069, "This project has no Git source; upload files to deploy it.")
+			return true
+		}
+		if branch == "" {
+			branch = p.ProductionBranch
+		}
+		p.Triggered = append(p.Triggered, branch)
+		s.nextID++
+		env := "preview"
+		if branch == p.ProductionBranch {
+			env = "production"
+		}
+		nd := &PagesDeployment{ID: fmt.Sprintf("dpl-%d", s.nextID), Environment: env, Branch: branch, Status: "active"}
+		p.Deployments = append(p.Deployments, nd)
+		ok(w, deploymentJSONPages(p, nd), nil)
 	case rest == "deployments":
 		var match []*PagesDeployment
 		env := r.URL.Query().Get("env")
@@ -739,6 +768,27 @@ func (s *Server) patchProject(w http.ResponseWriter, p *PagesProject, body map[s
 			p.BuildCaching = &v
 		}
 	}
+	if src, has := body["source"].(map[string]any); has {
+		if p.Repo == "" {
+			Fail(w, http.StatusBadRequest, 8000069, "This project has no Git source.")
+			return
+		}
+		cfg, _ := src["config"].(map[string]any)
+		if p.SourceConfig == nil {
+			p.SourceConfig = map[string]any{}
+		}
+		for k, v := range cfg {
+			switch k {
+			case "owner", "repo_name":
+			case "production_branch":
+				if b, _ := v.(string); b != "" {
+					p.ProductionBranch = b
+				}
+			default:
+				p.SourceConfig[k] = v
+			}
+		}
+	}
 	if dc, has := body["deployment_configs"].(map[string]any); has {
 		for env, target := range map[string]*map[string]EnvVar{"production": &p.ProductionEnv, "preview": &p.PreviewEnv} {
 			cfg, _ := dc[env].(map[string]any)
@@ -812,23 +862,53 @@ func (s *Server) projectJSON(p *PagesProject) map[string]any {
 			"preview":    runtimeJSON(p.PreviewRuntime, envJSON(p.PreviewEnv)),
 		},
 	}
-	if p.Repo != "" {
-		owner, name, _ := strings.Cut(p.Repo, "/")
-		out["source"] = map[string]any{"type": "github", "config": map[string]any{
-			"owner": owner, "repo_name": name, "production_branch": p.ProductionBranch,
-		}}
+	if src := sourceJSON(p); src != nil {
+		out["source"] = src
 	}
-	if p.CanonicalURL != "" || p.CanonicalID != "" {
-		cd := map[string]any{}
-		if p.CanonicalURL != "" {
-			cd["url"] = p.CanonicalURL
-		}
-		if p.CanonicalID != "" {
-			cd["id"] = p.CanonicalID
-		}
+	if cd := canonicalJSON(p); cd != nil {
 		out["canonical_deployment"] = cd
 	}
 	return out
+}
+
+// sourceJSON is a Git project's source; nil for Direct Upload.
+func sourceJSON(p *PagesProject) map[string]any {
+	if p.Repo == "" {
+		return nil
+	}
+	owner, name, _ := strings.Cut(p.Repo, "/")
+	cfg := map[string]any{}
+	for k, v := range p.SourceConfig {
+		cfg[k] = v
+	}
+	cfg["owner"], cfg["repo_name"], cfg["production_branch"] = owner, name, p.ProductionBranch
+	return map[string]any{"type": "github", "config": cfg}
+}
+
+// canonicalJSON is the newest production deployment as both the project
+// and the project list show it; nil when there is none.
+func canonicalJSON(p *PagesProject) map[string]any {
+	if p.CanonicalURL == "" && p.CanonicalID == "" {
+		return nil
+	}
+	cd := map[string]any{}
+	if p.CanonicalURL != "" {
+		cd["url"] = p.CanonicalURL
+	}
+	if p.CanonicalID != "" {
+		cd["id"] = p.CanonicalID
+		for _, d := range p.Deployments {
+			if d.ID == p.CanonicalID {
+				stage := "deploy"
+				if d.Status == "active" {
+					stage = "build"
+				}
+				cd["created_on"] = "2026-09-01T00:00:00Z"
+				cd["latest_stage"] = map[string]any{"name": stage, "status": d.Status}
+			}
+		}
+	}
+	return cd
 }
 
 func runtimeJSON(rt PagesRuntime, env map[string]any) map[string]any {

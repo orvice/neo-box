@@ -119,3 +119,45 @@ func TestPagesWritesNeedEditAndAreSentOnce(t *testing.T) {
 		t.Fatalf("writes = %s", raw)
 	}
 }
+
+func TestPagesSourceConfigKeepsUnknownKeysForPatch(t *testing.T) {
+	var src cloudflare.PagesSource
+	raw := `{"type":"github","config":{"owner":"acme","repo_name":"site","production_branch":"main","repo_id":"r1","deployments_enabled":true,"path_includes":["*"]}}`
+	if err := json.Unmarshal([]byte(raw), &src); err != nil {
+		t.Fatal(err)
+	}
+	c := src.Config
+	if c.Owner != "acme" || c.RepoName != "site" || c.DeploymentsEnabled == nil || !*c.DeploymentsEnabled ||
+		c.ProductionDeploymentsEnabled != nil || len(c.PathIncludes) != 1 {
+		t.Fatalf("config = %+v", c)
+	}
+	body, _ := json.Marshal(c.PatchBody(map[string]any{"deployments_enabled": false}))
+	var got map[string]any
+	_ = json.Unmarshal(body, &got)
+	if got["repo_id"] != "r1" || got["owner"] != "acme" || got["production_branch"] != "main" || got["deployments_enabled"] != false {
+		t.Fatalf("patch body = %s", body)
+	}
+}
+
+func TestNormalizeGitPatterns(t *testing.T) {
+	got, err := cloudflare.NormalizeGitPatterns("path_includes", []string{" src/* ", "src/*", "", "docs/**"})
+	if err != nil || len(got) != 2 || got[0] != "src/*" || got[1] != "docs/**" {
+		t.Fatalf("got %v, %v", got, err)
+	}
+	if _, err := cloudflare.NormalizeGitPatterns("path_includes", []string{"a b"}); err == nil {
+		t.Fatal("a pattern with a space is accepted")
+	}
+	if _, err := cloudflare.NormalizeGitPatterns("path_includes", []string{strings.Repeat("x", 256)}); err == nil {
+		t.Fatal("a long pattern is accepted")
+	}
+	many := make([]string, 101)
+	for i := range many {
+		many[i] = strings.Repeat("a", i+1)
+	}
+	if _, err := cloudflare.NormalizeGitPatterns("path_includes", many); err == nil {
+		t.Fatal("101 patterns are accepted")
+	}
+	if cloudflare.ValidatePreviewDeploymentSetting("custom") != nil || cloudflare.ValidatePreviewDeploymentSetting("x") == nil {
+		t.Fatal("preview setting validation")
+	}
+}

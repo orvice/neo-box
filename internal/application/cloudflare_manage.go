@@ -377,6 +377,7 @@ func (s *CloudflareServiceServer) GetCloudflarePagesProject(ctx context.Context,
 		out.CreatedAt = timestamppb.New(p.CreatedOn)
 	}
 	if p.Source != nil {
+		out.GitBuild = gitBuildToProto(p.Source.Config)
 		out.GitProvider = p.Source.Type
 		out.GitRepository = strings.Trim(p.Source.Config.Owner+"/"+p.Source.Config.RepoName, "/")
 	}
@@ -661,4 +662,106 @@ func (s *CloudflareServiceServer) DeleteCloudflarePagesEnvVar(ctx context.Contex
 		return nil, err
 	}
 	return &neoboxv1.DeleteCloudflarePagesEnvVarResponse{Result: r}, nil
+}
+
+// --- Git build policy, manual deployments, bulk environment variables ---
+
+func gitBuildToProto(c cloudflare.PagesSourceConfig) *neoboxv1.CloudflarePagesGitBuildConfig {
+	return &neoboxv1.CloudflarePagesGitBuildConfig{
+		DeploymentsEnabled:           c.DeploymentsEnabled,
+		ProductionDeploymentsEnabled: c.ProductionDeploymentsEnabled,
+		PreviewDeploymentSetting:     c.PreviewDeploymentSetting,
+		PreviewBranchIncludes:        c.PreviewBranchIncludes,
+		PreviewBranchExcludes:        c.PreviewBranchExcludes,
+		PrCommentsEnabled:            c.PRCommentsEnabled,
+		PathIncludes:                 c.PathIncludes,
+		PathExcludes:                 c.PathExcludes,
+	}
+}
+
+func stringListOf(l *neoboxv1.CloudflarePagesStringList) *[]string {
+	if l == nil {
+		return nil
+	}
+	v := append([]string{}, l.GetValues()...)
+	return &v
+}
+
+func (s *CloudflareServiceServer) UpdateCloudflarePagesGitBuildConfig(ctx context.Context, req *neoboxv1.UpdateCloudflarePagesGitBuildConfigRequest) (*neoboxv1.UpdateCloudflarePagesGitBuildConfigResponse, error) {
+	r, err := s.change(ctx, req.GetConnectionId(), func(a *cloudflareacct.Account, actor cloudflareacct.Actor) (*cloudflareacct.OperationResult, error) {
+		return a.UpdatePagesGitBuildConfig(ctx, actor, trim(req.GetName()), cloudflareacct.PagesGitBuildUpdate{
+			DeploymentsEnabled:           req.DeploymentsEnabled,
+			ProductionDeploymentsEnabled: req.ProductionDeploymentsEnabled,
+			PreviewDeploymentSetting:     req.PreviewDeploymentSetting,
+			PreviewBranchIncludes:        stringListOf(req.PreviewBranchIncludes),
+			PreviewBranchExcludes:        stringListOf(req.PreviewBranchExcludes),
+			PRCommentsEnabled:            req.PrCommentsEnabled,
+			PathIncludes:                 stringListOf(req.PathIncludes),
+			PathExcludes:                 stringListOf(req.PathExcludes),
+		})
+	})
+	if err != nil {
+		return nil, err
+	}
+	return &neoboxv1.UpdateCloudflarePagesGitBuildConfigResponse{Result: r}, nil
+}
+
+func (s *CloudflareServiceServer) TriggerCloudflarePagesDeployment(ctx context.Context, req *neoboxv1.TriggerCloudflarePagesDeploymentRequest) (*neoboxv1.TriggerCloudflarePagesDeploymentResponse, error) {
+	d, a, err := s.openAccount(ctx, req.GetConnectionId())
+	if err != nil {
+		return nil, err
+	}
+	res, err := a.TriggerPagesDeployment(ctx, d.user, trim(req.GetName()), req.GetBranch())
+	if err != nil {
+		return nil, mapCloudflareErr(ctx, err)
+	}
+	return &neoboxv1.TriggerCloudflarePagesDeploymentResponse{
+		Result: changeResultToProto(res.OperationResult), Branch: res.Branch, DeploymentId: res.DeploymentID,
+	}, nil
+}
+
+func (s *CloudflareServiceServer) SetCloudflarePagesEnvVars(ctx context.Context, req *neoboxv1.SetCloudflarePagesEnvVarsRequest) (*neoboxv1.SetCloudflarePagesEnvVarsResponse, error) {
+	env, err := requiredPagesEnv(ctx, req.GetEnvironment())
+	if err != nil {
+		return nil, err
+	}
+	in := make([]cloudflareacct.PagesEnvVarInput, 0, len(req.GetVariables()))
+	for _, v := range req.GetVariables() {
+		in = append(in, cloudflareacct.PagesEnvVarInput{Name: v.GetName(), Value: v.GetValue(), Secret: v.GetSecret()})
+	}
+	r, err := s.change(ctx, req.GetConnectionId(), func(a *cloudflareacct.Account, actor cloudflareacct.Actor) (*cloudflareacct.OperationResult, error) {
+		return a.SetPagesEnvVars(ctx, actor, trim(req.GetName()), env, in)
+	})
+	if err != nil {
+		return nil, err
+	}
+	return &neoboxv1.SetCloudflarePagesEnvVarsResponse{Result: r}, nil
+}
+
+func (s *CloudflareServiceServer) SyncCloudflarePagesEnvVars(ctx context.Context, req *neoboxv1.SyncCloudflarePagesEnvVarsRequest) (*neoboxv1.SyncCloudflarePagesEnvVarsResponse, error) {
+	from, err := requiredPagesEnv(ctx, req.GetFromEnvironment())
+	if err != nil {
+		return nil, err
+	}
+	to, err := requiredPagesEnv(ctx, req.GetToEnvironment())
+	if err != nil {
+		return nil, err
+	}
+	d, a, err := s.openAccount(ctx, req.GetConnectionId())
+	if err != nil {
+		return nil, err
+	}
+	res, err := a.SyncPagesEnvVars(ctx, d.user, trim(req.GetName()), from, to, req.GetDryRun())
+	if err != nil {
+		return nil, mapCloudflareErr(ctx, err)
+	}
+	out := &neoboxv1.SyncCloudflarePagesEnvVarsResponse{
+		AddedNames: res.Plan.Added, OverwrittenNames: res.Plan.Overwritten,
+		SkippedSecretNames: res.Plan.SkippedSecrets, KeptSecretNames: res.Plan.KeptSecrets,
+		UnchangedCount: int32(res.Plan.Unchanged), Applied: res.Applied,
+	}
+	if res.Applied {
+		out.Result = changeResultToProto(res.OperationResult)
+	}
+	return out, nil
 }

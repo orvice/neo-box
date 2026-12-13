@@ -6,6 +6,7 @@ import (
 	"sort"
 	"strings"
 	"sync"
+	"time"
 
 	"go.orx.me/apps/neo-box/internal/cloudflare"
 )
@@ -59,7 +60,29 @@ type PagesProject struct {
 	Name       string
 	Addresses  []Address
 	Incomplete bool
+	// ProductionBranch is the branch production deployments build from.
+	ProductionBranch string
+	// GitProvider and GitRepository ("owner/name") are empty for a Direct
+	// Upload project.
+	GitProvider   string
+	GitRepository string
+	// LatestProduction is the newest production deployment as the list
+	// reports it; nil when the project has none.
+	LatestProduction *PagesDeploymentSummary
 }
+
+// PagesDeploymentSummary is a deployment's last build stage and status, as
+// much as the project list carries.
+type PagesDeploymentSummary struct {
+	ID        string
+	URL       string
+	Stage     string
+	Status    string
+	CreatedAt time.Time
+}
+
+// IsDirectUpload reports whether the project has no Git repository.
+func (p *PagesProject) IsDirectUpload() bool { return p.GitProvider == "" && p.GitRepository == "" }
 
 // StatusUnknown is the status of a Pages custom domain whose status could
 // not be read.
@@ -231,7 +254,19 @@ func (a *Account) PagesProjects(ctx context.Context, query string, page, perPage
 		domains[i], domErrs[i] = a.api.ListPagesDomains(ctx, a.ID, projects[i].Name)
 	})
 	for i, p := range projects {
-		item := &PagesProject{Name: p.Name}
+		item := &PagesProject{Name: p.Name, ProductionBranch: p.ProductionBranch}
+		if p.Source != nil {
+			item.GitProvider = p.Source.Type
+			if item.GitProvider == "" {
+				item.GitProvider = "git"
+			}
+			item.GitRepository = strings.Trim(p.Source.Config.Owner+"/"+p.Source.Config.RepoName, "/")
+		}
+		if cd := p.CanonicalDeployment; cd != nil {
+			item.LatestProduction = &PagesDeploymentSummary{
+				ID: cd.ID, URL: cd.URL, Stage: cd.LatestStage.Name, Status: cd.LatestStage.Status, CreatedAt: cd.CreatedOn,
+			}
+		}
 		var set addressSet
 		if p.Subdomain != "" {
 			set.add(Address{URL: httpsURL(p.Subdomain), Kind: KindPagesDev})

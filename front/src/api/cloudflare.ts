@@ -63,6 +63,8 @@ export {
   type CloudflarePagesBinding,
   type CloudflarePagesDomain,
   type CloudflarePagesEnvVar,
+  type CloudflarePagesGitBuildConfig,
+  type CloudflarePagesLatestDeployment,
   type CloudflarePagesLogLine,
   type CloudflarePagesRuntime,
   type CloudflarePagesStage,
@@ -796,6 +798,7 @@ export function useCloudflarePagesChanges(connectionId: string, name: string) {
     keys.project(connectionId, name),
     keys.deployments(connectionId, name),
     ['cloudflare', connectionId, 'deployment', name],
+    ['cloudflare', connectionId, 'pages-sync', name],
   ])
   const base = { connectionId, name }
   return {
@@ -882,7 +885,91 @@ export function useCloudflarePagesChanges(connectionId: string, name: string) {
           client.deleteCloudflarePagesEnvVar({ ...base, ...v })
       )
     ),
+    /** Sets several variables of one environment in one write. */
+    setEnvVars: useMutation(
+      change(
+        (v: {
+          environment: CloudflarePagesEnvironment
+          variables: { name: string; value: string; secret: boolean }[]
+        }) => client.setCloudflarePagesEnvVars({ ...base, ...v })
+      )
+    ),
+    /** Copies one environment's plain text variables to the other. */
+    syncEnvVars: useMutation(
+      change(
+        (v: {
+          fromEnvironment: CloudflarePagesEnvironment
+          toEnvironment: CloudflarePagesEnvironment
+        }) =>
+          client.syncCloudflarePagesEnvVars({ ...base, ...v, dryRun: false })
+      )
+    ),
+    /** Changes a Git project's auto-build policy; unset fields stay. */
+    updateGitBuild: useMutation(
+      change((v: GitBuildPatch) =>
+        client.updateCloudflarePagesGitBuildConfig({
+          ...base,
+          deploymentsEnabled: v.deploymentsEnabled,
+          productionDeploymentsEnabled: v.productionDeploymentsEnabled,
+          previewDeploymentSetting: v.previewDeploymentSetting,
+          prCommentsEnabled: v.prCommentsEnabled,
+          previewBranchIncludes: stringList(v.previewBranchIncludes),
+          previewBranchExcludes: stringList(v.previewBranchExcludes),
+          pathIncludes: stringList(v.pathIncludes),
+          pathExcludes: stringList(v.pathExcludes),
+        })
+      )
+    ),
+    /** Starts a build of a Git project; an empty branch is production's. */
+    triggerDeployment: useMutation(
+      change((branch: string) =>
+        client.triggerCloudflarePagesDeployment({ ...base, branch })
+      )
+    ),
   }
+}
+
+/** A change to a Git project's auto-build policy: unset fields stay as they are. */
+export type GitBuildPatch = {
+  deploymentsEnabled?: boolean
+  productionDeploymentsEnabled?: boolean
+  previewDeploymentSetting?: string
+  prCommentsEnabled?: boolean
+  /** Each list replaces the whole list when set. */
+  previewBranchIncludes?: string[]
+  previewBranchExcludes?: string[]
+  pathIncludes?: string[]
+  pathExcludes?: string[]
+}
+
+function stringList(values: string[] | undefined) {
+  return values ? { values } : undefined
+}
+
+/**
+ * What copying one environment's plain text variables to the other would
+ * add and overwrite (nothing is written). Read again every time the dialog
+ * opens, so it is never stale.
+ */
+export function useCloudflarePagesEnvSyncPlan(
+  connectionId: string,
+  name: string,
+  from: CloudflarePagesEnvironment,
+  to: CloudflarePagesEnvironment
+) {
+  return useQuery({
+    queryKey: ['cloudflare', connectionId, 'pages-sync', name, from, to],
+    queryFn: async () =>
+      await client.syncCloudflarePagesEnvVars({
+        connectionId,
+        name,
+        fromEnvironment: from,
+        toEnvironment: to,
+        dryRun: true,
+      }),
+    gcTime: 0,
+    retry: false,
+  })
 }
 
 /**
