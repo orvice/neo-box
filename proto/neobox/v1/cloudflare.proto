@@ -144,6 +144,12 @@ service CloudflareService {
   // branch's latest commit. Nothing is uploaded; a Direct Upload project is
   // refused.
   rpc TriggerCloudflarePagesDeployment(TriggerCloudflarePagesDeploymentRequest) returns (TriggerCloudflarePagesDeploymentResponse);
+  // PruneCloudflarePagesDeployments deletes old deployments in bulk. The
+  // project is read first and the live production deployment is never
+  // deleted (delete is never forced); at most 50 are deleted at a time and
+  // only the newest 125 deployments are looked at. With dry_run it only
+  // lists what it would delete: nothing is deleted or logged.
+  rpc PruneCloudflarePagesDeployments(PruneCloudflarePagesDeploymentsRequest) returns (PruneCloudflarePagesDeploymentsResponse);
   // ListCloudflareResourceOperations lists Worker, Pages, and Email Routing
   // changes started from Neo Box for a connection, newest first.
   rpc ListCloudflareResourceOperations(ListCloudflareResourceOperationsRequest) returns (ListCloudflareResourceOperationsResponse);
@@ -1081,6 +1087,11 @@ message CloudflarePagesRuntime {
   optional bool always_use_latest_compatibility_date = 3;
   optional bool fail_open = 4;
   repeated CloudflarePagesBinding bindings = 5;
+  // "smart" when Smart Placement is on; empty for the default placement.
+  string placement_mode = 6;
+  // Read-only: standard, bundled or unbound; empty when Cloudflare does not
+  // say.
+  string usage_model = 7;
 }
 
 message GetCloudflarePagesProjectRequest {
@@ -1107,6 +1118,17 @@ message GetCloudflarePagesProjectResponse {
   string live_deployment_id = 14;
   // The auto-build policy of a Git project; unset for Direct Upload.
   CloudflarePagesGitBuildConfig git_build = 15;
+  // Whether the project runs Pages Functions.
+  bool uses_functions = 16;
+  // The build image's major version; 0 when Cloudflare does not say.
+  int32 build_image_major_version = 17;
+  // Web Analytics is set up. Only the public beacon tag is shown, never
+  // the token.
+  bool web_analytics_enabled = 18;
+  string web_analytics_tag = 19;
+  // A wrangler.toml / wrangler.jsonc in the repository manages the project:
+  // changes made here may be refused or overwritten by the next deployment.
+  bool wrangler_managed = 20;
 }
 
 // CloudflarePagesGitBuildConfig is a Git project's auto-build policy. An
@@ -1208,6 +1230,9 @@ message UpdateCloudflarePagesRuntimeConfigRequest {
   // Replaces the whole list.
   optional CloudflarePagesCompatibilityFlags compatibility_flags = 5;
   optional bool fail_open = 6;
+  optional bool always_use_latest_compatibility_date = 7;
+  // "smart" turns Smart Placement on; "" or "off" turns it off.
+  optional string placement_mode = 8;
 }
 
 message UpdateCloudflarePagesRuntimeConfigResponse {
@@ -1437,6 +1462,60 @@ message TriggerCloudflarePagesDeploymentResponse {
   string branch = 2;
   // The new deployment; empty when Cloudflare did not say.
   string deployment_id = 3;
+}
+
+message PruneCloudflarePagesDeploymentsRequest {
+  string connection_id = 1 [(validate.rules).string.min_len = 1];
+  string name = 2 [(validate.rules).string.min_len = 1];
+  // Unspecified prunes both environments.
+  CloudflarePagesEnvironment environment = 3 [(validate.rules).enum.defined_only = true];
+  // Only deployments whose build failed, was canceled or was skipped.
+  bool only_failed_or_canceled = 4;
+  // The newest N deployments of each environment are always kept.
+  int32 keep_latest = 5 [(validate.rules).int32.gte = 0];
+  // At most this many are deleted (the oldest first); 0 means 20, and the
+  // limit is 50.
+  int32 max_delete = 6 [(validate.rules).int32 = {
+    gte: 0
+    lte: 50
+  }];
+  // Only report what would be deleted; nothing is deleted or logged.
+  bool dry_run = 7;
+}
+
+// CloudflarePagesPruneFailure is a deployment a prune could not delete.
+message CloudflarePagesPruneFailure {
+  string id = 1;
+  string short_id = 2;
+  string error = 3;
+}
+
+message PruneCloudflarePagesDeploymentsResponse {
+  // Unset for a dry run, when there was nothing to delete, and when every
+  // delete failed (see failures).
+  CloudflareChangeResult result = 1;
+  // The deployments to delete (dry run) or that were selected for deletion,
+  // newest first.
+  repeated CloudflarePagesDeployment candidates = 2;
+  // How many deployments were looked at.
+  int32 scanned_count = 3;
+  // There are older deployments that were not looked at.
+  bool truncated = 4;
+  // Left alone: the live production deployment (always).
+  int32 skipped_live_count = 5;
+  // Left alone because they are among the newest keep_latest.
+  int32 skipped_kept_count = 6;
+  // Left alone because their build is still running.
+  int32 skipped_in_progress_count = 7;
+  // Left alone because they did not fail and only_failed_or_canceled is set.
+  int32 skipped_not_matching_count = 8;
+  // Qualified but over max_delete; a later prune takes them.
+  int32 skipped_over_limit_count = 9;
+  // The deployments were deleted (false for a dry run and when there was
+  // nothing to delete).
+  bool applied = 10;
+  repeated string deleted_ids = 11;
+  repeated CloudflarePagesPruneFailure failures = 12;
 }
 
 message ListCloudflareResourceOperationsRequest {

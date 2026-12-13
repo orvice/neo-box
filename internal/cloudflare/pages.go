@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/url"
 	"sort"
+	"strings"
 	"time"
 )
 
@@ -16,12 +17,33 @@ func pagesPath(accountID, project string) string {
 	return "/accounts/" + esc(accountID) + "/pages/projects/" + esc(project)
 }
 
-// PagesBuildConfig is how a project builds.
+// PagesBuildConfig is how a project builds. The fields after RootDir are
+// read-only metadata: they are never sent back (see Patch), and the Web
+// Analytics token is deliberately not decoded at all, so it cannot reach a
+// response or the log whatever Cloudflare sends.
 type PagesBuildConfig struct {
 	BuildCaching   *bool  `json:"build_caching,omitempty"`
 	BuildCommand   string `json:"build_command"`
 	DestinationDir string `json:"destination_dir"`
 	RootDir        string `json:"root_dir"`
+
+	// BuildImageMajorVersion is 0 when Cloudflare does not say.
+	BuildImageMajorVersion int `json:"build_image_major_version,omitempty"`
+	// WebAnalyticsTag is the public beacon tag; empty when Web Analytics is
+	// off.
+	WebAnalyticsTag string `json:"web_analytics_tag,omitempty"`
+}
+
+// Patch is the build_config PATCH body: only the settings Neo Box edits, so
+// the read-only metadata (build image, Web Analytics) is never sent back.
+func (b PagesBuildConfig) Patch() map[string]any {
+	out := map[string]any{
+		"build_command": b.BuildCommand, "destination_dir": b.DestinationDir, "root_dir": b.RootDir,
+	}
+	if b.BuildCaching != nil {
+		out["build_caching"] = *b.BuildCaching
+	}
+	return out
 }
 
 // PagesSource is the Git repository a project builds from; nil Source means
@@ -131,6 +153,16 @@ type PagesEnvironmentConfig struct {
 	// does not say.
 	AlwaysUseLatestCompatibilityDate *bool `json:"always_use_latest_compatibility_date"`
 	FailOpen                         *bool `json:"fail_open"`
+	// Placement is nil when Cloudflare does not say; UsageModel is
+	// read-only ("standard", "bundled", "unbound") and empty when unsaid.
+	Placement  *PagesPlacement `json:"placement"`
+	UsageModel string          `json:"usage_model"`
+	// Read-only metadata that Cloudflare reports per environment: the
+	// hash of a repository Wrangler config and the build image's major
+	// version. They are only read (see PagesProject.WranglerManaged and
+	// BuildImageMajorVersion) and never sent back or shown as is.
+	WranglerConfigHash     string `json:"wrangler_config_hash"`
+	BuildImageMajorVersion int    `json:"build_image_major_version"`
 
 	// Functions bindings by kind. Only the names are ever read: a binding's
 	// settings (IDs, targets) stay in these raw values and never leave the
@@ -147,6 +179,39 @@ type PagesEnvironmentConfig struct {
 	AnalyticsEngine        map[string]json.RawMessage `json:"analytics_engine_datasets"`
 	MTLSCertificates       map[string]json.RawMessage `json:"mtls_certificates"`
 	Browsers               map[string]json.RawMessage `json:"browsers"`
+}
+
+// PagesPlacement is a Functions environment's placement setting.
+type PagesPlacement struct {
+	Mode string `json:"mode"`
+}
+
+// Placement modes Neo Box reads and writes. Cloudflare's default (no
+// placement, or mode "off") is reported as PagesPlacementOff.
+const (
+	PagesPlacementOff   = ""
+	PagesPlacementSmart = "smart"
+)
+
+// PlacementMode is "smart" or "" (default placement): any other value
+// Cloudflare reports counts as the default.
+func (e PagesEnvironmentConfig) PlacementMode() string {
+	if e.Placement != nil && strings.EqualFold(strings.TrimSpace(e.Placement.Mode), PagesPlacementSmart) {
+		return PagesPlacementSmart
+	}
+	return PagesPlacementOff
+}
+
+// NormalizePlacementMode checks a requested placement mode: "" and "off"
+// turn Smart Placement off (returned as ""), "smart" turns it on.
+func NormalizePlacementMode(mode string) (string, error) {
+	switch strings.ToLower(strings.TrimSpace(mode)) {
+	case "", "off":
+		return PagesPlacementOff, nil
+	case PagesPlacementSmart:
+		return PagesPlacementSmart, nil
+	}
+	return "", &FieldError{Field: "placement_mode", Message: `must be "smart", "off" or empty`}
 }
 
 // Binding kinds of a Pages Functions environment.

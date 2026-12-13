@@ -13,7 +13,10 @@ import {
   environmentLabel,
   groupBindings,
   parseFlags,
+  placementLabel,
+  runtimeSwitchPatch,
   sameFlags,
+  usageModelLabel,
 } from './manage'
 import { FormDialog } from './manage-dialogs'
 import { Section } from './section'
@@ -23,6 +26,9 @@ export type RuntimePatch = {
   compatibilityDate?: string
   compatibilityFlags?: string[]
   failOpen?: boolean
+  alwaysUseLatestCompatibilityDate?: boolean
+  /** "smart" turns Smart Placement on; "off" turns it off. */
+  placementMode?: string
 }
 
 /**
@@ -73,6 +79,14 @@ export function RuntimeSection({
               </span>
             )}
           </dd>
+          <dt className='text-muted-foreground'>Always use latest date</dt>
+          <dd className='text-xs'>
+            {runtime.alwaysUseLatestCompatibilityDate === undefined
+              ? 'Cloudflare default'
+              : runtime.alwaysUseLatestCompatibilityDate
+                ? 'On: new deployments use the newest compatibility date'
+                : 'Off: the date above is used'}
+          </dd>
           <dt className='text-muted-foreground'>Compatibility flags</dt>
           <dd className='flex flex-wrap gap-1'>
             {runtime.compatibilityFlags.length === 0 && (
@@ -92,6 +106,17 @@ export function RuntimeSection({
                 ? 'On: requests pass through when Functions fail'
                 : 'Off: requests fail when Functions fail'}
           </dd>
+          <dt className='text-muted-foreground'>Placement</dt>
+          <dd className='text-xs'>
+            {placementLabel(runtime.placementMode)}
+            {runtime.placementMode === 'smart' && (
+              <span className='ms-2 text-muted-foreground'>
+                Cloudflare runs Functions close to your back end
+              </span>
+            )}
+          </dd>
+          <dt className='text-muted-foreground'>Usage model</dt>
+          <dd className='text-xs'>{usageModelLabel(runtime.usageModel)}</dd>
           <dt className='text-muted-foreground'>Bindings</dt>
           <dd className='space-y-2'>
             {groups.length === 0 && (
@@ -122,7 +147,10 @@ export function RuntimeSection({
   )
 }
 
-/** Edits an environment's compatibility date, flags and fail-open setting. */
+/**
+ * Edits an environment's compatibility date, flags, fail-open, "always use
+ * latest date" and Smart Placement settings.
+ */
 export function RuntimeDialog({
   env,
   runtime,
@@ -172,6 +200,18 @@ export function RuntimeDialog({
           hint: 'Requests pass through to the static assets when Functions error out.',
           initial: currentFailOpen,
         },
+        {
+          name: 'alwaysLatest',
+          label: 'Always use the latest compatibility date',
+          hint: 'New deployments use the newest date Cloudflare supports instead of the one above.',
+          initial: runtime.alwaysUseLatestCompatibilityDate ?? false,
+        },
+        {
+          name: 'smartPlacement',
+          label: 'Smart Placement',
+          hint: 'Runs Functions near the back end they call instead of near the visitor. Can lower latency for back-end-heavy requests.',
+          initial: runtime.placementMode === 'smart',
+        },
       ]}
       run={async ({ text, on }) => {
         const patch: RuntimePatch = {}
@@ -181,6 +221,13 @@ export function RuntimeDialog({
         if (!sameFlags(flags, runtime.compatibilityFlags))
           patch.compatibilityFlags = flags
         if (on.failOpen !== currentFailOpen) patch.failOpen = on.failOpen
+        Object.assign(
+          patch,
+          runtimeSwitchPatch(runtime, {
+            alwaysLatest: on.alwaysLatest,
+            smartPlacement: on.smartPlacement,
+          })
+        )
         if (Object.keys(patch).length === 0) {
           toast.info('Already as requested; nothing changed')
           return

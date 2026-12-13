@@ -75,7 +75,9 @@ export {
   type CloudflareWorkerSecret,
   type CloudflareWorkerVersion,
   type GetCloudflarePagesDeploymentLogsResponse,
+  type CloudflarePagesPruneFailure,
   type GetCloudflarePagesProjectResponse,
+  type PruneCloudflarePagesDeploymentsResponse,
   type GetCloudflareWorkerResponse,
   CloudflareEmailAction,
   type CloudflareEmailAddress,
@@ -824,6 +826,9 @@ export function useCloudflarePagesChanges(connectionId: string, name: string) {
           /** Replaces the whole list; leave out to keep it. */
           compatibilityFlags?: string[]
           failOpen?: boolean
+          alwaysUseLatestCompatibilityDate?: boolean
+          /** "smart" turns Smart Placement on; "off" turns it off. */
+          placementMode?: string
         }) => {
           const { compatibilityFlags, ...rest } = v
           return client.updateCloudflarePagesRuntimeConfig({
@@ -920,6 +925,17 @@ export function useCloudflarePagesChanges(connectionId: string, name: string) {
         })
       )
     ),
+    /** Deletes old deployments in bulk; preview it with `prunePreview` first. */
+    pruneDeployments: useMutation(
+      change((v: PruneRequest) =>
+        client.pruneCloudflarePagesDeployments({ ...base, ...v, dryRun: false })
+      )
+    ),
+    /** What a prune would delete: nothing is deleted or logged. */
+    prunePreview: useMutation({
+      mutationFn: (v: PruneRequest) =>
+        client.pruneCloudflarePagesDeployments({ ...base, ...v, dryRun: true }),
+    }),
     /** Starts a build of a Git project; an empty branch is production's. */
     triggerDeployment: useMutation(
       change((branch: string) =>
@@ -927,6 +943,15 @@ export function useCloudflarePagesChanges(connectionId: string, name: string) {
       )
     ),
   }
+}
+
+/** Which deployments a prune may delete. */
+export type PruneRequest = {
+  /** Unspecified prunes both environments. */
+  environment: CloudflarePagesEnvironment
+  onlyFailedOrCanceled: boolean
+  keepLatest: number
+  maxDelete: number
 }
 
 /** A change to a Git project's auto-build policy: unset fields stay as they are. */

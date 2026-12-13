@@ -23,6 +23,11 @@ type PagesDeployment struct {
 	NoLogs bool
 	// LogsTotal overrides the reported total (0: the number of lines).
 	LogsTotal int
+	// Skipped reports the deployment as skipped (is_skipped).
+	Skipped bool
+	// DeleteStatus, when set, makes deleting this deployment fail with
+	// that HTTP status.
+	DeleteStatus int
 }
 
 // --- Workers: management ---
@@ -714,6 +719,10 @@ func (s *Server) deploymentRoute(w http.ResponseWriter, r *http.Request, p *Page
 	case len(parts) == 1 && r.Method == http.MethodGet:
 		ok(w, deploymentJSONPages(p, d), nil)
 	case len(parts) == 1 && r.Method == http.MethodDelete:
+		if d.DeleteStatus != 0 {
+			Fail(w, d.DeleteStatus, 8000099, "Cannot delete this deployment right now.")
+			return
+		}
 		if p.CanonicalID == d.ID {
 			Fail(w, http.StatusBadRequest, 8000034, "You cannot delete the aliased deployment. Use force to delete it.")
 			return
@@ -808,6 +817,12 @@ func (s *Server) patchProject(w http.ResponseWriter, p *PagesProject, body map[s
 			if v, has := cfg["fail_open"].(bool); has {
 				rt.FailOpen = &v
 			}
+			if v, has := cfg["always_use_latest_compatibility_date"].(bool); has {
+				rt.AlwaysUseLatest = &v
+			}
+			if pl, has := cfg["placement"].(map[string]any); has {
+				rt.PlacementMode, _ = pl["mode"].(string)
+			}
 			vars, _ := cfg["env_vars"].(map[string]any)
 			if *target == nil {
 				*target = map[string]EnvVar{}
@@ -862,6 +877,22 @@ func (s *Server) projectJSON(p *PagesProject) map[string]any {
 			"preview":    runtimeJSON(p.PreviewRuntime, envJSON(p.PreviewEnv)),
 		},
 	}
+	bc := out["build_config"].(map[string]any)
+	if p.BuildImageMajorVersion != 0 {
+		bc["build_image_major_version"] = p.BuildImageMajorVersion
+	}
+	if p.WebAnalyticsTag != "" {
+		bc["web_analytics_tag"] = p.WebAnalyticsTag
+	}
+	if p.WebAnalyticsToken != "" {
+		bc["web_analytics_token"] = p.WebAnalyticsToken
+	}
+	if p.UsesFunctions != nil {
+		out["uses_functions"] = *p.UsesFunctions
+	}
+	if p.WranglerConfigHash != "" {
+		out["wrangler_config_hash"] = p.WranglerConfigHash
+	}
 	if src := sourceJSON(p); src != nil {
 		out["source"] = src
 	}
@@ -888,10 +919,13 @@ func sourceJSON(p *PagesProject) map[string]any {
 // canonicalJSON is the newest production deployment as both the project
 // and the project list show it; nil when there is none.
 func canonicalJSON(p *PagesProject) map[string]any {
-	if p.CanonicalURL == "" && p.CanonicalID == "" {
+	if p.CanonicalURL == "" && p.CanonicalID == "" && p.CanonicalUsesFunctions == nil {
 		return nil
 	}
 	cd := map[string]any{}
+	if p.CanonicalUsesFunctions != nil {
+		cd["uses_functions"] = *p.CanonicalUsesFunctions
+	}
 	if p.CanonicalURL != "" {
 		cd["url"] = p.CanonicalURL
 	}
@@ -922,6 +956,18 @@ func runtimeJSON(rt PagesRuntime, env map[string]any) map[string]any {
 	}
 	if rt.AlwaysUseLatest != nil {
 		out["always_use_latest_compatibility_date"] = *rt.AlwaysUseLatest
+	}
+	if rt.PlacementMode != "" {
+		out["placement"] = map[string]any{"mode": rt.PlacementMode}
+	}
+	if rt.UsageModel != "" {
+		out["usage_model"] = rt.UsageModel
+	}
+	if rt.WranglerConfigHash != "" {
+		out["wrangler_config_hash"] = rt.WranglerConfigHash
+	}
+	if rt.BuildImageMajorVersion != 0 {
+		out["build_image_major_version"] = rt.BuildImageMajorVersion
 	}
 	for kind, byName := range rt.Bindings {
 		out[kind] = byName
@@ -957,7 +1003,7 @@ func deploymentJSONPages(p *PagesProject, d *PagesDeployment) map[string]any {
 	return map[string]any{
 		"id": d.ID, "short_id": d.ID[:min(8, len(d.ID))], "project_name": p.Name,
 		"url": "https://" + d.ID + "." + p.Subdomain, "aliases": []string{}, "environment": d.Environment,
-		"created_on": "2026-09-01T00:00:00Z", "is_skipped": false,
+		"created_on": "2026-09-01T00:00:00Z", "is_skipped": d.Skipped,
 		"deployment_trigger": map[string]any{"type": "ad_hoc", "metadata": map[string]any{
 			"branch": d.Branch, "commit_hash": "abc123", "commit_message": "deploy " + d.ID,
 		}},

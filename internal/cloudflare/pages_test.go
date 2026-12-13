@@ -161,3 +161,105 @@ func TestNormalizeGitPatterns(t *testing.T) {
 		t.Fatal("preview setting validation")
 	}
 }
+
+func TestPagesProjectMetadataDecodeNeverKeepsTheAnalyticsToken(t *testing.T) {
+	raw := `{"name":"site","uses_functions":true,"wrangler_config_hash":"h1",
+	  "build_config":{"build_command":"b","destination_dir":"d","root_dir":"","build_caching":true,
+	    "build_image_major_version":3,"web_analytics_tag":"tag-1","web_analytics_token":"SECRET-TOKEN"},
+	  "deployment_configs":{"production":{"placement":{"mode":"smart"},"usage_model":"standard"},
+	    "preview":{"placement":{"mode":"off"}}}}`
+	var p cloudflare.PagesProject
+	if err := json.Unmarshal([]byte(raw), &p); err != nil {
+		t.Fatal(err)
+	}
+	if p.UsesFunctions == nil || !*p.UsesFunctions || !p.WranglerManaged() || !p.WebAnalyticsEnabled() ||
+		p.BuildConfig.BuildImageMajorVersion != 3 || p.BuildConfig.WebAnalyticsTag != "tag-1" {
+		t.Fatalf("project = %+v", p)
+	}
+	if got := p.DeploymentConfigs.Production.PlacementMode(); got != "smart" || p.DeploymentConfigs.Production.UsageModel != "standard" {
+		t.Fatalf("production placement %q, usage %q", got, p.DeploymentConfigs.Production.UsageModel)
+	}
+	if got := p.DeploymentConfigs.Preview.PlacementMode(); got != "" {
+		t.Fatalf("preview placement %q", got)
+	}
+	// The token is not decoded, so it cannot be marshaled or logged, and a
+	// PATCH body holds only the editable settings.
+	for _, v := range []any{p, p.BuildConfig.Patch()} {
+		b, _ := json.Marshal(v)
+		if strings.Contains(string(b), "SECRET-TOKEN") {
+			t.Fatalf("the token is kept: %s", b)
+		}
+	}
+	patch := p.BuildConfig.Patch()
+	if len(patch) != 4 || patch["build_caching"] != true || patch["build_command"] != "b" {
+		t.Fatalf("patch = %#v", patch)
+	}
+
+	var bare cloudflare.PagesProject
+	_ = json.Unmarshal([]byte(`{"name":"x","wrangler_config_hash":"  "}`), &bare)
+	if bare.WranglerManaged() || bare.WebAnalyticsEnabled() || bare.UsesFunctions != nil || bare.DeploymentConfigs.Production.PlacementMode() != "" {
+		t.Fatalf("bare project = %+v", bare)
+	}
+}
+
+func TestNormalizePlacementMode(t *testing.T) {
+	for in, want := range map[string]string{"": "", " off ": "", "OFF": "", "smart": "smart", " Smart": "smart"} {
+		if got, err := cloudflare.NormalizePlacementMode(in); err != nil || got != want {
+			t.Errorf("NormalizePlacementMode(%q) = %q, %v; want %q", in, got, err, want)
+		}
+	}
+	for _, in := range []string{"on", "fast", "smart placement"} {
+		if _, err := cloudflare.NormalizePlacementMode(in); err == nil {
+			t.Errorf("NormalizePlacementMode(%q) is accepted", in)
+		}
+	}
+}
+
+// Cloudflare reports the Wrangler hash and the build image version on the
+// project, in build_config or per environment of deployment_configs, and
+// uses_functions on the project or its canonical deployment: every place is
+// read, in a fixed order, and only ever as a fact.
+func TestPagesProjectMetadataLocations(t *testing.T) {
+	for name, tc := range map[string]struct {
+		raw       string
+		wrangler  bool
+		image     int
+		functions bool
+	}{
+		"nothing": {`{"name":"x"}`, false, 0, false},
+		"top level and build_config": {
+			`{"wrangler_config_hash":"h","uses_functions":true,"build_config":{"build_image_major_version":2}}`, true, 2, true},
+		"production environment": {
+			`{"deployment_configs":{"production":{"wrangler_config_hash":"h","build_image_major_version":3}}}`, true, 3, false},
+		"preview environment": {
+			`{"deployment_configs":{"preview":{"wrangler_config_hash":"h","build_image_major_version":1}}}`, true, 1, false},
+		"blank hash is not managed": {
+			`{"wrangler_config_hash":" ","deployment_configs":{"production":{"wrangler_config_hash":""}}}`, false, 0, false},
+		"build_config wins over production over preview": {
+			`{"build_config":{"build_image_major_version":3},"deployment_configs":{"production":{"build_image_major_version":2},"preview":{"build_image_major_version":1}}}`, false, 3, false},
+		"production wins over preview": {
+			`{"deployment_configs":{"production":{"build_image_major_version":2},"preview":{"build_image_major_version":1}}}`, false, 2, false},
+		"production zero falls through to preview": {
+			`{"deployment_configs":{"production":{"build_image_major_version":0},"preview":{"build_image_major_version":1}}}`, false, 1, false},
+		"canonical deployment uses functions": {
+			`{"canonical_deployment":{"id":"d","uses_functions":true}}`, false, 0, true},
+		"project false wins over canonical true": {
+			`{"uses_functions":false,"canonical_deployment":{"id":"d","uses_functions":true}}`, false, 0, false},
+		"canonical without the answer": {
+			`{"canonical_deployment":{"id":"d"}}`, false, 0, false},
+	} {
+		var p cloudflare.PagesProject
+		if err := json.Unmarshal([]byte(tc.raw), &p); err != nil {
+			t.Fatalf("%s: %v", name, err)
+		}
+		if got := p.WranglerManaged(); got != tc.wrangler {
+			t.Errorf("%s: WranglerManaged = %v, want %v", name, got, tc.wrangler)
+		}
+		if got := p.BuildImageMajorVersion(); got != tc.image {
+			t.Errorf("%s: BuildImageMajorVersion = %d, want %d", name, got, tc.image)
+		}
+		if got := p.UsesFunctionsEnabled(); got != tc.functions {
+			t.Errorf("%s: UsesFunctionsEnabled = %v, want %v", name, got, tc.functions)
+		}
+	}
+}

@@ -3,6 +3,7 @@ package cloudflareacct
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"sort"
 	"strings"
@@ -294,7 +295,9 @@ func (a *Account) UpdatePagesProject(ctx context.Context, actor Actor, name stri
 	if same {
 		return noChange(), nil
 	}
-	patch["build_config"] = bc
+	// Only the editable settings go back: read-only metadata (build image,
+	// Web Analytics) is never sent.
+	patch["build_config"] = bc.Patch()
 	return a.operate(ctx, actor, resourceChange{
 		kind: cfrepo.KindPages, resource: name, action: "update_settings",
 		before: before, requested: next,
@@ -565,10 +568,17 @@ type PagesRuntimeUpdate struct {
 	// CompatibilityFlags replaces the whole list when non-nil.
 	CompatibilityFlags *[]string
 	FailOpen           *bool
+	// AlwaysUseLatestCompatibilityDate makes Cloudflare use the newest
+	// compatibility date, ignoring CompatibilityDate.
+	AlwaysUseLatestCompatibilityDate *bool
+	// PlacementMode is "smart" to turn Smart Placement on, "" or "off" to
+	// turn it off.
+	PlacementMode *string
 }
 
 func (u PagesRuntimeUpdate) empty() bool {
-	return u.CompatibilityDate == nil && u.CompatibilityFlags == nil && u.FailOpen == nil
+	return u.CompatibilityDate == nil && u.CompatibilityFlags == nil && u.FailOpen == nil &&
+		u.AlwaysUseLatestCompatibilityDate == nil && u.PlacementMode == nil
 }
 
 func runtimeOf(e cloudflare.PagesEnvironmentConfig) map[string]any {
@@ -576,16 +586,18 @@ func runtimeOf(e cloudflare.PagesEnvironmentConfig) map[string]any {
 	for _, f := range e.CompatibilityFlags {
 		flags = append(flags, f)
 	}
-	var failOpen any
-	if e.FailOpen != nil {
-		failOpen = *e.FailOpen
+	return map[string]any{
+		"compatibility_date": e.CompatibilityDate, "compatibility_flags": flags,
+		"fail_open":                            boolState(e.FailOpen),
+		"always_use_latest_compatibility_date": boolState(e.AlwaysUseLatestCompatibilityDate),
+		"placement_mode":                       e.PlacementMode(),
 	}
-	return map[string]any{"compatibility_date": e.CompatibilityDate, "compatibility_flags": flags, "fail_open": failOpen}
 }
 
 // UpdatePagesRuntimeConfig changes one environment's compatibility date,
-// compatibility flags and fail-open setting. Only these keys are sent, so
-// the environment's variables and bindings are never touched or logged.
+// compatibility flags, fail-open, "always use latest compatibility date" and
+// Smart Placement settings. Only these keys are sent, so the environment's
+// variables and bindings are never touched or logged.
 func (a *Account) UpdatePagesRuntimeConfig(ctx context.Context, actor Actor, project, environment string, in PagesRuntimeUpdate) (*OperationResult, error) {
 	if err := validPagesEnv(environment); err != nil {
 		return nil, err
@@ -610,6 +622,13 @@ func (a *Account) UpdatePagesRuntimeConfig(ctx context.Context, actor Actor, pro
 		}
 		in.CompatibilityFlags = &flags
 	}
+	if in.PlacementMode != nil {
+		m, err := cloudflare.NormalizePlacementMode(*in.PlacementMode)
+		if err != nil {
+			return nil, err
+		}
+		in.PlacementMode = &m
+	}
 	defer a.pagesLock(project)()
 	cur, err := a.api.GetPagesProject(ctx, a.ID, project)
 	if err != nil {
@@ -627,6 +646,13 @@ func (a *Account) UpdatePagesRuntimeConfig(ctx context.Context, actor Actor, pro
 		v := *in.FailOpen
 		next.FailOpen = &v
 	}
+	if in.AlwaysUseLatestCompatibilityDate != nil {
+		v := *in.AlwaysUseLatestCompatibilityDate
+		next.AlwaysUseLatestCompatibilityDate = &v
+	}
+	if in.PlacementMode != nil {
+		next.Placement = &cloudflare.PagesPlacement{Mode: *in.PlacementMode}
+	}
 	before, after := runtimeOf(env), runtimeOf(next)
 	if jsonEqual(before, after) {
 		return noChange(), nil
@@ -639,6 +665,18 @@ func (a *Account) UpdatePagesRuntimeConfig(ctx context.Context, actor Actor, pro
 	}
 	if next.FailOpen != nil {
 		runtime["fail_open"] = *next.FailOpen
+	}
+	if next.AlwaysUseLatestCompatibilityDate != nil {
+		runtime["always_use_latest_compatibility_date"] = *next.AlwaysUseLatestCompatibilityDate
+	}
+	// Placement goes along only when it is on or being changed: an
+	// untouched default is left out rather than written.
+	if in.PlacementMode != nil || next.PlacementMode() != cloudflare.PagesPlacementOff {
+		mode := next.PlacementMode()
+		if mode == cloudflare.PagesPlacementOff {
+			mode = "off"
+		}
+		runtime["placement"] = map[string]any{"mode": mode}
 	}
 	patch := map[string]any{"deployment_configs": map[string]any{environment: runtime}}
 	return a.operate(ctx, actor, resourceChange{
@@ -1120,5 +1158,276 @@ func (a *Account) SyncPagesEnvVars(ctx context.Context, actor Actor, project, fr
 		return nil, err
 	}
 	out.OperationResult, out.Applied = res, true
+	return out, nil
+}
+
+// --- Bulk prune of deployments ---
+
+const (
+	// DefaultPagesPruneMax is how many deployments one prune deletes when
+	// the caller does not say; MaxPagesPruneMax is the most it may ask for.
+	DefaultPagesPruneMax = 20
+	MaxPagesPruneMax     = 50
+
+	// A prune looks at the newest deployments only: at most
+	// pagesPruneMaxPages pages of pagesPrunePageSize, 125 deployments. When
+	// there are more, the plan says it is truncated.
+	pagesPrunePageSize = 25
+	pagesPruneMaxPages = 5
+)
+
+// PagesPruneOptions says which deployments a prune may delete.
+type PagesPruneOptions struct {
+	// Environment is "", "production" or "preview" ("" is both).
+	Environment string
+	// OnlyFailedOrCanceled limits the prune to deployments whose build
+	// failed, was canceled or was skipped.
+	OnlyFailedOrCanceled bool
+	// KeepLatest is how many of the newest deployments of each environment
+	// are always kept, whatever their state.
+	KeepLatest int
+	// MaxDelete is the most deployments one prune deletes: 0 means
+	// DefaultPagesPruneMax, the limit is MaxPagesPruneMax.
+	MaxDelete int
+	DryRun    bool
+}
+
+// PagesPrunePlan is what a prune would delete and why the rest stays.
+type PagesPrunePlan struct {
+	// Candidates are the deployments to delete, newest first.
+	Candidates []cloudflare.PagesDeployment
+	// Scanned is how many deployments were looked at; Truncated says there
+	// are older ones that were not.
+	Scanned   int
+	Truncated bool
+	// What was left alone, by reason. SkippedLive is the production
+	// deployment serving traffic, which is never deleted.
+	SkippedLive        int
+	SkippedKept        int
+	SkippedInProgress  int
+	SkippedNotMatching int
+	SkippedOverLimit   int
+}
+
+// PagesPruneFailure is a candidate that could not be deleted.
+type PagesPruneFailure struct {
+	ID      string
+	ShortID string
+	Error   string
+}
+
+// PagesPruneResult is a prune that was planned and, unless it was a dry run
+// or there was nothing to delete, applied.
+type PagesPruneResult struct {
+	*OperationResult
+	Plan *PagesPrunePlan
+	// Deleted are the IDs that were deleted; Failures the ones that were
+	// not. Both are empty unless Applied.
+	Deleted  []string
+	Failures []PagesPruneFailure
+	// Applied is false for a dry run and when there was nothing to delete.
+	Applied bool
+}
+
+// prunableFailure reports whether the deployment's build is over and went wrong:
+// failed, canceled or skipped.
+func prunableFailure(d *cloudflare.PagesDeployment) bool {
+	if d.IsSkipped {
+		return true
+	}
+	switch d.LatestStage.Status {
+	case "failure", "canceled", "skipped":
+		return true
+	}
+	return false
+}
+
+// buildFinished reports whether the deployment's build is over, one way or
+// another. A deployment still building is never pruned.
+func buildFinished(d *cloudflare.PagesDeployment) bool {
+	if d.IsSkipped || prunableFailure(d) {
+		return true
+	}
+	return d.LatestStage.Name == "deploy" && d.LatestStage.Status == "success"
+}
+
+// scanPagesDeployments reads the project's newest deployments, newest
+// first, within the scan bound. truncated says more exist.
+func (a *Account) scanPagesDeployments(ctx context.Context, project, environment string) (all []cloudflare.PagesDeployment, truncated bool, err error) {
+	for page := 1; page <= pagesPruneMaxPages; page++ {
+		list, info, err := a.api.ListPagesDeployments(ctx, a.ID, project, environment, page, pagesPrunePageSize)
+		if err != nil {
+			return nil, false, a.pagesError(ctx, err, "read this project's deployments", pagesReadPermission)
+		}
+		all = append(all, list...)
+		switch {
+		case len(list) < pagesPrunePageSize:
+			return all, false, nil
+		case info != nil && info.TotalCount > 0 && len(all) >= info.TotalCount:
+			return all, false, nil
+		case page == pagesPruneMaxPages:
+			return all, true, nil
+		}
+	}
+	return all, false, nil
+}
+
+// planPagesPrune decides which of the scanned deployments (newest first)
+// a prune would delete. liveID is never deleted. The newest KeepLatest of
+// each environment are kept; of the others, the oldest MaxDelete that
+// qualify are the candidates.
+func planPagesPrune(scanned []cloudflare.PagesDeployment, truncated bool, liveID string, opt PagesPruneOptions) *PagesPrunePlan {
+	plan := &PagesPrunePlan{Scanned: len(scanned), Truncated: truncated}
+	seen := map[string]int{} // deployments met per environment, newest first
+	var eligible []cloudflare.PagesDeployment
+	for i := range scanned {
+		d := scanned[i]
+		position := seen[d.Environment]
+		seen[d.Environment]++
+		switch {
+		case liveID != "" && d.ID == liveID && d.Environment == PagesProduction:
+			plan.SkippedLive++
+		case position < opt.KeepLatest:
+			plan.SkippedKept++
+		case !buildFinished(&d):
+			plan.SkippedInProgress++
+		case opt.OnlyFailedOrCanceled && !prunableFailure(&d):
+			plan.SkippedNotMatching++
+		default:
+			eligible = append(eligible, d)
+		}
+	}
+	if over := len(eligible) - opt.MaxDelete; over > 0 {
+		// The oldest go first; the newer ones wait for the next prune.
+		plan.SkippedOverLimit = over
+		eligible = eligible[over:]
+	}
+	plan.Candidates = eligible
+	return plan
+}
+
+func pruneIDs(list []cloudflare.PagesDeployment) []any {
+	out := make([]any, len(list))
+	for i := range list {
+		out[i] = list[i].ID
+	}
+	return out
+}
+
+// PrunePagesDeployments deletes old deployments of a project in bulk, with
+// guardrails: the project is read first (a failed read refuses the prune,
+// nothing is deleted blindly), the live production deployment is never
+// deleted, delete is never forced, at most MaxPagesPruneMax are deleted at a
+// time, and only the newest few pages of deployments are looked at. With
+// DryRun nothing is deleted or logged and the plan is returned. Otherwise
+// one operation is logged for the whole prune; deployments are deleted one
+// after the other, a failure does not stop the rest and is reported, and an
+// unclear answer is not sent again.
+func (a *Account) PrunePagesDeployments(ctx context.Context, actor Actor, project string, opt PagesPruneOptions) (*PagesPruneResult, error) {
+	if opt.Environment != "" {
+		if err := validPagesEnv(opt.Environment); err != nil {
+			return nil, err
+		}
+	}
+	if opt.KeepLatest < 0 {
+		return nil, &cloudflare.FieldError{Field: "keep_latest", Message: "must not be negative"}
+	}
+	switch {
+	case opt.MaxDelete == 0:
+		opt.MaxDelete = DefaultPagesPruneMax
+	case opt.MaxDelete < 0 || opt.MaxDelete > MaxPagesPruneMax:
+		return nil, &cloudflare.FieldError{Field: "max_delete", Message: fmt.Sprintf("must be between 1 and %d", MaxPagesPruneMax)}
+	}
+
+	if !opt.DryRun {
+		defer a.pagesLock(project)()
+	}
+	// The live deployment must be known before anything is deleted.
+	cur, err := a.api.GetPagesProject(ctx, a.ID, project)
+	if err != nil {
+		return nil, a.pagesError(ctx, err, "read this Pages project", pagesReadPermission)
+	}
+	liveID := ""
+	if cur.CanonicalDeployment != nil {
+		liveID = cur.CanonicalDeployment.ID
+	}
+	scanned, truncated, err := a.scanPagesDeployments(ctx, project, opt.Environment)
+	if err != nil {
+		return nil, err
+	}
+	plan := planPagesPrune(scanned, truncated, liveID, opt)
+	out := &PagesPruneResult{Plan: plan, OperationResult: noChange()}
+	if opt.DryRun || len(plan.Candidates) == 0 {
+		return out, nil
+	}
+
+	requested := map[string]any{
+		"environment": opt.Environment, "only_failed_or_canceled": opt.OnlyFailedOrCanceled,
+		"keep_latest": opt.KeepLatest, "max_delete": opt.MaxDelete,
+		"scanned": plan.Scanned, "truncated": plan.Truncated,
+		"candidates": len(plan.Candidates), "deployment_ids": pruneIDs(plan.Candidates),
+		"skipped_live": plan.SkippedLive, "skipped_kept": plan.SkippedKept,
+		"skipped_in_progress": plan.SkippedInProgress, "skipped_not_matching": plan.SkippedNotMatching,
+		"skipped_over_limit": plan.SkippedOverLimit,
+	}
+	target := opt.Environment
+	if target == "" {
+		target = "all"
+	}
+	res, err := a.operate(ctx, actor, resourceChange{
+		kind: cfrepo.KindPages, resource: project, action: "prune_deployments", target: target,
+		requested: requested,
+		what:      "delete deployments of this Pages project", permission: pagesEditPermission,
+		send: func(context.Context) (map[string]any, error) {
+			// Each delete has its own time limit: the operation's covers
+			// one write, and a prune is up to MaxPagesPruneMax of them.
+			for i := range plan.Candidates {
+				d := &plan.Candidates[i]
+				dctx, cancel := writeContext(ctx)
+				derr := a.api.DeletePagesDeployment(dctx, a.ID, project, d.ID)
+				cancel()
+				if derr == nil {
+					out.Deleted = append(out.Deleted, d.ID)
+					continue
+				}
+				out.Failures = append(out.Failures, PagesPruneFailure{ID: d.ID, ShortID: d.ShortID, Error: truncate(derr.Error(), maxErrorChars)})
+				if cloudflare.IsAuthError(derr) || cloudflare.IsPermissionDenied(derr) {
+					// The token cannot delete at all: stop here and let the
+					// permission error be reported once.
+					if len(out.Deleted) == 0 {
+						return nil, derr
+					}
+					for _, rest := range plan.Candidates[i+1:] {
+						out.Failures = append(out.Failures, PagesPruneFailure{ID: rest.ID, ShortID: rest.ShortID, Error: "not attempted: " + truncate(derr.Error(), maxErrorChars)})
+					}
+					break
+				}
+			}
+			if len(out.Deleted) == 0 {
+				return nil, errors.New("no deployment could be deleted: " + out.Failures[0].Error)
+			}
+			failed := make([]any, len(out.Failures))
+			for i, f := range out.Failures {
+				failed[i] = f.ID
+			}
+			return map[string]any{
+				"deleted": len(out.Deleted), "failed": len(out.Failures),
+				"deleted_ids": toAny(out.Deleted), "failed_ids": failed,
+			}, nil
+		},
+	})
+	out.Applied = true
+	if err != nil {
+		var perm *PermissionError
+		var rejected *TokenRejectedError
+		if len(out.Failures) == 0 || errors.As(err, &perm) || errors.As(err, &rejected) {
+			return nil, err
+		}
+		// Every delete failed for its own reason: the answers are the
+		// result, and the log shows the prune as failed.
+		out.OperationResult = &OperationResult{}
+		return out, nil
+	}
+	out.OperationResult = res
 	return out, nil
 }

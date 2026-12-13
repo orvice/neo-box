@@ -389,6 +389,15 @@ func (s *CloudflareServiceServer) GetCloudflarePagesProject(ctx context.Context,
 	if p.CanonicalDeployment != nil {
 		out.LiveDeploymentId = p.CanonicalDeployment.ID
 	}
+	// Read-only metadata. The Web Analytics token is never decoded; only
+	// the public beacon tag is shown.
+	out.UsesFunctions = p.UsesFunctionsEnabled()
+	out.BuildImageMajorVersion = int32(p.BuildImageMajorVersion())
+	out.WebAnalyticsEnabled = p.WebAnalyticsEnabled()
+	if out.WebAnalyticsEnabled {
+		out.WebAnalyticsTag = strings.TrimSpace(p.BuildConfig.WebAnalyticsTag)
+	}
+	out.WranglerManaged = p.WranglerManaged()
 	return out, nil
 }
 
@@ -414,6 +423,7 @@ func pagesRuntimeToProto(e cloudflare.PagesEnvironmentConfig) *neoboxv1.Cloudfla
 	out := &neoboxv1.CloudflarePagesRuntime{
 		CompatibilityDate: e.CompatibilityDate, CompatibilityFlags: e.CompatibilityFlags,
 		AlwaysUseLatestCompatibilityDate: e.AlwaysUseLatestCompatibilityDate, FailOpen: e.FailOpen,
+		PlacementMode: e.PlacementMode(), UsageModel: e.UsageModel,
 	}
 	for _, b := range e.Bindings() {
 		out.Bindings = append(out.Bindings, &neoboxv1.CloudflarePagesBinding{Name: b.Name, Type: b.Type})
@@ -501,7 +511,10 @@ func (s *CloudflareServiceServer) UpdateCloudflarePagesRuntimeConfig(ctx context
 	if err != nil {
 		return nil, err
 	}
-	in := cloudflareacct.PagesRuntimeUpdate{CompatibilityDate: req.CompatibilityDate, FailOpen: req.FailOpen}
+	in := cloudflareacct.PagesRuntimeUpdate{
+		CompatibilityDate: req.CompatibilityDate, FailOpen: req.FailOpen,
+		AlwaysUseLatestCompatibilityDate: req.AlwaysUseLatestCompatibilityDate, PlacementMode: req.PlacementMode,
+	}
 	if req.CompatibilityFlags != nil {
 		flags := append([]string{}, req.GetCompatibilityFlags().GetFlags()...)
 		in.CompatibilityFlags = &flags
@@ -761,6 +774,44 @@ func (s *CloudflareServiceServer) SyncCloudflarePagesEnvVars(ctx context.Context
 		UnchangedCount: int32(res.Plan.Unchanged), Applied: res.Applied,
 	}
 	if res.Applied {
+		out.Result = changeResultToProto(res.OperationResult)
+	}
+	return out, nil
+}
+
+func (s *CloudflareServiceServer) PruneCloudflarePagesDeployments(ctx context.Context, req *neoboxv1.PruneCloudflarePagesDeploymentsRequest) (*neoboxv1.PruneCloudflarePagesDeploymentsResponse, error) {
+	env, err := pagesEnvFromProto(ctx, req.GetEnvironment())
+	if err != nil {
+		return nil, err
+	}
+	d, a, err := s.openAccount(ctx, req.GetConnectionId())
+	if err != nil {
+		return nil, err
+	}
+	res, err := a.PrunePagesDeployments(ctx, d.user, trim(req.GetName()), cloudflareacct.PagesPruneOptions{
+		Environment: env, OnlyFailedOrCanceled: req.GetOnlyFailedOrCanceled(),
+		KeepLatest: int(req.GetKeepLatest()), MaxDelete: int(req.GetMaxDelete()), DryRun: req.GetDryRun(),
+	})
+	if err != nil {
+		return nil, mapCloudflareErr(ctx, err)
+	}
+	p := res.Plan
+	out := &neoboxv1.PruneCloudflarePagesDeploymentsResponse{
+		ScannedCount: int32(p.Scanned), Truncated: p.Truncated,
+		SkippedLiveCount: int32(p.SkippedLive), SkippedKeptCount: int32(p.SkippedKept),
+		SkippedInProgressCount:  int32(p.SkippedInProgress),
+		SkippedNotMatchingCount: int32(p.SkippedNotMatching),
+		SkippedOverLimitCount:   int32(p.SkippedOverLimit),
+		Applied:                 res.Applied,
+		DeletedIds:              res.Deleted,
+	}
+	for i := range p.Candidates {
+		out.Candidates = append(out.Candidates, deploymentToProto(&p.Candidates[i]))
+	}
+	for _, f := range res.Failures {
+		out.Failures = append(out.Failures, &neoboxv1.CloudflarePagesPruneFailure{Id: f.ID, ShortId: f.ShortID, Error: f.Error})
+	}
+	if res.Applied && res.OperationResult != nil && res.Operation != nil {
 		out.Result = changeResultToProto(res.OperationResult)
 	}
 	return out, nil

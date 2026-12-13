@@ -8,10 +8,13 @@ import {
   type CloudflarePagesGitBuildConfig,
   type CloudflarePagesLogLine,
   type CloudflarePagesProject,
+  type CloudflarePagesRuntime,
   type CloudflarePagesStage,
   type CloudflareResourceOperation,
   type CloudflareTunnelRecordResult,
   type CloudflareWorkerDeployment,
+  type GetCloudflarePagesProjectResponse,
+  type PruneCloudflarePagesDeploymentsResponse,
 } from '@/api/cloudflare'
 
 // Light checks that save a round trip; the backend and Cloudflare check
@@ -224,6 +227,7 @@ const actionLabels: Record<string, string> = {
   trigger_deployment: 'Triggered deployment',
   set_env_vars: 'Imported variables',
   sync_env_vars: 'Synced variables',
+  prune_deployments: 'Pruned deployments',
 }
 
 /** Words for a logged change's action; an unknown action is shown as is. */
@@ -692,4 +696,181 @@ export function syncSummary(plan: {
   if (plan.skippedSecretNames.length)
     parts.push(`${plan.skippedSecretNames.length} secrets skipped`)
   return parts.join(' · ')
+}
+
+// --- Pages: project metadata and runtime ---
+
+/** The notice shown where a repository Wrangler config manages the project. */
+export const WRANGLER_NOTICE =
+  'This project is managed by a wrangler.toml / wrangler.jsonc in its repository. Changes made here may be rejected by Cloudflare, or overwritten by the next deployment.'
+
+/** Whether the project runs Pages Functions, for the Settings list. */
+export function functionsLabel(
+  p: Pick<GetCloudflarePagesProjectResponse, 'usesFunctions'>
+): string {
+  return p.usesFunctions ? 'Enabled' : 'Not used'
+}
+
+/** The build image's version, e.g. "v3"; Cloudflare's default when unsaid. */
+export function buildImageLabel(
+  p: Pick<GetCloudflarePagesProjectResponse, 'buildImageMajorVersion'>
+): string {
+  return p.buildImageMajorVersion > 0
+    ? `v${p.buildImageMajorVersion}`
+    : 'Cloudflare default'
+}
+
+/** Whether Web Analytics is on; only the public beacon tag is ever shown. */
+export function webAnalyticsLabel(
+  p: Pick<
+    GetCloudflarePagesProjectResponse,
+    'webAnalyticsEnabled' | 'webAnalyticsTag'
+  >
+): string {
+  if (!p.webAnalyticsEnabled) return 'Off'
+  return p.webAnalyticsTag ? `On · ${p.webAnalyticsTag}` : 'On'
+}
+
+/** Where the project's configuration comes from. */
+export function wranglerLabel(
+  p: Pick<GetCloudflarePagesProjectResponse, 'wranglerManaged'>
+): string {
+  return p.wranglerManaged
+    ? 'Managed by a Wrangler config in the repository'
+    : 'Not managed by Wrangler'
+}
+
+/** The words for a Functions placement mode: "smart" or the default. */
+export function placementLabel(mode: string): string {
+  return mode === 'smart' ? 'Smart Placement' : 'Default placement'
+}
+
+const USAGE_MODELS: Record<string, string> = {
+  standard: 'Standard',
+  bundled: 'Bundled (legacy)',
+  unbound: 'Unbound (legacy)',
+}
+
+/** The words for a Functions usage model; unknown models are shown as is. */
+export function usageModelLabel(model: string): string {
+  return USAGE_MODELS[model] ?? (model || 'Cloudflare default')
+}
+
+/** What the placement toggle sends: "smart" to turn it on, "off" to turn it off. */
+export function placementModeFor(smart: boolean): string {
+  return smart ? 'smart' : 'off'
+}
+
+/** The runtime change the edit dialog's switches ask for; undefined for no change. */
+export function runtimeSwitchPatch(
+  runtime: Pick<
+    CloudflarePagesRuntime,
+    'alwaysUseLatestCompatibilityDate' | 'placementMode'
+  >,
+  next: { alwaysLatest: boolean; smartPlacement: boolean }
+): { alwaysUseLatestCompatibilityDate?: boolean; placementMode?: string } {
+  const patch: {
+    alwaysUseLatestCompatibilityDate?: boolean
+    placementMode?: string
+  } = {}
+  if (next.alwaysLatest !== (runtime.alwaysUseLatestCompatibilityDate ?? false))
+    patch.alwaysUseLatestCompatibilityDate = next.alwaysLatest
+  if (next.smartPlacement !== (runtime.placementMode === 'smart'))
+    patch.placementMode = placementModeFor(next.smartPlacement)
+  return patch
+}
+
+// --- Pages: pruning deployments ---
+
+export const PRUNE_DEFAULT_KEEP = 5
+export const PRUNE_DEFAULT_MAX = 20
+export const PRUNE_MAX = 50
+
+/** A whole number typed in a field, or undefined when it is not one. */
+export function parseCount(input: string): number | undefined {
+  const t = input.trim()
+  return /^\d{1,6}$/.test(t) ? Number(t) : undefined
+}
+
+/** The problem with the "keep the newest N" field, or undefined. */
+export function pruneKeepProblem(input: string): string | undefined {
+  if (parseCount(input) === undefined) return 'Enter a whole number, 0 or more.'
+}
+
+/** The problem with the "delete at most N" field, or undefined. */
+export function pruneMaxProblem(input: string): string | undefined {
+  const n = parseCount(input)
+  if (n === undefined || n < 1 || n > PRUNE_MAX)
+    return `Enter a number from 1 to ${PRUNE_MAX}.`
+}
+
+type PruneCounts = Pick<
+  PruneCloudflarePagesDeploymentsResponse,
+  | 'candidates'
+  | 'scannedCount'
+  | 'truncated'
+  | 'skippedLiveCount'
+  | 'skippedKeptCount'
+  | 'skippedInProgressCount'
+  | 'skippedNotMatchingCount'
+  | 'skippedOverLimitCount'
+>
+
+/** Why deployments are left out of a prune; the live one is always listed. */
+export function pruneSkipNotes(r: PruneCounts): string[] {
+  const notes: string[] = []
+  const n = (count: number, one: string, many = one) =>
+    `${count} ${count === 1 ? one : many}`
+  if (r.skippedLiveCount > 0)
+    notes.push(
+      `${n(
+        r.skippedLiveCount,
+        'live production deployment',
+        'live production deployments'
+      )} protected`
+    )
+  if (r.skippedKeptCount > 0)
+    notes.push(
+      `${n(r.skippedKeptCount, 'newest deployment', 'newest deployments')} kept`
+    )
+  if (r.skippedInProgressCount > 0)
+    notes.push(
+      `${n(r.skippedInProgressCount, 'running build', 'running builds')} skipped`
+    )
+  if (r.skippedNotMatchingCount > 0)
+    notes.push(
+      `${r.skippedNotMatchingCount} not failed, canceled or skipped (left alone)`
+    )
+  if (r.skippedOverLimitCount > 0)
+    notes.push(
+      `${r.skippedOverLimitCount} more over the limit (the oldest go first; prune again for the rest)`
+    )
+  return notes
+}
+
+/** One line about what was looked at. */
+export function pruneScanSummary(r: PruneCounts): string {
+  const looked = `Looked at the newest ${r.scannedCount} deployment${r.scannedCount === 1 ? '' : 's'}`
+  return r.truncated
+    ? `${looked}; older ones were not checked. Prune again after this to reach them.`
+    : `${looked}.`
+}
+
+/** What to say once a prune ran: how many were deleted and which failed. */
+export function pruneOutcome(
+  r: Pick<
+    PruneCloudflarePagesDeploymentsResponse,
+    'deletedIds' | 'failures' | 'applied'
+  >
+): { kind: 'success' | 'warning' | 'info'; message: string } {
+  if (!r.applied)
+    return { kind: 'info', message: 'Nothing to delete; nothing changed' }
+  const deleted = r.deletedIds.length
+  const failed = r.failures.length
+  const d = `${deleted} deployment${deleted === 1 ? '' : 's'} deleted`
+  if (failed === 0) return { kind: 'success', message: d }
+  return {
+    kind: 'warning',
+    message: `${d}, ${failed} could not be deleted`,
+  }
 }
