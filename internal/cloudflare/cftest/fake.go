@@ -137,6 +137,9 @@ type PagesProject struct {
 	WebAnalyticsTag        string
 	WebAnalyticsToken      string
 	WranglerConfigHash     string
+	// CanonicalUsesFunctions is the uses_functions of the canonical
+	// deployment (nil: not said).
+	CanonicalUsesFunctions *bool
 }
 
 // PagesRuntime is one environment's Functions runtime settings. Bindings
@@ -151,7 +154,11 @@ type PagesRuntime struct {
 	// "off"; empty: no placement field). UsageModel is read-only.
 	PlacementMode string
 	UsageModel    string
-	Bindings      map[string]map[string]map[string]any
+	// WranglerConfigHash and BuildImageMajorVersion are reported per
+	// environment (as Cloudflare does) when set.
+	WranglerConfigHash     string
+	BuildImageMajorVersion int
+	Bindings               map[string]map[string]map[string]any
 }
 
 // PagesDomainDetail is a custom domain's validation report.

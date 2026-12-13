@@ -391,8 +391,8 @@ func (s *CloudflareServiceServer) GetCloudflarePagesProject(ctx context.Context,
 	}
 	// Read-only metadata. The Web Analytics token is never decoded; only
 	// the public beacon tag is shown.
-	out.UsesFunctions = p.UsesFunctions != nil && *p.UsesFunctions
-	out.BuildImageMajorVersion = int32(p.BuildConfig.BuildImageMajorVersion)
+	out.UsesFunctions = p.UsesFunctionsEnabled()
+	out.BuildImageMajorVersion = int32(p.BuildImageMajorVersion())
 	out.WebAnalyticsEnabled = p.WebAnalyticsEnabled()
 	if out.WebAnalyticsEnabled {
 		out.WebAnalyticsTag = strings.TrimSpace(p.BuildConfig.WebAnalyticsTag)

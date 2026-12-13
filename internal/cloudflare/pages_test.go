@@ -214,3 +214,52 @@ func TestNormalizePlacementMode(t *testing.T) {
 		}
 	}
 }
+
+// Cloudflare reports the Wrangler hash and the build image version on the
+// project, in build_config or per environment of deployment_configs, and
+// uses_functions on the project or its canonical deployment: every place is
+// read, in a fixed order, and only ever as a fact.
+func TestPagesProjectMetadataLocations(t *testing.T) {
+	for name, tc := range map[string]struct {
+		raw       string
+		wrangler  bool
+		image     int
+		functions bool
+	}{
+		"nothing": {`{"name":"x"}`, false, 0, false},
+		"top level and build_config": {
+			`{"wrangler_config_hash":"h","uses_functions":true,"build_config":{"build_image_major_version":2}}`, true, 2, true},
+		"production environment": {
+			`{"deployment_configs":{"production":{"wrangler_config_hash":"h","build_image_major_version":3}}}`, true, 3, false},
+		"preview environment": {
+			`{"deployment_configs":{"preview":{"wrangler_config_hash":"h","build_image_major_version":1}}}`, true, 1, false},
+		"blank hash is not managed": {
+			`{"wrangler_config_hash":" ","deployment_configs":{"production":{"wrangler_config_hash":""}}}`, false, 0, false},
+		"build_config wins over production over preview": {
+			`{"build_config":{"build_image_major_version":3},"deployment_configs":{"production":{"build_image_major_version":2},"preview":{"build_image_major_version":1}}}`, false, 3, false},
+		"production wins over preview": {
+			`{"deployment_configs":{"production":{"build_image_major_version":2},"preview":{"build_image_major_version":1}}}`, false, 2, false},
+		"production zero falls through to preview": {
+			`{"deployment_configs":{"production":{"build_image_major_version":0},"preview":{"build_image_major_version":1}}}`, false, 1, false},
+		"canonical deployment uses functions": {
+			`{"canonical_deployment":{"id":"d","uses_functions":true}}`, false, 0, true},
+		"project false wins over canonical true": {
+			`{"uses_functions":false,"canonical_deployment":{"id":"d","uses_functions":true}}`, false, 0, false},
+		"canonical without the answer": {
+			`{"canonical_deployment":{"id":"d"}}`, false, 0, false},
+	} {
+		var p cloudflare.PagesProject
+		if err := json.Unmarshal([]byte(tc.raw), &p); err != nil {
+			t.Fatalf("%s: %v", name, err)
+		}
+		if got := p.WranglerManaged(); got != tc.wrangler {
+			t.Errorf("%s: WranglerManaged = %v, want %v", name, got, tc.wrangler)
+		}
+		if got := p.BuildImageMajorVersion(); got != tc.image {
+			t.Errorf("%s: BuildImageMajorVersion = %d, want %d", name, got, tc.image)
+		}
+		if got := p.UsesFunctionsEnabled(); got != tc.functions {
+			t.Errorf("%s: UsesFunctionsEnabled = %v, want %v", name, got, tc.functions)
+		}
+	}
+}

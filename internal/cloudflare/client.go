@@ -676,11 +676,16 @@ type PagesProject struct {
 		URL         string     `json:"url"`
 		CreatedOn   time.Time  `json:"created_on"`
 		LatestStage PagesStage `json:"latest_stage"`
+		// UsesFunctions is nil when Cloudflare does not say.
+		UsesFunctions *bool `json:"uses_functions"`
 	} `json:"canonical_deployment"`
-	// UsesFunctions is nil when Cloudflare does not say.
+	// UsesFunctions is nil when Cloudflare does not say; see
+	// UsesFunctionsEnabled for where else the answer may be.
 	UsesFunctions *bool `json:"uses_functions"`
 	// WranglerConfigHash is set when a wrangler.toml / wrangler.jsonc in
-	// the repository manages the project. It is only ever compared with "".
+	// the repository manages the project. It is only ever compared with ""
+	// (see WranglerManaged): Cloudflare may report it here or per
+	// environment in DeploymentConfigs.
 	WranglerConfigHash string `json:"wrangler_config_hash"`
 	// Source is nil for a Direct Upload project. The list carries it.
 	Source *PagesSource `json:"source"`
@@ -690,8 +695,50 @@ type PagesProject struct {
 }
 
 // WranglerManaged reports whether the project's configuration comes from a
-// Wrangler config file in its repository.
-func (p *PagesProject) WranglerManaged() bool { return strings.TrimSpace(p.WranglerConfigHash) != "" }
+// Wrangler config file in its repository. Cloudflare reports the config's
+// hash on the project or on either environment of deployment_configs; only
+// whether one is set is ever used, never its value.
+func (p *PagesProject) WranglerManaged() bool {
+	for _, h := range []string{
+		p.WranglerConfigHash,
+		p.DeploymentConfigs.Production.WranglerConfigHash,
+		p.DeploymentConfigs.Preview.WranglerConfigHash,
+	} {
+		if strings.TrimSpace(h) != "" {
+			return true
+		}
+	}
+	return false
+}
+
+// BuildImageMajorVersion is the build image's major version, 0 when
+// Cloudflare does not say. It is read from build_config first, then from
+// the production and preview environments of deployment_configs.
+func (p *PagesProject) BuildImageMajorVersion() int {
+	for _, v := range []int{
+		p.BuildConfig.BuildImageMajorVersion,
+		p.DeploymentConfigs.Production.BuildImageMajorVersion,
+		p.DeploymentConfigs.Preview.BuildImageMajorVersion,
+	} {
+		if v > 0 {
+			return v
+		}
+	}
+	return 0
+}
+
+// UsesFunctionsEnabled reports whether the project runs Pages Functions:
+// the project's own uses_functions, or when it is absent the one of its
+// canonical (live production) deployment.
+func (p *PagesProject) UsesFunctionsEnabled() bool {
+	if p.UsesFunctions != nil {
+		return *p.UsesFunctions
+	}
+	if p.CanonicalDeployment != nil && p.CanonicalDeployment.UsesFunctions != nil {
+		return *p.CanonicalDeployment.UsesFunctions
+	}
+	return false
+}
 
 // WebAnalyticsEnabled reports whether a Web Analytics beacon is set up.
 func (p *PagesProject) WebAnalyticsEnabled() bool {

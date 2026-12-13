@@ -601,3 +601,88 @@ func TestCloudflarePagesPruneScansAtMostFivePages(t *testing.T) {
 		t.Fatalf("deployments left = %d", len(st.DeploymentIDs))
 	}
 }
+
+// envMetaFixture is a project as Cloudflare really reports it: the Wrangler
+// hash and the build image version sit in deployment_configs, and
+// uses_functions only on the canonical deployment.
+func envMetaFixture(t *testing.T) (*cfFixture, string) {
+	f := newCFFixture(t)
+	yes := true
+	f.cf.AddProject(cfAccA, &cftest.PagesProject{
+		Name: "real", Subdomain: "real.pages.dev", Domains: []string{"real.pages.dev"}, ProductionBranch: "main",
+		Repo: "acme/site", BuildCommand: "npm run build", DestinationDir: "dist",
+		CanonicalUsesFunctions: &yes,
+		ProductionRuntime:      cftest.PagesRuntime{CompatibilityDate: "2026-02-03", BuildImageMajorVersion: 3},
+		PreviewRuntime:         cftest.PagesRuntime{WranglerConfigHash: "env-hash-9f3a", BuildImageMajorVersion: 2},
+	})
+	return f, f.connect(t, "u1", cfAccA, "full")
+}
+
+func TestCloudflarePagesMetadataFromDeploymentConfigs(t *testing.T) {
+	f, conn := envMetaFixture(t)
+	ctx := asUser("u1")
+	srv := f.srv
+
+	got, err := srv.GetCloudflarePagesProject(ctx, &neoboxv1.GetCloudflarePagesProjectRequest{ConnectionId: conn, Name: "real"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	// The preview environment's hash makes it Wrangler managed; the
+	// production environment's version is the first one found; the canonical
+	// deployment says it uses Functions.
+	if !got.GetWranglerManaged() || got.GetBuildImageMajorVersion() != 3 || !got.GetUsesFunctions() {
+		t.Fatalf("metadata = managed %v, image %d, functions %v", got.GetWranglerManaged(), got.GetBuildImageMajorVersion(), got.GetUsesFunctions())
+	}
+	raw, _ := protojson.Marshal(got)
+	noneOf(t, "the project response", raw, "env-hash-9f3a")
+
+	// A project that has none of it, in any place, says so.
+	f.cf.AddProject(cfAccA, &cftest.PagesProject{Name: "bare", Subdomain: "bare.pages.dev", Domains: []string{"bare.pages.dev"}, ProductionBranch: "main"})
+	bare, err := srv.GetCloudflarePagesProject(ctx, &neoboxv1.GetCloudflarePagesProjectRequest{ConnectionId: conn, Name: "bare"})
+	if err != nil || bare.GetWranglerManaged() || bare.GetBuildImageMajorVersion() != 0 || bare.GetUsesFunctions() {
+		t.Fatalf("bare project = %+v, %v", bare, err)
+	}
+
+	// Neither a project update nor a runtime update sends the hash or the
+	// version back, whichever place they came from, and the log never holds
+	// the hash.
+	cmd := "npm run build:prod"
+	if _, err := srv.UpdateCloudflarePagesProject(ctx, &neoboxv1.UpdateCloudflarePagesProjectRequest{ConnectionId: conn, Name: "real", BuildCommand: &cmd}); err != nil {
+		t.Fatal(err)
+	}
+	yes, smart := true, "smart"
+	for _, env := range []neoboxv1.CloudflarePagesEnvironment{envProd, envPreview} {
+		if r, err := srv.UpdateCloudflarePagesRuntimeConfig(ctx, &neoboxv1.UpdateCloudflarePagesRuntimeConfigRequest{
+			ConnectionId: conn, Name: "real", Environment: env, AlwaysUseLatestCompatibilityDate: &yes, PlacementMode: &smart,
+		}); err != nil || !r.GetResult().GetChanged() {
+			t.Fatalf("runtime update %v = %+v, %v", env, r, err)
+		}
+	}
+	patches := 0
+	for _, w := range f.cf.Writes() {
+		if w.Method != http.MethodPatch {
+			continue
+		}
+		patches++
+		body := fmt.Sprint(w.Body)
+		for _, banned := range []string{"wrangler_config_hash", "build_image_major_version", "env-hash-9f3a"} {
+			if strings.Contains(body, banned) {
+				t.Fatalf("a PATCH sent %q: %s", banned, body)
+			}
+		}
+	}
+	if patches != 3 {
+		t.Fatalf("patches = %d, want 3", patches)
+	}
+	// What Cloudflare reports is unchanged, and the log has no hash.
+	st := f.cf.Project(cfAccA, "real")
+	if st.PreviewRuntime.WranglerConfigHash != "env-hash-9f3a" || st.ProductionRuntime.BuildImageMajorVersion != 3 || st.PreviewRuntime.BuildImageMajorVersion != 2 {
+		t.Fatalf("metadata changed: %+v / %+v", st.ProductionRuntime, st.PreviewRuntime)
+	}
+	logRaw := ""
+	for _, op := range resourceOps(t, f, conn) {
+		b, _ := protojson.Marshal(resourceOperationToProto(op))
+		logRaw += string(b)
+	}
+	noneOf(t, "the log", []byte(logRaw), "env-hash-9f3a", "wrangler_config_hash", "build_image_major_version")
+}

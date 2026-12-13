@@ -158,9 +158,13 @@ shadcn/ui + Connect-Web on the frontend.
   compatibility date / flags / `fail_open` / `always_use_latest_compatibility_date`
   / `placement` keys, never `env_vars`; `placement_mode` is `smart` or `""`,
   `off` is accepted and read back as `""`, `usage_model` is read only).
-  `PagesProject` also carries read-only metadata: `UsesFunctions`,
-  `BuildConfig.BuildImageMajorVersion`, `WebAnalyticsTag` and
-  `WranglerConfigHash` (only compared with `""` → `WranglerManaged()`). The
+  `PagesProject` also carries read-only metadata, read from every place
+  Cloudflare may put it: `WranglerManaged()` (a non-empty
+  `wrangler_config_hash` on the project or in either `deployment_configs`
+  environment, only compared with `""`), `BuildImageMajorVersion()`
+  (`build_config`, then production, then preview), `UsesFunctionsEnabled()`
+  (the project's `uses_functions`, else the canonical deployment's) and
+  `WebAnalyticsTag`. The
   Web Analytics token is deliberately not decoded, and `UpdatePagesProject`
   sends `BuildConfig.Patch()` (editable keys only), so none of it is sent
   back, shown or logged.

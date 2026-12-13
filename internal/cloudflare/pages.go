@@ -157,6 +157,12 @@ type PagesEnvironmentConfig struct {
 	// read-only ("standard", "bundled", "unbound") and empty when unsaid.
 	Placement  *PagesPlacement `json:"placement"`
 	UsageModel string          `json:"usage_model"`
+	// Read-only metadata that Cloudflare reports per environment: the
+	// hash of a repository Wrangler config and the build image's major
+	// version. They are only read (see PagesProject.WranglerManaged and
+	// BuildImageMajorVersion) and never sent back or shown as is.
+	WranglerConfigHash     string `json:"wrangler_config_hash"`
+	BuildImageMajorVersion int    `json:"build_image_major_version"`
 
 	// Functions bindings by kind. Only the names are ever read: a binding's
 	// settings (IDs, targets) stay in these raw values and never leave the

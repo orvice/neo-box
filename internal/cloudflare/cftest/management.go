@@ -919,10 +919,13 @@ func sourceJSON(p *PagesProject) map[string]any {
 // canonicalJSON is the newest production deployment as both the project
 // and the project list show it; nil when there is none.
 func canonicalJSON(p *PagesProject) map[string]any {
-	if p.CanonicalURL == "" && p.CanonicalID == "" {
+	if p.CanonicalURL == "" && p.CanonicalID == "" && p.CanonicalUsesFunctions == nil {
 		return nil
 	}
 	cd := map[string]any{}
+	if p.CanonicalUsesFunctions != nil {
+		cd["uses_functions"] = *p.CanonicalUsesFunctions
+	}
 	if p.CanonicalURL != "" {
 		cd["url"] = p.CanonicalURL
 	}
@@ -959,6 +962,12 @@ func runtimeJSON(rt PagesRuntime, env map[string]any) map[string]any {
 	}
 	if rt.UsageModel != "" {
 		out["usage_model"] = rt.UsageModel
+	}
+	if rt.WranglerConfigHash != "" {
+		out["wrangler_config_hash"] = rt.WranglerConfigHash
+	}
+	if rt.BuildImageMajorVersion != 0 {
+		out["build_image_major_version"] = rt.BuildImageMajorVersion
 	}
 	for kind, byName := range rt.Bindings {
 		out[kind] = byName
