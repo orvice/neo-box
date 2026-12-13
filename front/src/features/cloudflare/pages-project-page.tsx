@@ -6,14 +6,17 @@ import {
   ChevronLeft,
   Eraser,
   ExternalLink,
+  ArrowLeftRight,
   FileText,
   Pencil,
+  Play,
   Plus,
   RefreshCw,
   RotateCcw,
   ShieldCheck,
   Trash2,
   TriangleAlert,
+  Upload,
 } from 'lucide-react'
 import { toast } from 'sonner'
 import {
@@ -42,6 +45,7 @@ import { Pager, ProblemAlert, RefreshButton } from './list-parts'
 import {
   bindingNameProblem,
   branchProblem,
+  buildsPaused,
   canRetryDomainValidation,
   deploymentStatus,
   deploymentSucceeded,
@@ -55,6 +59,8 @@ import {
 } from './manage'
 import { ConfirmChangeDialog, FormDialog } from './manage-dialogs'
 import { DeploymentDetailSheet, LiveBadge } from './pages-deployment-sheet'
+import { EnvImportDialog, EnvSyncDialog } from './pages-env-tools'
+import { GitBuildDialog, GitBuildSection } from './pages-git-build'
 import { RuntimeDialog, RuntimeSection } from './pages-runtime'
 import { ResourceOperationsLog } from './resource-operations'
 import { Section } from './section'
@@ -77,6 +83,11 @@ type Dialog =
   | { kind: 'deployment-detail'; deployment: CloudflarePagesDeployment }
   | { kind: 'var'; env: Env; existing?: CloudflarePagesEnvVar }
   | { kind: 'delete-var'; env: Env; variable: CloudflarePagesEnvVar }
+  | { kind: 'import-vars'; env: Env }
+  | { kind: 'sync-vars'; from: Env; to: Env }
+  | { kind: 'git-build' }
+  | { kind: 'pause-builds'; pause: boolean }
+  | { kind: 'trigger' }
   | { kind: 'retry'; deployment: CloudflarePagesDeployment }
   | { kind: 'rollback'; deployment: CloudflarePagesDeployment }
   | { kind: 'delete-deployment'; deployment: CloudflarePagesDeployment }
@@ -181,6 +192,19 @@ export function CloudflarePagesProjectPage() {
                 onEdit={() => setDialog({ kind: 'settings' })}
                 onPurge={() => setDialog({ kind: 'purge-cache' })}
               />
+              {(detail.isLoading || project?.gitBuild) && (
+                <GitBuildSection
+                  config={project?.gitBuild}
+                  loading={detail.isLoading}
+                  onEdit={() => setDialog({ kind: 'git-build' })}
+                  onTogglePause={() =>
+                    setDialog({
+                      kind: 'pause-builds',
+                      pause: !buildsPaused(project?.gitBuild),
+                    })
+                  }
+                />
+              )}
               <DomainsSection
                 domains={project?.domains}
                 loading={detail.isLoading}
@@ -197,6 +221,8 @@ export function CloudflarePagesProjectPage() {
               <DeploymentsSection
                 connectionId={connectionId}
                 name={name}
+                git={!!project?.gitBuild}
+                onTrigger={() => setDialog({ kind: 'trigger' })}
                 onAction={(kind, deployment) => setDialog({ kind, deployment })}
               />
             </TabsContent>
@@ -217,6 +243,14 @@ export function CloudflarePagesProjectPage() {
                   }
                   onDelete={(variable) =>
                     setDialog({ kind: 'delete-var', env, variable })
+                  }
+                  onImport={() => setDialog({ kind: 'import-vars', env })}
+                  onSync={() =>
+                    setDialog({
+                      kind: 'sync-vars',
+                      from: env,
+                      to: env === Env.PRODUCTION ? Env.PREVIEW : Env.PRODUCTION,
+                    })
                   }
                 />
               ))}
@@ -447,6 +481,113 @@ export function CloudflarePagesProjectPage() {
               varName: dialog.variable.name,
             })
             toastChange(`${dialog.variable.name} deleted`, res.result)
+          }}
+          onClose={close}
+        />
+      )}
+      {dialog?.kind === 'import-vars' && project && (
+        <EnvImportDialog
+          env={dialog.env}
+          existing={
+            new Set(
+              (dialog.env === Env.PRODUCTION
+                ? project.productionEnvVars
+                : project.previewEnvVars
+              ).map((v) => v.name)
+            )
+          }
+          run={async (variables) => {
+            const res = await changes.setEnvVars.mutateAsync({
+              environment: dialog.env,
+              variables,
+            })
+            toastChange(
+              `${variables.length} variable${variables.length === 1 ? '' : 's'} imported`,
+              res.result
+            )
+          }}
+          onClose={close}
+        />
+      )}
+      {dialog?.kind === 'sync-vars' && (
+        <EnvSyncDialog
+          connectionId={connectionId}
+          name={name}
+          from={dialog.from}
+          to={dialog.to}
+          run={async () => {
+            const res = await changes.syncEnvVars.mutateAsync({
+              fromEnvironment: dialog.from,
+              toEnvironment: dialog.to,
+            })
+            toastChange(
+              `Variables copied to ${environmentLabel(dialog.to).toLowerCase()}`,
+              res.result
+            )
+          }}
+          onClose={close}
+        />
+      )}
+      {dialog?.kind === 'git-build' && project?.gitBuild && (
+        <GitBuildDialog
+          config={project.gitBuild}
+          run={async (patch) => {
+            const res = await changes.updateGitBuild.mutateAsync(patch)
+            toastChange('Build triggers saved', res.result)
+          }}
+          onClose={close}
+        />
+      )}
+      {dialog?.kind === 'pause-builds' && (
+        <ConfirmChangeDialog
+          title={dialog.pause ? 'Pause automatic builds?' : 'Resume builds?'}
+          description={
+            dialog.pause
+              ? 'Pushes to the repository stop starting builds until you resume. Existing deployments keep running, and you can still trigger a deployment by hand.'
+              : 'Pushes to the repository start builds again, as the other build trigger settings say.'
+          }
+          confirmLabel={dialog.pause ? 'Pause builds' : 'Resume builds'}
+          pendingLabel={dialog.pause ? 'Pausing…' : 'Resuming…'}
+          destructive={dialog.pause}
+          what='build triggers'
+          run={async () => {
+            const res = await changes.updateGitBuild.mutateAsync({
+              deploymentsEnabled: !dialog.pause,
+            })
+            toastChange(
+              dialog.pause
+                ? 'Automatic builds paused'
+                : 'Automatic builds resumed',
+              res.result
+            )
+          }}
+          onClose={close}
+        />
+      )}
+      {dialog?.kind === 'trigger' && project && (
+        <FormDialog
+          title='Trigger a deployment'
+          description='Cloudflare builds the latest commit of the branch from the connected repository. Nothing is uploaded from Neo Box.'
+          submitLabel='Trigger deployment'
+          pendingLabel='Starting…'
+          failureTitle='Not started'
+          what='deployments'
+          fields={[
+            {
+              name: 'branch',
+              label: 'Branch',
+              initial: project.productionBranch,
+              mono: true,
+              hint: `The production branch is ${project.productionBranch || 'not set'}; any other branch builds a preview.`,
+              check: branchProblem,
+            },
+          ]}
+          run={async ({ text }) => {
+            const res = await changes.triggerDeployment.mutateAsync(text.branch)
+            toastChange(
+              `Deployment of ${res.branch || text.branch} started`,
+              res.result
+            )
           }}
           onClose={close}
         />
@@ -825,6 +966,8 @@ function VariablesSection({
   onAdd,
   onEdit,
   onDelete,
+  onImport,
+  onSync,
 }: {
   env: Env
   variables: CloudflarePagesEnvVar[] | undefined
@@ -832,7 +975,12 @@ function VariablesSection({
   onAdd: () => void
   onEdit: (v: CloudflarePagesEnvVar) => void
   onDelete: (v: CloudflarePagesEnvVar) => void
+  onImport: () => void
+  onSync: () => void
 }) {
+  const other = environmentLabel(
+    env === Env.PRODUCTION ? Env.PREVIEW : Env.PRODUCTION
+  ).toLowerCase()
   const columns: Column<CloudflarePagesEnvVar>[] = [
     {
       header: 'Name',
@@ -888,9 +1036,22 @@ function VariablesSection({
           : 'Environment variables of preview deployments.'
       }
       action={
-        <Button size='sm' onClick={onAdd}>
-          <Plus className='h-4 w-4' /> Add variable
-        </Button>
+        <div className='flex flex-wrap gap-2'>
+          <Button
+            size='sm'
+            variant='outline'
+            onClick={onSync}
+            title={`Copy the plain text variables to ${other}; secrets are skipped`}
+          >
+            <ArrowLeftRight className='h-3.5 w-3.5' /> Copy to {other}
+          </Button>
+          <Button size='sm' variant='outline' onClick={onImport}>
+            <Upload className='h-3.5 w-3.5' /> Import .env
+          </Button>
+          <Button size='sm' onClick={onAdd}>
+            <Plus className='h-4 w-4' /> Add variable
+          </Button>
+        </div>
       }
     >
       <DataTable
@@ -906,10 +1067,15 @@ function VariablesSection({
 function DeploymentsSection({
   connectionId,
   name,
+  git,
+  onTrigger,
   onAction,
 }: {
   connectionId: string
   name: string
+  /** A Git project can be built by hand; a Direct Upload one cannot. */
+  git: boolean
+  onTrigger: () => void
   onAction: (
     kind: 'retry' | 'rollback' | 'delete-deployment' | 'deployment-detail',
     d: CloudflarePagesDeployment
@@ -1047,22 +1213,33 @@ function DeploymentsSection({
   return (
     <Section
       title='Deployments'
-      description='Newest first.'
+      description={
+        git
+          ? 'Newest first.'
+          : 'Newest first. A Direct Upload project is deployed with Wrangler; Neo Box does not upload files.'
+      }
       action={
-        <div className='flex gap-1'>
-          {([Env.PRODUCTION, Env.PREVIEW] as const).map((e) => (
-            <Button
-              key={e}
-              size='sm'
-              variant={env === e ? 'default' : 'outline'}
-              onClick={() => {
-                setEnv(e)
-                setPage(1)
-              }}
-            >
-              {environmentLabel(e)}
+        <div className='flex flex-wrap items-center gap-2'>
+          {git && (
+            <Button size='sm' onClick={onTrigger}>
+              <Play className='h-3.5 w-3.5' /> Trigger deployment
             </Button>
-          ))}
+          )}
+          <div className='flex gap-1'>
+            {([Env.PRODUCTION, Env.PREVIEW] as const).map((e) => (
+              <Button
+                key={e}
+                size='sm'
+                variant={env === e ? 'default' : 'outline'}
+                onClick={() => {
+                  setEnv(e)
+                  setPage(1)
+                }}
+              >
+                {environmentLabel(e)}
+              </Button>
+            ))}
+          </div>
         </div>
       }
     >

@@ -128,6 +128,22 @@ service CloudflareService {
   // to Cloudflare only; it is never stored or logged.
   rpc SetCloudflarePagesEnvVar(SetCloudflarePagesEnvVarRequest) returns (SetCloudflarePagesEnvVarResponse);
   rpc DeleteCloudflarePagesEnvVar(DeleteCloudflarePagesEnvVarRequest) returns (DeleteCloudflarePagesEnvVarResponse);
+  // SetCloudflarePagesEnvVars sets several variables of one environment in
+  // one write (a parsed .env file). Values are write-only: the operation log
+  // keeps names, types and the count.
+  rpc SetCloudflarePagesEnvVars(SetCloudflarePagesEnvVarsRequest) returns (SetCloudflarePagesEnvVarsResponse);
+  // SyncCloudflarePagesEnvVars copies one environment's plain text variables
+  // to the other; secrets are skipped. With dry_run it only reports what it
+  // would add and overwrite.
+  rpc SyncCloudflarePagesEnvVars(SyncCloudflarePagesEnvVarsRequest) returns (SyncCloudflarePagesEnvVarsResponse);
+  // UpdateCloudflarePagesGitBuildConfig changes a Git project's auto-build
+  // policy. A Direct Upload project is refused; the production branch is
+  // never changed.
+  rpc UpdateCloudflarePagesGitBuildConfig(UpdateCloudflarePagesGitBuildConfigRequest) returns (UpdateCloudflarePagesGitBuildConfigResponse);
+  // TriggerCloudflarePagesDeployment starts a build of a Git project from a
+  // branch's latest commit. Nothing is uploaded; a Direct Upload project is
+  // refused.
+  rpc TriggerCloudflarePagesDeployment(TriggerCloudflarePagesDeploymentRequest) returns (TriggerCloudflarePagesDeploymentResponse);
   // ListCloudflareResourceOperations lists Worker, Pages, and Email Routing
   // changes started from Neo Box for a connection, newest first.
   rpc ListCloudflareResourceOperations(ListCloudflareResourceOperationsRequest) returns (ListCloudflareResourceOperationsResponse);
@@ -358,6 +374,27 @@ message CloudflarePagesProject {
   string name = 1;
   repeated CloudflareAddress addresses = 2;
   bool addresses_incomplete = 3;
+  string production_branch = 4;
+  // "git" or "direct_upload".
+  string source_type = 5;
+  // owner/name of the connected Git repository; empty for Direct Upload.
+  string git_repository = 6;
+  // The newest production deployment as the project list reports it; unset
+  // when the project has none.
+  CloudflarePagesLatestDeployment latest_production_deployment = 7;
+}
+
+// CloudflarePagesLatestDeployment is a deployment's last build stage and
+// status.
+message CloudflarePagesLatestDeployment {
+  string id = 1;
+  string url = 2;
+  // queued, initialize, clone_repo, build or deploy.
+  string stage = 3;
+  // success, active, failure, idle, canceled or skipped.
+  string status = 4;
+  // Unset when Cloudflare does not say.
+  google.protobuf.Timestamp created_at = 5;
 }
 
 message ListCloudflareZonesRequest {
@@ -1068,6 +1105,23 @@ message GetCloudflarePagesProjectResponse {
   CloudflarePagesRuntime preview_runtime = 13;
   // The production deployment serving traffic; empty when none.
   string live_deployment_id = 14;
+  // The auto-build policy of a Git project; unset for Direct Upload.
+  CloudflarePagesGitBuildConfig git_build = 15;
+}
+
+// CloudflarePagesGitBuildConfig is a Git project's auto-build policy. An
+// optional bool is unset when Cloudflare does not say.
+message CloudflarePagesGitBuildConfig {
+  // false pauses every automatic build.
+  optional bool deployments_enabled = 1;
+  optional bool production_deployments_enabled = 2;
+  // all, none or custom; empty when Cloudflare does not say.
+  string preview_deployment_setting = 3;
+  repeated string preview_branch_includes = 4;
+  repeated string preview_branch_excludes = 5;
+  optional bool pr_comments_enabled = 6;
+  repeated string path_includes = 7;
+  repeated string path_excludes = 8;
 }
 
 message ListCloudflarePagesDeploymentsRequest {
@@ -1285,6 +1339,104 @@ message DeleteCloudflarePagesEnvVarRequest {
 
 message DeleteCloudflarePagesEnvVarResponse {
   CloudflareChangeResult result = 1;
+}
+
+// CloudflarePagesStringList wraps a list so that an empty one can be sent.
+message CloudflarePagesStringList {
+  repeated string values = 1;
+}
+
+message CloudflarePagesEnvVarInput {
+  string name = 1 [(validate.rules).string.min_len = 1];
+  // Write-only.
+  string value = 2 [(validate.rules).string.min_len = 1];
+  // Store it as a secret, which Cloudflare never shows again.
+  bool secret = 3;
+}
+
+message SetCloudflarePagesEnvVarsRequest {
+  string connection_id = 1 [(validate.rules).string.min_len = 1];
+  string name = 2 [(validate.rules).string.min_len = 1];
+  CloudflarePagesEnvironment environment = 3 [(validate.rules).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  repeated CloudflarePagesEnvVarInput variables = 4 [(validate.rules).repeated = {
+    min_items: 1
+    max_items: 100
+  }];
+}
+
+message SetCloudflarePagesEnvVarsResponse {
+  CloudflareChangeResult result = 1;
+}
+
+message SyncCloudflarePagesEnvVarsRequest {
+  string connection_id = 1 [(validate.rules).string.min_len = 1];
+  string name = 2 [(validate.rules).string.min_len = 1];
+  CloudflarePagesEnvironment from_environment = 3 [(validate.rules).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  CloudflarePagesEnvironment to_environment = 4 [(validate.rules).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  // Only report what would change; nothing is written or logged.
+  bool dry_run = 5;
+}
+
+message SyncCloudflarePagesEnvVarsResponse {
+  // Unset for a dry run and when there was nothing to copy.
+  CloudflareChangeResult result = 1;
+  // Plain text variables missing from the target.
+  repeated string added_names = 2;
+  // Plain text variables the target has with another value.
+  repeated string overwritten_names = 3;
+  // Secrets of the source: never copied.
+  repeated string skipped_secret_names = 4;
+  // Secrets of the target that a source variable of the same name would
+  // replace: left as they are.
+  repeated string kept_secret_names = 5;
+  // Variables already equal in both environments.
+  int32 unchanged_count = 6;
+  // The variables were written.
+  bool applied = 7;
+}
+
+message UpdateCloudflarePagesGitBuildConfigRequest {
+  string connection_id = 1 [(validate.rules).string.min_len = 1];
+  string name = 2 [(validate.rules).string.min_len = 1];
+  // Fields left unset stay as they are.
+  optional bool deployments_enabled = 3;
+  optional bool production_deployments_enabled = 4;
+  // all, none or custom.
+  optional string preview_deployment_setting = 5;
+  // Each list replaces the whole list.
+  optional CloudflarePagesStringList preview_branch_includes = 6;
+  optional CloudflarePagesStringList preview_branch_excludes = 7;
+  optional bool pr_comments_enabled = 8;
+  optional CloudflarePagesStringList path_includes = 9;
+  optional CloudflarePagesStringList path_excludes = 10;
+}
+
+message UpdateCloudflarePagesGitBuildConfigResponse {
+  CloudflareChangeResult result = 1;
+}
+
+message TriggerCloudflarePagesDeploymentRequest {
+  string connection_id = 1 [(validate.rules).string.min_len = 1];
+  string name = 2 [(validate.rules).string.min_len = 1];
+  // Empty means the project's production branch.
+  string branch = 3;
+}
+
+message TriggerCloudflarePagesDeploymentResponse {
+  CloudflareChangeResult result = 1;
+  // The branch that is being built.
+  string branch = 2;
+  // The new deployment; empty when Cloudflare did not say.
+  string deployment_id = 3;
 }
 
 message ListCloudflareResourceOperationsRequest {

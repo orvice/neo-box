@@ -19,8 +19,10 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"mime/multipart"
 	"net/http"
 	"net/url"
+	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -239,16 +241,46 @@ func (c *Client) send(ctx context.Context, method, path string, body, out any) e
 	return nil
 }
 
+// sendForm is send with a multipart/form-data body of text fields, which
+// some Cloudflare endpoints (Pages deployments) take instead of JSON.
+func (c *Client) sendForm(ctx context.Context, method, path string, fields map[string]string, out any) error {
+	var buf bytes.Buffer
+	mw := multipart.NewWriter(&buf)
+	names := make([]string, 0, len(fields))
+	for k := range fields {
+		names = append(names, k)
+	}
+	sort.Strings(names)
+	for _, k := range names {
+		if err := mw.WriteField(k, fields[k]); err != nil {
+			return fmt.Errorf("cloudflare: encode %s: %w", path, err)
+		}
+	}
+	if err := mw.Close(); err != nil {
+		return fmt.Errorf("cloudflare: encode %s: %w", path, err)
+	}
+	env, err := c.doWith(ctx, method, path, nil, buf.Bytes(), true, c.read, mw.FormDataContentType())
+	if err != nil {
+		return err
+	}
+	if out != nil {
+		if err := json.Unmarshal(env.Result, out); err != nil {
+			return &UncertainError{Err: fmt.Errorf("decode %s: %w", path, err)}
+		}
+	}
+	return nil
+}
+
 // do sends one request with retries. Reads retry 429, 5xx and network
 // errors; writes retry only 429, and report anything else without a clear
 // answer as an UncertainError.
 func (c *Client) do(ctx context.Context, method, path string, q url.Values, payload []byte) (*envelope, error) {
-	return c.doWith(ctx, method, path, q, payload, method != http.MethodGet, c.read)
+	return c.doWith(ctx, method, path, q, payload, method != http.MethodGet, c.read, "")
 }
 
 // doWith is do with an explicit write flag and response reader. A GraphQL
 // query is a POST that changes nothing, so it is retried like a read.
-func (c *Client) doWith(ctx context.Context, method, path string, q url.Values, payload []byte, write bool, read func(*http.Response, string, string) (*envelope, error)) (*envelope, error) {
+func (c *Client) doWith(ctx context.Context, method, path string, q url.Values, payload []byte, write bool, read func(*http.Response, string, string) (*envelope, error), contentType string) (*envelope, error) {
 	target := c.endpoint + path
 	if len(q) > 0 {
 		target += "?" + q.Encode()
@@ -272,7 +304,11 @@ func (c *Client) doWith(ctx context.Context, method, path string, q url.Values, 
 		req.Header.Set("Accept", "application/json")
 		req.Header.Set("User-Agent", userAgent)
 		if payload != nil {
-			req.Header.Set("Content-Type", "application/json")
+			ct := contentType
+			if ct == "" {
+				ct = "application/json"
+			}
+			req.Header.Set("Content-Type", ct)
 		}
 
 		delay := c.baseDelay << attempt
@@ -633,14 +669,18 @@ type PagesProject struct {
 	Domains          []string  `json:"domains"`
 	ProductionBranch string    `json:"production_branch"`
 	CreatedOn        time.Time `json:"created_on"`
-	// CanonicalDeployment is the newest production deployment.
+	// CanonicalDeployment is the newest production deployment, with the
+	// stage the list already carries (no per-project read needed).
 	CanonicalDeployment *struct {
-		ID  string `json:"id"`
-		URL string `json:"url"`
+		ID          string     `json:"id"`
+		URL         string     `json:"url"`
+		CreatedOn   time.Time  `json:"created_on"`
+		LatestStage PagesStage `json:"latest_stage"`
 	} `json:"canonical_deployment"`
+	// Source is nil for a Direct Upload project. The list carries it.
+	Source *PagesSource `json:"source"`
 	// The rest is filled by GetPagesProject; the list leaves it out.
 	BuildConfig       PagesBuildConfig       `json:"build_config"`
-	Source            *PagesSource           `json:"source"`
 	DeploymentConfigs PagesDeploymentConfigs `json:"deployment_configs"`
 }
 

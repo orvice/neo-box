@@ -148,6 +148,9 @@ var (
 	ErrPagesProjectNotFound = errors.New("pages project not found in this account")
 	// ErrDeploymentNotFound: no such deployment (or Worker version) of it.
 	ErrDeploymentNotFound = errors.New("deployment or version not found")
+	// ErrNotGitProject: the Pages project is a Direct Upload project, which
+	// has no Git repository to build from. Neo Box never uploads files.
+	ErrNotGitProject = errors.New("this Pages project is not connected to a Git repository (Direct Upload); Neo Box does not upload files")
 	// ErrNotAttached: the custom domain, route, cron trigger, secret or
 	// environment variable to remove is not on the resource.
 	ErrNotAttached = errors.New("not found on this resource")

@@ -431,9 +431,22 @@ func (s *CloudflareServiceServer) ListCloudflarePagesProjects(ctx context.Contex
 		PageInfo: pageInfoOf(page, size, list.Total), AddressIssues: issuesToProto(list.Issues),
 	}
 	for _, p := range list.Items {
-		out.Projects = append(out.Projects, &neoboxv1.CloudflarePagesProject{
+		proj := &neoboxv1.CloudflarePagesProject{
 			Name: p.Name, Addresses: addressesToProto(p.Addresses), AddressesIncomplete: p.Incomplete,
-		})
+			ProductionBranch: p.ProductionBranch, SourceType: "git", GitRepository: p.GitRepository,
+		}
+		if p.IsDirectUpload() {
+			proj.SourceType = "direct_upload"
+		}
+		if l := p.LatestProduction; l != nil {
+			proj.LatestProductionDeployment = &neoboxv1.CloudflarePagesLatestDeployment{
+				Id: l.ID, Url: l.URL, Stage: l.Stage, Status: l.Status,
+			}
+			if !l.CreatedAt.IsZero() {
+				proj.LatestProductionDeployment.CreatedAt = timestamppb.New(l.CreatedAt)
+			}
+		}
+		out.Projects = append(out.Projects, proj)
 	}
 	return out, nil
 }
@@ -548,7 +561,7 @@ func mapCloudflareErr(ctx context.Context, err error) error {
 		return connectx.NotFound(err.Error())
 	case errors.Is(err, cloudflareacct.ErrInUse):
 		return connect.NewError(connect.CodeAlreadyExists, err.Error()).WithCause(err)
-	case errors.Is(err, cloudflareacct.ErrNoWorkersSubdomain):
+	case errors.Is(err, cloudflareacct.ErrNoWorkersSubdomain), errors.Is(err, cloudflareacct.ErrNotGitProject):
 		return connect.NewError(connect.CodeFailedPrecondition, err.Error()).WithCause(err)
 	case errors.Is(err, cloudflareacct.ErrNotEditable), errors.Is(err, cloudflareacct.ErrNotRemotelyManaged),
 		errors.Is(err, cloudflareacct.ErrAddressUnverified), errors.Is(err, cloudflareacct.ErrAddressInUse),

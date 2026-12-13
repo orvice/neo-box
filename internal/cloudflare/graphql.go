@@ -79,7 +79,7 @@ func (c *Client) graphql(ctx context.Context, query string, vars map[string]any,
 	if err != nil {
 		return fmt.Errorf("cloudflare: encode graphql query: %w", err)
 	}
-	env, err := c.doWith(ctx, http.MethodPost, graphqlPath, nil, payload, false, c.readGraphQL)
+	env, err := c.doWith(ctx, http.MethodPost, graphqlPath, nil, payload, false, c.readGraphQL, "")
 	if err != nil {
 		return err
 	}

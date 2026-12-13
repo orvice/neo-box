@@ -168,6 +168,18 @@ const (
 	// CloudflareServiceDeleteCloudflarePagesEnvVarProcedure is the procedure name of the
 	// CloudflareService's DeleteCloudflarePagesEnvVar RPC.
 	CloudflareServiceDeleteCloudflarePagesEnvVarProcedure = "/neobox.v1.CloudflareService/DeleteCloudflarePagesEnvVar"
+	// CloudflareServiceSetCloudflarePagesEnvVarsProcedure is the procedure name of the
+	// CloudflareService's SetCloudflarePagesEnvVars RPC.
+	CloudflareServiceSetCloudflarePagesEnvVarsProcedure = "/neobox.v1.CloudflareService/SetCloudflarePagesEnvVars"
+	// CloudflareServiceSyncCloudflarePagesEnvVarsProcedure is the procedure name of the
+	// CloudflareService's SyncCloudflarePagesEnvVars RPC.
+	CloudflareServiceSyncCloudflarePagesEnvVarsProcedure = "/neobox.v1.CloudflareService/SyncCloudflarePagesEnvVars"
+	// CloudflareServiceUpdateCloudflarePagesGitBuildConfigProcedure is the procedure name of the
+	// CloudflareService's UpdateCloudflarePagesGitBuildConfig RPC.
+	CloudflareServiceUpdateCloudflarePagesGitBuildConfigProcedure = "/neobox.v1.CloudflareService/UpdateCloudflarePagesGitBuildConfig"
+	// CloudflareServiceTriggerCloudflarePagesDeploymentProcedure is the procedure name of the
+	// CloudflareService's TriggerCloudflarePagesDeployment RPC.
+	CloudflareServiceTriggerCloudflarePagesDeploymentProcedure = "/neobox.v1.CloudflareService/TriggerCloudflarePagesDeployment"
 	// CloudflareServiceListCloudflareResourceOperationsProcedure is the procedure name of the
 	// CloudflareService's ListCloudflareResourceOperations RPC.
 	CloudflareServiceListCloudflareResourceOperationsProcedure = "/neobox.v1.CloudflareService/ListCloudflareResourceOperations"
@@ -555,6 +567,34 @@ var (
 			Procedure:  CloudflareServiceDeleteCloudflarePagesEnvVarProcedure,
 		}
 	})
+	cloudflareServiceSetCloudflarePagesEnvVarsSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_neobox_v1_cloudflare_proto.Services().ByName("CloudflareService").Methods().ByName("SetCloudflarePagesEnvVars"),
+			Procedure:  CloudflareServiceSetCloudflarePagesEnvVarsProcedure,
+		}
+	})
+	cloudflareServiceSyncCloudflarePagesEnvVarsSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_neobox_v1_cloudflare_proto.Services().ByName("CloudflareService").Methods().ByName("SyncCloudflarePagesEnvVars"),
+			Procedure:  CloudflareServiceSyncCloudflarePagesEnvVarsProcedure,
+		}
+	})
+	cloudflareServiceUpdateCloudflarePagesGitBuildConfigSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_neobox_v1_cloudflare_proto.Services().ByName("CloudflareService").Methods().ByName("UpdateCloudflarePagesGitBuildConfig"),
+			Procedure:  CloudflareServiceUpdateCloudflarePagesGitBuildConfigProcedure,
+		}
+	})
+	cloudflareServiceTriggerCloudflarePagesDeploymentSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_neobox_v1_cloudflare_proto.Services().ByName("CloudflareService").Methods().ByName("TriggerCloudflarePagesDeployment"),
+			Procedure:  CloudflareServiceTriggerCloudflarePagesDeploymentProcedure,
+		}
+	})
 	cloudflareServiceListCloudflareResourceOperationsSpec = sync.OnceValue(func() connect.Spec {
 		return connect.Spec{
 			StreamType: connect.StreamTypeUnary,
@@ -778,6 +818,22 @@ type CloudflareServiceClient interface {
 	// to Cloudflare only; it is never stored or logged.
 	SetCloudflarePagesEnvVar(context.Context, *v1.SetCloudflarePagesEnvVarRequest) (*v1.SetCloudflarePagesEnvVarResponse, error)
 	DeleteCloudflarePagesEnvVar(context.Context, *v1.DeleteCloudflarePagesEnvVarRequest) (*v1.DeleteCloudflarePagesEnvVarResponse, error)
+	// SetCloudflarePagesEnvVars sets several variables of one environment in
+	// one write (a parsed .env file). Values are write-only: the operation log
+	// keeps names, types and the count.
+	SetCloudflarePagesEnvVars(context.Context, *v1.SetCloudflarePagesEnvVarsRequest) (*v1.SetCloudflarePagesEnvVarsResponse, error)
+	// SyncCloudflarePagesEnvVars copies one environment's plain text variables
+	// to the other; secrets are skipped. With dry_run it only reports what it
+	// would add and overwrite.
+	SyncCloudflarePagesEnvVars(context.Context, *v1.SyncCloudflarePagesEnvVarsRequest) (*v1.SyncCloudflarePagesEnvVarsResponse, error)
+	// UpdateCloudflarePagesGitBuildConfig changes a Git project's auto-build
+	// policy. A Direct Upload project is refused; the production branch is
+	// never changed.
+	UpdateCloudflarePagesGitBuildConfig(context.Context, *v1.UpdateCloudflarePagesGitBuildConfigRequest) (*v1.UpdateCloudflarePagesGitBuildConfigResponse, error)
+	// TriggerCloudflarePagesDeployment starts a build of a Git project from a
+	// branch's latest commit. Nothing is uploaded; a Direct Upload project is
+	// refused.
+	TriggerCloudflarePagesDeployment(context.Context, *v1.TriggerCloudflarePagesDeploymentRequest) (*v1.TriggerCloudflarePagesDeploymentResponse, error)
 	// ListCloudflareResourceOperations lists Worker, Pages, and Email Routing
 	// changes started from Neo Box for a connection, newest first.
 	ListCloudflareResourceOperations(context.Context, *v1.ListCloudflareResourceOperationsRequest) (*v1.ListCloudflareResourceOperationsResponse, error)
@@ -937,6 +993,22 @@ type CloudflareServiceHandler interface {
 	// to Cloudflare only; it is never stored or logged.
 	SetCloudflarePagesEnvVar(context.Context, *v1.SetCloudflarePagesEnvVarRequest) (*v1.SetCloudflarePagesEnvVarResponse, error)
 	DeleteCloudflarePagesEnvVar(context.Context, *v1.DeleteCloudflarePagesEnvVarRequest) (*v1.DeleteCloudflarePagesEnvVarResponse, error)
+	// SetCloudflarePagesEnvVars sets several variables of one environment in
+	// one write (a parsed .env file). Values are write-only: the operation log
+	// keeps names, types and the count.
+	SetCloudflarePagesEnvVars(context.Context, *v1.SetCloudflarePagesEnvVarsRequest) (*v1.SetCloudflarePagesEnvVarsResponse, error)
+	// SyncCloudflarePagesEnvVars copies one environment's plain text variables
+	// to the other; secrets are skipped. With dry_run it only reports what it
+	// would add and overwrite.
+	SyncCloudflarePagesEnvVars(context.Context, *v1.SyncCloudflarePagesEnvVarsRequest) (*v1.SyncCloudflarePagesEnvVarsResponse, error)
+	// UpdateCloudflarePagesGitBuildConfig changes a Git project's auto-build
+	// policy. A Direct Upload project is refused; the production branch is
+	// never changed.
+	UpdateCloudflarePagesGitBuildConfig(context.Context, *v1.UpdateCloudflarePagesGitBuildConfigRequest) (*v1.UpdateCloudflarePagesGitBuildConfigResponse, error)
+	// TriggerCloudflarePagesDeployment starts a build of a Git project from a
+	// branch's latest commit. Nothing is uploaded; a Direct Upload project is
+	// refused.
+	TriggerCloudflarePagesDeployment(context.Context, *v1.TriggerCloudflarePagesDeploymentRequest) (*v1.TriggerCloudflarePagesDeploymentResponse, error)
 	// ListCloudflareResourceOperations lists Worker, Pages, and Email Routing
 	// changes started from Neo Box for a connection, newest first.
 	ListCloudflareResourceOperations(context.Context, *v1.ListCloudflareResourceOperationsRequest) (*v1.ListCloudflareResourceOperationsResponse, error)
@@ -1034,6 +1106,10 @@ func RegisterCloudflareServiceHandler(server *connect.Server, svc CloudflareServ
 		connect.Method{Spec: cloudflareServiceDeleteCloudflarePagesDomainSpec(), Handler: adapter.deleteCloudflarePagesDomain},
 		connect.Method{Spec: cloudflareServiceSetCloudflarePagesEnvVarSpec(), Handler: adapter.setCloudflarePagesEnvVar},
 		connect.Method{Spec: cloudflareServiceDeleteCloudflarePagesEnvVarSpec(), Handler: adapter.deleteCloudflarePagesEnvVar},
+		connect.Method{Spec: cloudflareServiceSetCloudflarePagesEnvVarsSpec(), Handler: adapter.setCloudflarePagesEnvVars},
+		connect.Method{Spec: cloudflareServiceSyncCloudflarePagesEnvVarsSpec(), Handler: adapter.syncCloudflarePagesEnvVars},
+		connect.Method{Spec: cloudflareServiceUpdateCloudflarePagesGitBuildConfigSpec(), Handler: adapter.updateCloudflarePagesGitBuildConfig},
+		connect.Method{Spec: cloudflareServiceTriggerCloudflarePagesDeploymentSpec(), Handler: adapter.triggerCloudflarePagesDeployment},
 		connect.Method{Spec: cloudflareServiceListCloudflareResourceOperationsSpec(), Handler: adapter.listCloudflareResourceOperations},
 		connect.Method{Spec: cloudflareServiceGetCloudflareEmailRoutingSpec(), Handler: adapter.getCloudflareEmailRouting},
 		connect.Method{Spec: cloudflareServiceListCloudflareEmailAddressesSpec(), Handler: adapter.listCloudflareEmailAddresses},
@@ -1246,6 +1322,22 @@ func (UnimplementedCloudflareServiceHandler) SetCloudflarePagesEnvVar(context.Co
 
 func (UnimplementedCloudflareServiceHandler) DeleteCloudflarePagesEnvVar(context.Context, *v1.DeleteCloudflarePagesEnvVarRequest) (*v1.DeleteCloudflarePagesEnvVarResponse, error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, "neobox.v1.CloudflareService.DeleteCloudflarePagesEnvVar is not implemented")
+}
+
+func (UnimplementedCloudflareServiceHandler) SetCloudflarePagesEnvVars(context.Context, *v1.SetCloudflarePagesEnvVarsRequest) (*v1.SetCloudflarePagesEnvVarsResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "neobox.v1.CloudflareService.SetCloudflarePagesEnvVars is not implemented")
+}
+
+func (UnimplementedCloudflareServiceHandler) SyncCloudflarePagesEnvVars(context.Context, *v1.SyncCloudflarePagesEnvVarsRequest) (*v1.SyncCloudflarePagesEnvVarsResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "neobox.v1.CloudflareService.SyncCloudflarePagesEnvVars is not implemented")
+}
+
+func (UnimplementedCloudflareServiceHandler) UpdateCloudflarePagesGitBuildConfig(context.Context, *v1.UpdateCloudflarePagesGitBuildConfigRequest) (*v1.UpdateCloudflarePagesGitBuildConfigResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "neobox.v1.CloudflareService.UpdateCloudflarePagesGitBuildConfig is not implemented")
+}
+
+func (UnimplementedCloudflareServiceHandler) TriggerCloudflarePagesDeployment(context.Context, *v1.TriggerCloudflarePagesDeploymentRequest) (*v1.TriggerCloudflarePagesDeploymentResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "neobox.v1.CloudflareService.TriggerCloudflarePagesDeployment is not implemented")
 }
 
 func (UnimplementedCloudflareServiceHandler) ListCloudflareResourceOperations(context.Context, *v1.ListCloudflareResourceOperationsRequest) (*v1.ListCloudflareResourceOperationsResponse, error) {
@@ -1695,6 +1787,38 @@ func (c *cloudflareServiceClient) SetCloudflarePagesEnvVar(ctx context.Context, 
 func (c *cloudflareServiceClient) DeleteCloudflarePagesEnvVar(ctx context.Context, req *v1.DeleteCloudflarePagesEnvVarRequest) (*v1.DeleteCloudflarePagesEnvVarResponse, error) {
 	var res v1.DeleteCloudflarePagesEnvVarResponse
 	if err := c.client.CallUnary(ctx, cloudflareServiceDeleteCloudflarePagesEnvVarSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *cloudflareServiceClient) SetCloudflarePagesEnvVars(ctx context.Context, req *v1.SetCloudflarePagesEnvVarsRequest) (*v1.SetCloudflarePagesEnvVarsResponse, error) {
+	var res v1.SetCloudflarePagesEnvVarsResponse
+	if err := c.client.CallUnary(ctx, cloudflareServiceSetCloudflarePagesEnvVarsSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *cloudflareServiceClient) SyncCloudflarePagesEnvVars(ctx context.Context, req *v1.SyncCloudflarePagesEnvVarsRequest) (*v1.SyncCloudflarePagesEnvVarsResponse, error) {
+	var res v1.SyncCloudflarePagesEnvVarsResponse
+	if err := c.client.CallUnary(ctx, cloudflareServiceSyncCloudflarePagesEnvVarsSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *cloudflareServiceClient) UpdateCloudflarePagesGitBuildConfig(ctx context.Context, req *v1.UpdateCloudflarePagesGitBuildConfigRequest) (*v1.UpdateCloudflarePagesGitBuildConfigResponse, error) {
+	var res v1.UpdateCloudflarePagesGitBuildConfigResponse
+	if err := c.client.CallUnary(ctx, cloudflareServiceUpdateCloudflarePagesGitBuildConfigSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *cloudflareServiceClient) TriggerCloudflarePagesDeployment(ctx context.Context, req *v1.TriggerCloudflarePagesDeploymentRequest) (*v1.TriggerCloudflarePagesDeploymentResponse, error) {
+	var res v1.TriggerCloudflarePagesDeploymentResponse
+	if err := c.client.CallUnary(ctx, cloudflareServiceTriggerCloudflarePagesDeploymentSpec(), req, &res); err != nil {
 		return nil, err
 	}
 	return &res, nil
@@ -2400,6 +2524,54 @@ func (h cloudflareServiceHandler) deleteCloudflarePagesEnvVar(ctx context.Contex
 		return err
 	}
 	res, err := h.svc.DeleteCloudflarePagesEnvVar(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h cloudflareServiceHandler) setCloudflarePagesEnvVars(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.SetCloudflarePagesEnvVarsRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.SetCloudflarePagesEnvVars(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h cloudflareServiceHandler) syncCloudflarePagesEnvVars(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.SyncCloudflarePagesEnvVarsRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.SyncCloudflarePagesEnvVars(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h cloudflareServiceHandler) updateCloudflarePagesGitBuildConfig(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.UpdateCloudflarePagesGitBuildConfigRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.UpdateCloudflarePagesGitBuildConfig(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h cloudflareServiceHandler) triggerCloudflarePagesDeployment(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.TriggerCloudflarePagesDeploymentRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.TriggerCloudflarePagesDeployment(ctx, &req)
 	if err != nil {
 		return err
 	}

@@ -5,7 +5,9 @@ import {
   type CloudflarePagesBinding,
   type CloudflarePagesDeployment,
   type CloudflarePagesDomain,
+  type CloudflarePagesGitBuildConfig,
   type CloudflarePagesLogLine,
+  type CloudflarePagesProject,
   type CloudflarePagesStage,
   type CloudflareResourceOperation,
   type CloudflareTunnelRecordResult,
@@ -119,35 +121,48 @@ export function canRollbackTo(
   return served.get(versionId) !== 100
 }
 
-/** How a Pages deployment stands, with the classes that colour its badge. */
-export function deploymentStatus(d: CloudflarePagesDeployment): {
-  label: string
-  className: string
-} {
-  if (d.isSkipped)
+/**
+ * How a build stands from its last stage and that stage's status, with the
+ * classes that colour its badge. Works for a deployment and for the summary
+ * the project list carries.
+ */
+export function stageBadge(
+  stage: string,
+  stageStatus: string,
+  isSkipped = false
+): { label: string; className: string } {
+  if (isSkipped)
     return { label: 'Skipped', className: 'bg-muted text-muted-foreground' }
-  if (d.stageStatus === 'success') {
-    return d.stage === 'deploy'
+  if (stageStatus === 'success') {
+    return stage === 'deploy'
       ? {
           label: 'Success',
           className: 'bg-success-muted text-success-foreground',
         }
       : {
-          label: `Success · ${d.stage}`,
+          label: `Success · ${stage}`,
           className: 'bg-success-muted text-success-foreground',
         }
   }
-  if (d.stageStatus === 'failure' || d.stageStatus === 'failed')
+  if (stageStatus === 'failure' || stageStatus === 'failed')
     return {
-      label: `Failed · ${d.stage}`,
+      label: `Failed · ${stage}`,
       className: 'bg-danger-muted text-danger-foreground',
     }
-  if (d.stageStatus === 'canceled')
+  if (stageStatus === 'canceled')
     return { label: 'Canceled', className: 'bg-muted text-muted-foreground' }
   return {
-    label: d.stage ? `${d.stage} · ${d.stageStatus || 'pending'}` : 'Pending',
+    label: stage ? `${stage} · ${stageStatus || 'pending'}` : 'Pending',
     className: 'bg-warning-muted text-warning-foreground',
   }
+}
+
+/** How a Pages deployment stands, with the classes that colour its badge. */
+export function deploymentStatus(d: CloudflarePagesDeployment): {
+  label: string
+  className: string
+} {
+  return stageBadge(d.stage, d.stageStatus, d.isSkipped)
 }
 
 /** Whether a deployment finished and went live. */
@@ -205,6 +220,10 @@ const actionLabels: Record<string, string> = {
   purge_build_cache: 'Purged build cache',
   retry_domain_validation: 'Retried domain validation',
   update_runtime_config: 'Changed runtime settings',
+  update_git_build_config: 'Changed build triggers',
+  trigger_deployment: 'Triggered deployment',
+  set_env_vars: 'Imported variables',
+  sync_env_vars: 'Synced variables',
 }
 
 /** Words for a logged change's action; an unknown action is shown as is. */
@@ -508,4 +527,169 @@ export function compatibilityFlagsProblem(input: string): string | undefined {
 /** Whether two flag lists hold the same flags in the same order. */
 export function sameFlags(a: readonly string[], b: readonly string[]) {
   return a.length === b.length && a.every((f, i) => f === b[i])
+}
+
+// --- Pages: Git build policy ---
+
+const PREVIEW_SETTINGS: Record<string, string> = {
+  all: 'All branches',
+  none: 'None',
+  custom: 'Custom branches',
+}
+
+/** The words for a preview deployment setting. */
+export function previewSettingLabel(setting: string): string {
+  return PREVIEW_SETTINGS[setting] ?? (setting || 'Cloudflare default')
+}
+
+/** Patterns typed one per line or separated by commas; blanks and repeats go. */
+export function parsePatterns(input: string): string[] {
+  const out: string[] = []
+  for (const p of input.split(/[\n,]+/)) {
+    const t = p.trim()
+    if (t && !out.includes(t)) out.push(t)
+  }
+  return out
+}
+
+/** The problem with typed branch or path patterns, or undefined. */
+export function patternsProblem(input: string): string | undefined {
+  const patterns = parsePatterns(input)
+  const bad = patterns.find((p) => p.length > 255 || /\s/.test(p))
+  if (bad)
+    return `"${bad}" is not a pattern: at most 255 characters, no spaces.`
+  if (patterns.length > 100) return 'At most 100 patterns.'
+}
+
+/** Whether two lists hold the same items in the same order. */
+export function sameList(a: readonly string[], b: readonly string[]) {
+  return a.length === b.length && a.every((x, i) => x === b[i])
+}
+
+/** Whether automatic builds are paused for the project. */
+export function buildsPaused(g: CloudflarePagesGitBuildConfig | undefined) {
+  return g?.deploymentsEnabled === false
+}
+
+/** What an optional switch reads as: unset means Cloudflare's own default. */
+export function switchLabel(v: boolean | undefined): string {
+  return v === undefined ? 'Cloudflare default' : v ? 'On' : 'Off'
+}
+
+// --- Pages: project list ---
+
+/** Where a project in the list builds from: its repository or an upload. */
+export function projectSource(
+  p: Pick<CloudflarePagesProject, 'sourceType' | 'gitRepository'>
+): string {
+  if (p.sourceType === 'direct_upload') return 'Direct upload'
+  return p.gitRepository ? p.gitRepository : 'Git'
+}
+
+/** The latest production deployment's badge, or undefined when it has none. */
+export function latestProductionBadge(
+  p: Pick<CloudflarePagesProject, 'latestProductionDeployment'>
+): { label: string; className: string } | undefined {
+  const d = p.latestProductionDeployment
+  if (!d) return undefined
+  return stageBadge(d.stage, d.status)
+}
+
+// --- Pages: .env import ---
+
+export type DotenvEntry = { name: string; value: string; line: number }
+export type DotenvProblem = { line: number; message: string }
+
+/** Why a variable's value cannot be imported, or undefined. */
+function dotenvValueProblem(value: string): string | undefined {
+  if (!value) return 'the value is empty'
+  if (new TextEncoder().encode(value).length > MAX_SECRET_BYTES)
+    return 'the value is over 5 KB'
+}
+
+/** Reads a quoted value starting at the opening quote; undefined if unclosed. */
+function quoted(rest: string): string | undefined {
+  const q = rest[0]
+  let out = ''
+  for (let i = 1; i < rest.length; i++) {
+    const c = rest[i]
+    if (q === '"' && c === '\\' && i + 1 < rest.length) {
+      const n = rest[++i]
+      out += n === 'n' ? '\n' : n === 'r' ? '\r' : n === 't' ? '\t' : n
+    } else if (c === q) {
+      const tail = rest.slice(i + 1).trim()
+      return tail === '' || tail.startsWith('#') ? out : undefined
+    } else out += c
+  }
+  return undefined
+}
+
+/**
+ * Parses .env text: KEY=value lines, optional `export`, # comments, single or
+ * double quotes (double quotes understand \n), and inline comments after an
+ * unquoted value. When a name repeats the last one wins. Lines that cannot be
+ * imported are reported with their line number and never include a value.
+ */
+export function parseDotenv(text: string): {
+  entries: DotenvEntry[]
+  problems: DotenvProblem[]
+} {
+  const byName = new Map<string, DotenvEntry>()
+  const problems: DotenvProblem[] = []
+  text.split(/\r?\n/).forEach((raw, i) => {
+    const line = i + 1
+    let t = raw.trim()
+    if (!t || t.startsWith('#')) return
+    if (/^export\s+/.test(t)) t = t.replace(/^export\s+/, '')
+    const eq = t.indexOf('=')
+    if (eq < 0) {
+      problems.push({ line, message: 'expected NAME=value' })
+      return
+    }
+    const name = t.slice(0, eq).trim()
+    const bad = bindingNameProblem(name)
+    if (bad) {
+      problems.push({ line, message: `${name || 'the name'}: ${bad}` })
+      return
+    }
+    const rest = t.slice(eq + 1).trim()
+    let value: string | undefined
+    if (rest.startsWith('"') || rest.startsWith("'")) {
+      value = quoted(rest)
+      if (value === undefined) {
+        problems.push({ line, message: `${name}: unterminated quote` })
+        return
+      }
+    } else {
+      value = rest.replace(/\s+#.*$/, '').trim()
+    }
+    const vp = dotenvValueProblem(value)
+    if (vp) {
+      problems.push({ line, message: `${name}: ${vp}` })
+      return
+    }
+    byName.delete(name)
+    byName.set(name, { name, value, line })
+  })
+  return { entries: [...byName.values()], problems }
+}
+
+/** At most this many variables go in one import. */
+export const MAX_IMPORT_VARIABLES = 100
+
+// --- Pages: syncing variables between environments ---
+
+/** One line saying what a sync will do, from the backend's plan. */
+export function syncSummary(plan: {
+  addedNames: string[]
+  overwrittenNames: string[]
+  skippedSecretNames: string[]
+}): string {
+  const parts = [
+    `${plan.addedNames.length} added`,
+    `${plan.overwrittenNames.length} overwritten`,
+  ]
+  if (plan.skippedSecretNames.length)
+    parts.push(`${plan.skippedSecretNames.length} secrets skipped`)
+  return parts.join(' · ')
 }

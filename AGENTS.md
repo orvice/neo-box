@@ -156,6 +156,20 @@ shadcn/ui + Connect-Web on the frontend.
   names; `withoutSecrets` blanks their settings) with
   `UpdatePagesRuntimeConfig` (`update_runtime_config`, sends only the
   compatibility date / flags / `fail_open` keys, never `env_vars`).
+  A Git project's auto-build policy is `PagesSourceConfig`
+  (`pages.go`; keeps the raw `source.config` so `PatchBody` sends back every
+  key it does not know) edited by `UpdatePagesGitBuildConfig`
+  (`update_git_build_config`; refuses Direct Upload with `ErrNotGitProject`,
+  never sets `production_branch`; patterns via `NormalizeGitPatterns`).
+  `TriggerPagesDeployment` (`trigger_deployment`) POSTs the branch as
+  multipart (`Client.sendForm`) and uploads nothing. `SetPagesEnvVars`
+  (`set_env_vars`) writes a validated batch in one PATCH and `SyncPagesEnvVars`
+  (`sync_env_vars`, `dryRun` writes and logs nothing) copies plain text
+  variables between environments, skipping secrets and never replacing a
+  target secret; the log keeps names, types and counts only. The Pages list
+  (`resources.go` `PagesProject`) takes source, production branch and the
+  newest production deployment's stage from the list response itself: no
+  per-project call.
   A Zone's `permissions` describe the token owner, not the token, so they
   can only rule DNS edits out.
 - `internal/cloudflare/email.go` — Email Routing client: Zone settings and the

@@ -4,6 +4,7 @@ import (
 	"regexp"
 	"strings"
 	"time"
+	"unicode"
 )
 
 // Input checks for the Worker and Pages changes. Cloudflare checks more and
@@ -119,6 +120,53 @@ func ValidateBranch(b string) error {
 	}
 	return nil
 }
+
+// ValidateTriggerBranch checks the branch a manual deployment builds.
+func ValidateTriggerBranch(b string) error {
+	if b == "" {
+		return invalid("branch", "is required")
+	}
+	if len(b) > 255 || !branchChars.MatchString(b) {
+		return invalid("branch", "must be a Git branch name")
+	}
+	return nil
+}
+
+// ValidatePreviewDeploymentSetting checks a Git project's preview setting.
+func ValidatePreviewDeploymentSetting(v string) error {
+	switch v {
+	case PagesPreviewAll, PagesPreviewNone, PagesPreviewCustom:
+		return nil
+	}
+	return invalid("preview_deployment_setting", "must be all, none or custom")
+}
+
+const maxGitPatterns = 100
+
+// NormalizeGitPatterns trims a list of branch or path patterns (wildcards
+// allowed), drops blanks and duplicates and keeps the order.
+func NormalizeGitPatterns(field string, patterns []string) ([]string, error) {
+	out := make([]string, 0, len(patterns))
+	seen := map[string]bool{}
+	for _, p := range patterns {
+		p = strings.TrimSpace(p)
+		if p == "" || seen[p] {
+			continue
+		}
+		if len(p) > 255 || strings.ContainsFunc(p, func(r rune) bool { return unicode.IsSpace(r) || unicode.IsControl(r) }) {
+			return nil, invalid(field, "%q is not a valid pattern (at most 255 characters, no spaces)", p)
+		}
+		seen[p] = true
+		out = append(out, p)
+	}
+	if len(out) > maxGitPatterns {
+		return nil, invalid(field, "at most %d patterns", maxGitPatterns)
+	}
+	return out, nil
+}
+
+// MaxPagesEnvVarsPerBatch is how many variables one bulk write may carry.
+const MaxPagesEnvVarsPerBatch = 100
 
 // ValidateCompatibilityDate checks a runtime compatibility date (YYYY-MM-DD).
 // An empty date is valid: it means none.

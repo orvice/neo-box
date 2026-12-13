@@ -209,6 +209,29 @@ can't be deleted while a Restore of it is pending or running.
   edited together (`update_runtime_config`, a read-modify-write under the
   project's lock that sends only these keys, so variables and bindings are
   never sent or logged). Cloudflare cannot clear the compatibility date.
+- **Build triggers** — a Git-connected Pages project's auto-build policy,
+  read from `source.config`: `deployments_enabled` (off = builds paused),
+  `production_deployments_enabled`, `preview_deployment_setting` (`all` /
+  `none` / `custom`) with `preview_branch_includes` / `_excludes`,
+  `pr_comments_enabled`, and `path_includes` / `_excludes`. They are edited
+  together or alone (`update_git_build_config`, a read-modify-write under the
+  project's lock that sends the whole `source.config` back so unknown keys
+  survive). The repository and `production_branch` are never changed, and a
+  Direct Upload project has no build triggers (the change is refused with a
+  precondition error).
+- **Trigger deployment** — builds a Git project from a branch's latest commit
+  (`trigger_deployment`, a POST with only the `branch`; the production branch
+  when none is given). Cloudflare pulls the commit; Neo Box uploads nothing,
+  and a Direct Upload project is refused before anything is sent or logged.
+- **Variable import / sync** — **Import** writes a parsed `.env` (each variable
+  plain text or secret, at most 100, names and the 5 KB value limit checked
+  first) into one environment in one write (`set_env_vars`). **Sync** copies
+  the plain text variables of one environment to the other
+  (`sync_env_vars`): missing ones are added, different ones overwritten,
+  secrets of the source are skipped (their values are unreadable) and a
+  secret of the target is never replaced. A dry run reports the plan from a
+  live read and writes nothing. The operation log keeps variable names,
+  types and counts, never a value.
 - **Pages bindings** — an environment's Functions bindings (KV, D1, R2,
   Durable Objects, Services, Queues, AI, Hyperdrive, Vectorize, Analytics
   Engine, mTLS, Browser), shown read-only by name and kind. Their settings

@@ -1572,6 +1572,41 @@ func (m *CloudflarePagesProject) validate(all bool) error {
 
 	// no validation rules for AddressesIncomplete
 
+	// no validation rules for ProductionBranch
+
+	// no validation rules for SourceType
+
+	// no validation rules for GitRepository
+
+	if all {
+		switch v := interface{}(m.GetLatestProductionDeployment()).(type) {
+		case interface{ ValidateAll() error }:
+			if err := v.ValidateAll(); err != nil {
+				errors = append(errors, CloudflarePagesProjectValidationError{
+					field:  "LatestProductionDeployment",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		case interface{ Validate() error }:
+			if err := v.Validate(); err != nil {
+				errors = append(errors, CloudflarePagesProjectValidationError{
+					field:  "LatestProductionDeployment",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		}
+	} else if v, ok := interface{}(m.GetLatestProductionDeployment()).(interface{ Validate() error }); ok {
+		if err := v.Validate(); err != nil {
+			return CloudflarePagesProjectValidationError{
+				field:  "LatestProductionDeployment",
+				reason: "embedded message failed validation",
+				cause:  err,
+			}
+		}
+	}
+
 	if len(errors) > 0 {
 		return CloudflarePagesProjectMultiError(errors)
 	}
@@ -1651,6 +1686,146 @@ var _ interface {
 	Cause() error
 	ErrorName() string
 } = CloudflarePagesProjectValidationError{}
+
+// Validate checks the field values on CloudflarePagesLatestDeployment with the
+// rules defined in the proto definition for this message. If any rules are
+// violated, the first error encountered is returned, or nil if there are no violations.
+func (m *CloudflarePagesLatestDeployment) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on CloudflarePagesLatestDeployment with
+// the rules defined in the proto definition for this message. If any rules
+// are violated, the result is a list of violation errors wrapped in
+// CloudflarePagesLatestDeploymentMultiError, or nil if none found.
+func (m *CloudflarePagesLatestDeployment) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *CloudflarePagesLatestDeployment) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	// no validation rules for Id
+
+	// no validation rules for Url
+
+	// no validation rules for Stage
+
+	// no validation rules for Status
+
+	if all {
+		switch v := interface{}(m.GetCreatedAt()).(type) {
+		case interface{ ValidateAll() error }:
+			if err := v.ValidateAll(); err != nil {
+				errors = append(errors, CloudflarePagesLatestDeploymentValidationError{
+					field:  "CreatedAt",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		case interface{ Validate() error }:
+			if err := v.Validate(); err != nil {
+				errors = append(errors, CloudflarePagesLatestDeploymentValidationError{
+					field:  "CreatedAt",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		}
+	} else if v, ok := interface{}(m.GetCreatedAt()).(interface{ Validate() error }); ok {
+		if err := v.Validate(); err != nil {
+			return CloudflarePagesLatestDeploymentValidationError{
+				field:  "CreatedAt",
+				reason: "embedded message failed validation",
+				cause:  err,
+			}
+		}
+	}
+
+	if len(errors) > 0 {
+		return CloudflarePagesLatestDeploymentMultiError(errors)
+	}
+
+	return nil
+}
+
+// CloudflarePagesLatestDeploymentMultiError is an error wrapping multiple
+// validation errors returned by CloudflarePagesLatestDeployment.ValidateAll()
+// if the designated constraints aren't met.
+type CloudflarePagesLatestDeploymentMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m CloudflarePagesLatestDeploymentMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m CloudflarePagesLatestDeploymentMultiError) AllErrors() []error { return m }
+
+// CloudflarePagesLatestDeploymentValidationError is the validation error
+// returned by CloudflarePagesLatestDeployment.Validate if the designated
+// constraints aren't met.
+type CloudflarePagesLatestDeploymentValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e CloudflarePagesLatestDeploymentValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e CloudflarePagesLatestDeploymentValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e CloudflarePagesLatestDeploymentValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e CloudflarePagesLatestDeploymentValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e CloudflarePagesLatestDeploymentValidationError) ErrorName() string {
+	return "CloudflarePagesLatestDeploymentValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e CloudflarePagesLatestDeploymentValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sCloudflarePagesLatestDeployment.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = CloudflarePagesLatestDeploymentValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = CloudflarePagesLatestDeploymentValidationError{}
 
 // Validate checks the field values on ListCloudflareZonesRequest with the
 // rules defined in the proto definition for this message. If any rules are
@@ -14399,6 +14574,35 @@ func (m *GetCloudflarePagesProjectResponse) validate(all bool) error {
 
 	// no validation rules for LiveDeploymentId
 
+	if all {
+		switch v := interface{}(m.GetGitBuild()).(type) {
+		case interface{ ValidateAll() error }:
+			if err := v.ValidateAll(); err != nil {
+				errors = append(errors, GetCloudflarePagesProjectResponseValidationError{
+					field:  "GitBuild",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		case interface{ Validate() error }:
+			if err := v.Validate(); err != nil {
+				errors = append(errors, GetCloudflarePagesProjectResponseValidationError{
+					field:  "GitBuild",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		}
+	} else if v, ok := interface{}(m.GetGitBuild()).(interface{ Validate() error }); ok {
+		if err := v.Validate(); err != nil {
+			return GetCloudflarePagesProjectResponseValidationError{
+				field:  "GitBuild",
+				reason: "embedded message failed validation",
+				cause:  err,
+			}
+		}
+	}
+
 	if len(errors) > 0 {
 		return GetCloudflarePagesProjectResponseMultiError(errors)
 	}
@@ -14480,6 +14684,123 @@ var _ interface {
 	Cause() error
 	ErrorName() string
 } = GetCloudflarePagesProjectResponseValidationError{}
+
+// Validate checks the field values on CloudflarePagesGitBuildConfig with the
+// rules defined in the proto definition for this message. If any rules are
+// violated, the first error encountered is returned, or nil if there are no violations.
+func (m *CloudflarePagesGitBuildConfig) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on CloudflarePagesGitBuildConfig with
+// the rules defined in the proto definition for this message. If any rules
+// are violated, the result is a list of violation errors wrapped in
+// CloudflarePagesGitBuildConfigMultiError, or nil if none found.
+func (m *CloudflarePagesGitBuildConfig) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *CloudflarePagesGitBuildConfig) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	// no validation rules for PreviewDeploymentSetting
+
+	if m.DeploymentsEnabled != nil {
+		// no validation rules for DeploymentsEnabled
+	}
+
+	if m.ProductionDeploymentsEnabled != nil {
+		// no validation rules for ProductionDeploymentsEnabled
+	}
+
+	if m.PrCommentsEnabled != nil {
+		// no validation rules for PrCommentsEnabled
+	}
+
+	if len(errors) > 0 {
+		return CloudflarePagesGitBuildConfigMultiError(errors)
+	}
+
+	return nil
+}
+
+// CloudflarePagesGitBuildConfigMultiError is an error wrapping multiple
+// validation errors returned by CloudflarePagesGitBuildConfig.ValidateAll()
+// if the designated constraints aren't met.
+type CloudflarePagesGitBuildConfigMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m CloudflarePagesGitBuildConfigMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m CloudflarePagesGitBuildConfigMultiError) AllErrors() []error { return m }
+
+// CloudflarePagesGitBuildConfigValidationError is the validation error
+// returned by CloudflarePagesGitBuildConfig.Validate if the designated
+// constraints aren't met.
+type CloudflarePagesGitBuildConfigValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e CloudflarePagesGitBuildConfigValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e CloudflarePagesGitBuildConfigValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e CloudflarePagesGitBuildConfigValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e CloudflarePagesGitBuildConfigValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e CloudflarePagesGitBuildConfigValidationError) ErrorName() string {
+	return "CloudflarePagesGitBuildConfigValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e CloudflarePagesGitBuildConfigValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sCloudflarePagesGitBuildConfig.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = CloudflarePagesGitBuildConfigValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = CloudflarePagesGitBuildConfigValidationError{}
 
 // Validate checks the field values on ListCloudflarePagesDeploymentsRequest
 // with the rules defined in the proto definition for this message. If any
@@ -19279,6 +19600,1565 @@ var _ interface {
 	Cause() error
 	ErrorName() string
 } = DeleteCloudflarePagesEnvVarResponseValidationError{}
+
+// Validate checks the field values on CloudflarePagesStringList with the rules
+// defined in the proto definition for this message. If any rules are
+// violated, the first error encountered is returned, or nil if there are no violations.
+func (m *CloudflarePagesStringList) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on CloudflarePagesStringList with the
+// rules defined in the proto definition for this message. If any rules are
+// violated, the result is a list of violation errors wrapped in
+// CloudflarePagesStringListMultiError, or nil if none found.
+func (m *CloudflarePagesStringList) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *CloudflarePagesStringList) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	if len(errors) > 0 {
+		return CloudflarePagesStringListMultiError(errors)
+	}
+
+	return nil
+}
+
+// CloudflarePagesStringListMultiError is an error wrapping multiple validation
+// errors returned by CloudflarePagesStringList.ValidateAll() if the
+// designated constraints aren't met.
+type CloudflarePagesStringListMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m CloudflarePagesStringListMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m CloudflarePagesStringListMultiError) AllErrors() []error { return m }
+
+// CloudflarePagesStringListValidationError is the validation error returned by
+// CloudflarePagesStringList.Validate if the designated constraints aren't met.
+type CloudflarePagesStringListValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e CloudflarePagesStringListValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e CloudflarePagesStringListValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e CloudflarePagesStringListValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e CloudflarePagesStringListValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e CloudflarePagesStringListValidationError) ErrorName() string {
+	return "CloudflarePagesStringListValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e CloudflarePagesStringListValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sCloudflarePagesStringList.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = CloudflarePagesStringListValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = CloudflarePagesStringListValidationError{}
+
+// Validate checks the field values on CloudflarePagesEnvVarInput with the
+// rules defined in the proto definition for this message. If any rules are
+// violated, the first error encountered is returned, or nil if there are no violations.
+func (m *CloudflarePagesEnvVarInput) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on CloudflarePagesEnvVarInput with the
+// rules defined in the proto definition for this message. If any rules are
+// violated, the result is a list of violation errors wrapped in
+// CloudflarePagesEnvVarInputMultiError, or nil if none found.
+func (m *CloudflarePagesEnvVarInput) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *CloudflarePagesEnvVarInput) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	if utf8.RuneCountInString(m.GetName()) < 1 {
+		err := CloudflarePagesEnvVarInputValidationError{
+			field:  "Name",
+			reason: "value length must be at least 1 runes",
+		}
+		if !all {
+			return err
+		}
+		errors = append(errors, err)
+	}
+
+	if utf8.RuneCountInString(m.GetValue()) < 1 {
+		err := CloudflarePagesEnvVarInputValidationError{
+			field:  "Value",
+			reason: "value length must be at least 1 runes",
+		}
+		if !all {
+			return err
+		}
+		errors = append(errors, err)
+	}
+
+	// no validation rules for Secret
+
+	if len(errors) > 0 {
+		return CloudflarePagesEnvVarInputMultiError(errors)
+	}
+
+	return nil
+}
+
+// CloudflarePagesEnvVarInputMultiError is an error wrapping multiple
+// validation errors returned by CloudflarePagesEnvVarInput.ValidateAll() if
+// the designated constraints aren't met.
+type CloudflarePagesEnvVarInputMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m CloudflarePagesEnvVarInputMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m CloudflarePagesEnvVarInputMultiError) AllErrors() []error { return m }
+
+// CloudflarePagesEnvVarInputValidationError is the validation error returned
+// by CloudflarePagesEnvVarInput.Validate if the designated constraints aren't met.
+type CloudflarePagesEnvVarInputValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e CloudflarePagesEnvVarInputValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e CloudflarePagesEnvVarInputValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e CloudflarePagesEnvVarInputValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e CloudflarePagesEnvVarInputValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e CloudflarePagesEnvVarInputValidationError) ErrorName() string {
+	return "CloudflarePagesEnvVarInputValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e CloudflarePagesEnvVarInputValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sCloudflarePagesEnvVarInput.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = CloudflarePagesEnvVarInputValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = CloudflarePagesEnvVarInputValidationError{}
+
+// Validate checks the field values on SetCloudflarePagesEnvVarsRequest with
+// the rules defined in the proto definition for this message. If any rules
+// are violated, the first error encountered is returned, or nil if there are
+// no violations.
+func (m *SetCloudflarePagesEnvVarsRequest) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on SetCloudflarePagesEnvVarsRequest with
+// the rules defined in the proto definition for this message. If any rules
+// are violated, the result is a list of violation errors wrapped in
+// SetCloudflarePagesEnvVarsRequestMultiError, or nil if none found.
+func (m *SetCloudflarePagesEnvVarsRequest) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *SetCloudflarePagesEnvVarsRequest) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	if utf8.RuneCountInString(m.GetConnectionId()) < 1 {
+		err := SetCloudflarePagesEnvVarsRequestValidationError{
+			field:  "ConnectionId",
+			reason: "value length must be at least 1 runes",
+		}
+		if !all {
+			return err
+		}
+		errors = append(errors, err)
+	}
+
+	if utf8.RuneCountInString(m.GetName()) < 1 {
+		err := SetCloudflarePagesEnvVarsRequestValidationError{
+			field:  "Name",
+			reason: "value length must be at least 1 runes",
+		}
+		if !all {
+			return err
+		}
+		errors = append(errors, err)
+	}
+
+	if _, ok := _SetCloudflarePagesEnvVarsRequest_Environment_NotInLookup[m.GetEnvironment()]; ok {
+		err := SetCloudflarePagesEnvVarsRequestValidationError{
+			field:  "Environment",
+			reason: "value must not be in list [CLOUDFLARE_PAGES_ENVIRONMENT_UNSPECIFIED]",
+		}
+		if !all {
+			return err
+		}
+		errors = append(errors, err)
+	}
+
+	if _, ok := CloudflarePagesEnvironment_name[int32(m.GetEnvironment())]; !ok {
+		err := SetCloudflarePagesEnvVarsRequestValidationError{
+			field:  "Environment",
+			reason: "value must be one of the defined enum values",
+		}
+		if !all {
+			return err
+		}
+		errors = append(errors, err)
+	}
+
+	if l := len(m.GetVariables()); l < 1 || l > 100 {
+		err := SetCloudflarePagesEnvVarsRequestValidationError{
+			field:  "Variables",
+			reason: "value must contain between 1 and 100 items, inclusive",
+		}
+		if !all {
+			return err
+		}
+		errors = append(errors, err)
+	}
+
+	for idx, item := range m.GetVariables() {
+		_, _ = idx, item
+
+		if all {
+			switch v := interface{}(item).(type) {
+			case interface{ ValidateAll() error }:
+				if err := v.ValidateAll(); err != nil {
+					errors = append(errors, SetCloudflarePagesEnvVarsRequestValidationError{
+						field:  fmt.Sprintf("Variables[%v]", idx),
+						reason: "embedded message failed validation",
+						cause:  err,
+					})
+				}
+			case interface{ Validate() error }:
+				if err := v.Validate(); err != nil {
+					errors = append(errors, SetCloudflarePagesEnvVarsRequestValidationError{
+						field:  fmt.Sprintf("Variables[%v]", idx),
+						reason: "embedded message failed validation",
+						cause:  err,
+					})
+				}
+			}
+		} else if v, ok := interface{}(item).(interface{ Validate() error }); ok {
+			if err := v.Validate(); err != nil {
+				return SetCloudflarePagesEnvVarsRequestValidationError{
+					field:  fmt.Sprintf("Variables[%v]", idx),
+					reason: "embedded message failed validation",
+					cause:  err,
+				}
+			}
+		}
+
+	}
+
+	if len(errors) > 0 {
+		return SetCloudflarePagesEnvVarsRequestMultiError(errors)
+	}
+
+	return nil
+}
+
+// SetCloudflarePagesEnvVarsRequestMultiError is an error wrapping multiple
+// validation errors returned by
+// SetCloudflarePagesEnvVarsRequest.ValidateAll() if the designated
+// constraints aren't met.
+type SetCloudflarePagesEnvVarsRequestMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m SetCloudflarePagesEnvVarsRequestMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m SetCloudflarePagesEnvVarsRequestMultiError) AllErrors() []error { return m }
+
+// SetCloudflarePagesEnvVarsRequestValidationError is the validation error
+// returned by SetCloudflarePagesEnvVarsRequest.Validate if the designated
+// constraints aren't met.
+type SetCloudflarePagesEnvVarsRequestValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e SetCloudflarePagesEnvVarsRequestValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e SetCloudflarePagesEnvVarsRequestValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e SetCloudflarePagesEnvVarsRequestValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e SetCloudflarePagesEnvVarsRequestValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e SetCloudflarePagesEnvVarsRequestValidationError) ErrorName() string {
+	return "SetCloudflarePagesEnvVarsRequestValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e SetCloudflarePagesEnvVarsRequestValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sSetCloudflarePagesEnvVarsRequest.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = SetCloudflarePagesEnvVarsRequestValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = SetCloudflarePagesEnvVarsRequestValidationError{}
+
+var _SetCloudflarePagesEnvVarsRequest_Environment_NotInLookup = map[CloudflarePagesEnvironment]struct{}{
+	0: {},
+}
+
+// Validate checks the field values on SetCloudflarePagesEnvVarsResponse with
+// the rules defined in the proto definition for this message. If any rules
+// are violated, the first error encountered is returned, or nil if there are
+// no violations.
+func (m *SetCloudflarePagesEnvVarsResponse) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on SetCloudflarePagesEnvVarsResponse
+// with the rules defined in the proto definition for this message. If any
+// rules are violated, the result is a list of violation errors wrapped in
+// SetCloudflarePagesEnvVarsResponseMultiError, or nil if none found.
+func (m *SetCloudflarePagesEnvVarsResponse) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *SetCloudflarePagesEnvVarsResponse) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	if all {
+		switch v := interface{}(m.GetResult()).(type) {
+		case interface{ ValidateAll() error }:
+			if err := v.ValidateAll(); err != nil {
+				errors = append(errors, SetCloudflarePagesEnvVarsResponseValidationError{
+					field:  "Result",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		case interface{ Validate() error }:
+			if err := v.Validate(); err != nil {
+				errors = append(errors, SetCloudflarePagesEnvVarsResponseValidationError{
+					field:  "Result",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		}
+	} else if v, ok := interface{}(m.GetResult()).(interface{ Validate() error }); ok {
+		if err := v.Validate(); err != nil {
+			return SetCloudflarePagesEnvVarsResponseValidationError{
+				field:  "Result",
+				reason: "embedded message failed validation",
+				cause:  err,
+			}
+		}
+	}
+
+	if len(errors) > 0 {
+		return SetCloudflarePagesEnvVarsResponseMultiError(errors)
+	}
+
+	return nil
+}
+
+// SetCloudflarePagesEnvVarsResponseMultiError is an error wrapping multiple
+// validation errors returned by
+// SetCloudflarePagesEnvVarsResponse.ValidateAll() if the designated
+// constraints aren't met.
+type SetCloudflarePagesEnvVarsResponseMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m SetCloudflarePagesEnvVarsResponseMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m SetCloudflarePagesEnvVarsResponseMultiError) AllErrors() []error { return m }
+
+// SetCloudflarePagesEnvVarsResponseValidationError is the validation error
+// returned by SetCloudflarePagesEnvVarsResponse.Validate if the designated
+// constraints aren't met.
+type SetCloudflarePagesEnvVarsResponseValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e SetCloudflarePagesEnvVarsResponseValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e SetCloudflarePagesEnvVarsResponseValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e SetCloudflarePagesEnvVarsResponseValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e SetCloudflarePagesEnvVarsResponseValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e SetCloudflarePagesEnvVarsResponseValidationError) ErrorName() string {
+	return "SetCloudflarePagesEnvVarsResponseValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e SetCloudflarePagesEnvVarsResponseValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sSetCloudflarePagesEnvVarsResponse.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = SetCloudflarePagesEnvVarsResponseValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = SetCloudflarePagesEnvVarsResponseValidationError{}
+
+// Validate checks the field values on SyncCloudflarePagesEnvVarsRequest with
+// the rules defined in the proto definition for this message. If any rules
+// are violated, the first error encountered is returned, or nil if there are
+// no violations.
+func (m *SyncCloudflarePagesEnvVarsRequest) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on SyncCloudflarePagesEnvVarsRequest
+// with the rules defined in the proto definition for this message. If any
+// rules are violated, the result is a list of violation errors wrapped in
+// SyncCloudflarePagesEnvVarsRequestMultiError, or nil if none found.
+func (m *SyncCloudflarePagesEnvVarsRequest) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *SyncCloudflarePagesEnvVarsRequest) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	if utf8.RuneCountInString(m.GetConnectionId()) < 1 {
+		err := SyncCloudflarePagesEnvVarsRequestValidationError{
+			field:  "ConnectionId",
+			reason: "value length must be at least 1 runes",
+		}
+		if !all {
+			return err
+		}
+		errors = append(errors, err)
+	}
+
+	if utf8.RuneCountInString(m.GetName()) < 1 {
+		err := SyncCloudflarePagesEnvVarsRequestValidationError{
+			field:  "Name",
+			reason: "value length must be at least 1 runes",
+		}
+		if !all {
+			return err
+		}
+		errors = append(errors, err)
+	}
+
+	if _, ok := _SyncCloudflarePagesEnvVarsRequest_FromEnvironment_NotInLookup[m.GetFromEnvironment()]; ok {
+		err := SyncCloudflarePagesEnvVarsRequestValidationError{
+			field:  "FromEnvironment",
+			reason: "value must not be in list [CLOUDFLARE_PAGES_ENVIRONMENT_UNSPECIFIED]",
+		}
+		if !all {
+			return err
+		}
+		errors = append(errors, err)
+	}
+
+	if _, ok := CloudflarePagesEnvironment_name[int32(m.GetFromEnvironment())]; !ok {
+		err := SyncCloudflarePagesEnvVarsRequestValidationError{
+			field:  "FromEnvironment",
+			reason: "value must be one of the defined enum values",
+		}
+		if !all {
+			return err
+		}
+		errors = append(errors, err)
+	}
+
+	if _, ok := _SyncCloudflarePagesEnvVarsRequest_ToEnvironment_NotInLookup[m.GetToEnvironment()]; ok {
+		err := SyncCloudflarePagesEnvVarsRequestValidationError{
+			field:  "ToEnvironment",
+			reason: "value must not be in list [CLOUDFLARE_PAGES_ENVIRONMENT_UNSPECIFIED]",
+		}
+		if !all {
+			return err
+		}
+		errors = append(errors, err)
+	}
+
+	if _, ok := CloudflarePagesEnvironment_name[int32(m.GetToEnvironment())]; !ok {
+		err := SyncCloudflarePagesEnvVarsRequestValidationError{
+			field:  "ToEnvironment",
+			reason: "value must be one of the defined enum values",
+		}
+		if !all {
+			return err
+		}
+		errors = append(errors, err)
+	}
+
+	// no validation rules for DryRun
+
+	if len(errors) > 0 {
+		return SyncCloudflarePagesEnvVarsRequestMultiError(errors)
+	}
+
+	return nil
+}
+
+// SyncCloudflarePagesEnvVarsRequestMultiError is an error wrapping multiple
+// validation errors returned by
+// SyncCloudflarePagesEnvVarsRequest.ValidateAll() if the designated
+// constraints aren't met.
+type SyncCloudflarePagesEnvVarsRequestMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m SyncCloudflarePagesEnvVarsRequestMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m SyncCloudflarePagesEnvVarsRequestMultiError) AllErrors() []error { return m }
+
+// SyncCloudflarePagesEnvVarsRequestValidationError is the validation error
+// returned by SyncCloudflarePagesEnvVarsRequest.Validate if the designated
+// constraints aren't met.
+type SyncCloudflarePagesEnvVarsRequestValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e SyncCloudflarePagesEnvVarsRequestValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e SyncCloudflarePagesEnvVarsRequestValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e SyncCloudflarePagesEnvVarsRequestValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e SyncCloudflarePagesEnvVarsRequestValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e SyncCloudflarePagesEnvVarsRequestValidationError) ErrorName() string {
+	return "SyncCloudflarePagesEnvVarsRequestValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e SyncCloudflarePagesEnvVarsRequestValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sSyncCloudflarePagesEnvVarsRequest.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = SyncCloudflarePagesEnvVarsRequestValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = SyncCloudflarePagesEnvVarsRequestValidationError{}
+
+var _SyncCloudflarePagesEnvVarsRequest_FromEnvironment_NotInLookup = map[CloudflarePagesEnvironment]struct{}{
+	0: {},
+}
+
+var _SyncCloudflarePagesEnvVarsRequest_ToEnvironment_NotInLookup = map[CloudflarePagesEnvironment]struct{}{
+	0: {},
+}
+
+// Validate checks the field values on SyncCloudflarePagesEnvVarsResponse with
+// the rules defined in the proto definition for this message. If any rules
+// are violated, the first error encountered is returned, or nil if there are
+// no violations.
+func (m *SyncCloudflarePagesEnvVarsResponse) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on SyncCloudflarePagesEnvVarsResponse
+// with the rules defined in the proto definition for this message. If any
+// rules are violated, the result is a list of violation errors wrapped in
+// SyncCloudflarePagesEnvVarsResponseMultiError, or nil if none found.
+func (m *SyncCloudflarePagesEnvVarsResponse) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *SyncCloudflarePagesEnvVarsResponse) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	if all {
+		switch v := interface{}(m.GetResult()).(type) {
+		case interface{ ValidateAll() error }:
+			if err := v.ValidateAll(); err != nil {
+				errors = append(errors, SyncCloudflarePagesEnvVarsResponseValidationError{
+					field:  "Result",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		case interface{ Validate() error }:
+			if err := v.Validate(); err != nil {
+				errors = append(errors, SyncCloudflarePagesEnvVarsResponseValidationError{
+					field:  "Result",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		}
+	} else if v, ok := interface{}(m.GetResult()).(interface{ Validate() error }); ok {
+		if err := v.Validate(); err != nil {
+			return SyncCloudflarePagesEnvVarsResponseValidationError{
+				field:  "Result",
+				reason: "embedded message failed validation",
+				cause:  err,
+			}
+		}
+	}
+
+	// no validation rules for UnchangedCount
+
+	// no validation rules for Applied
+
+	if len(errors) > 0 {
+		return SyncCloudflarePagesEnvVarsResponseMultiError(errors)
+	}
+
+	return nil
+}
+
+// SyncCloudflarePagesEnvVarsResponseMultiError is an error wrapping multiple
+// validation errors returned by
+// SyncCloudflarePagesEnvVarsResponse.ValidateAll() if the designated
+// constraints aren't met.
+type SyncCloudflarePagesEnvVarsResponseMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m SyncCloudflarePagesEnvVarsResponseMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m SyncCloudflarePagesEnvVarsResponseMultiError) AllErrors() []error { return m }
+
+// SyncCloudflarePagesEnvVarsResponseValidationError is the validation error
+// returned by SyncCloudflarePagesEnvVarsResponse.Validate if the designated
+// constraints aren't met.
+type SyncCloudflarePagesEnvVarsResponseValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e SyncCloudflarePagesEnvVarsResponseValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e SyncCloudflarePagesEnvVarsResponseValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e SyncCloudflarePagesEnvVarsResponseValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e SyncCloudflarePagesEnvVarsResponseValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e SyncCloudflarePagesEnvVarsResponseValidationError) ErrorName() string {
+	return "SyncCloudflarePagesEnvVarsResponseValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e SyncCloudflarePagesEnvVarsResponseValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sSyncCloudflarePagesEnvVarsResponse.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = SyncCloudflarePagesEnvVarsResponseValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = SyncCloudflarePagesEnvVarsResponseValidationError{}
+
+// Validate checks the field values on
+// UpdateCloudflarePagesGitBuildConfigRequest with the rules defined in the
+// proto definition for this message. If any rules are violated, the first
+// error encountered is returned, or nil if there are no violations.
+func (m *UpdateCloudflarePagesGitBuildConfigRequest) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on
+// UpdateCloudflarePagesGitBuildConfigRequest with the rules defined in the
+// proto definition for this message. If any rules are violated, the result is
+// a list of violation errors wrapped in
+// UpdateCloudflarePagesGitBuildConfigRequestMultiError, or nil if none found.
+func (m *UpdateCloudflarePagesGitBuildConfigRequest) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *UpdateCloudflarePagesGitBuildConfigRequest) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	if utf8.RuneCountInString(m.GetConnectionId()) < 1 {
+		err := UpdateCloudflarePagesGitBuildConfigRequestValidationError{
+			field:  "ConnectionId",
+			reason: "value length must be at least 1 runes",
+		}
+		if !all {
+			return err
+		}
+		errors = append(errors, err)
+	}
+
+	if utf8.RuneCountInString(m.GetName()) < 1 {
+		err := UpdateCloudflarePagesGitBuildConfigRequestValidationError{
+			field:  "Name",
+			reason: "value length must be at least 1 runes",
+		}
+		if !all {
+			return err
+		}
+		errors = append(errors, err)
+	}
+
+	if m.DeploymentsEnabled != nil {
+		// no validation rules for DeploymentsEnabled
+	}
+
+	if m.ProductionDeploymentsEnabled != nil {
+		// no validation rules for ProductionDeploymentsEnabled
+	}
+
+	if m.PreviewDeploymentSetting != nil {
+		// no validation rules for PreviewDeploymentSetting
+	}
+
+	if m.PreviewBranchIncludes != nil {
+
+		if all {
+			switch v := interface{}(m.GetPreviewBranchIncludes()).(type) {
+			case interface{ ValidateAll() error }:
+				if err := v.ValidateAll(); err != nil {
+					errors = append(errors, UpdateCloudflarePagesGitBuildConfigRequestValidationError{
+						field:  "PreviewBranchIncludes",
+						reason: "embedded message failed validation",
+						cause:  err,
+					})
+				}
+			case interface{ Validate() error }:
+				if err := v.Validate(); err != nil {
+					errors = append(errors, UpdateCloudflarePagesGitBuildConfigRequestValidationError{
+						field:  "PreviewBranchIncludes",
+						reason: "embedded message failed validation",
+						cause:  err,
+					})
+				}
+			}
+		} else if v, ok := interface{}(m.GetPreviewBranchIncludes()).(interface{ Validate() error }); ok {
+			if err := v.Validate(); err != nil {
+				return UpdateCloudflarePagesGitBuildConfigRequestValidationError{
+					field:  "PreviewBranchIncludes",
+					reason: "embedded message failed validation",
+					cause:  err,
+				}
+			}
+		}
+
+	}
+
+	if m.PreviewBranchExcludes != nil {
+
+		if all {
+			switch v := interface{}(m.GetPreviewBranchExcludes()).(type) {
+			case interface{ ValidateAll() error }:
+				if err := v.ValidateAll(); err != nil {
+					errors = append(errors, UpdateCloudflarePagesGitBuildConfigRequestValidationError{
+						field:  "PreviewBranchExcludes",
+						reason: "embedded message failed validation",
+						cause:  err,
+					})
+				}
+			case interface{ Validate() error }:
+				if err := v.Validate(); err != nil {
+					errors = append(errors, UpdateCloudflarePagesGitBuildConfigRequestValidationError{
+						field:  "PreviewBranchExcludes",
+						reason: "embedded message failed validation",
+						cause:  err,
+					})
+				}
+			}
+		} else if v, ok := interface{}(m.GetPreviewBranchExcludes()).(interface{ Validate() error }); ok {
+			if err := v.Validate(); err != nil {
+				return UpdateCloudflarePagesGitBuildConfigRequestValidationError{
+					field:  "PreviewBranchExcludes",
+					reason: "embedded message failed validation",
+					cause:  err,
+				}
+			}
+		}
+
+	}
+
+	if m.PrCommentsEnabled != nil {
+		// no validation rules for PrCommentsEnabled
+	}
+
+	if m.PathIncludes != nil {
+
+		if all {
+			switch v := interface{}(m.GetPathIncludes()).(type) {
+			case interface{ ValidateAll() error }:
+				if err := v.ValidateAll(); err != nil {
+					errors = append(errors, UpdateCloudflarePagesGitBuildConfigRequestValidationError{
+						field:  "PathIncludes",
+						reason: "embedded message failed validation",
+						cause:  err,
+					})
+				}
+			case interface{ Validate() error }:
+				if err := v.Validate(); err != nil {
+					errors = append(errors, UpdateCloudflarePagesGitBuildConfigRequestValidationError{
+						field:  "PathIncludes",
+						reason: "embedded message failed validation",
+						cause:  err,
+					})
+				}
+			}
+		} else if v, ok := interface{}(m.GetPathIncludes()).(interface{ Validate() error }); ok {
+			if err := v.Validate(); err != nil {
+				return UpdateCloudflarePagesGitBuildConfigRequestValidationError{
+					field:  "PathIncludes",
+					reason: "embedded message failed validation",
+					cause:  err,
+				}
+			}
+		}
+
+	}
+
+	if m.PathExcludes != nil {
+
+		if all {
+			switch v := interface{}(m.GetPathExcludes()).(type) {
+			case interface{ ValidateAll() error }:
+				if err := v.ValidateAll(); err != nil {
+					errors = append(errors, UpdateCloudflarePagesGitBuildConfigRequestValidationError{
+						field:  "PathExcludes",
+						reason: "embedded message failed validation",
+						cause:  err,
+					})
+				}
+			case interface{ Validate() error }:
+				if err := v.Validate(); err != nil {
+					errors = append(errors, UpdateCloudflarePagesGitBuildConfigRequestValidationError{
+						field:  "PathExcludes",
+						reason: "embedded message failed validation",
+						cause:  err,
+					})
+				}
+			}
+		} else if v, ok := interface{}(m.GetPathExcludes()).(interface{ Validate() error }); ok {
+			if err := v.Validate(); err != nil {
+				return UpdateCloudflarePagesGitBuildConfigRequestValidationError{
+					field:  "PathExcludes",
+					reason: "embedded message failed validation",
+					cause:  err,
+				}
+			}
+		}
+
+	}
+
+	if len(errors) > 0 {
+		return UpdateCloudflarePagesGitBuildConfigRequestMultiError(errors)
+	}
+
+	return nil
+}
+
+// UpdateCloudflarePagesGitBuildConfigRequestMultiError is an error wrapping
+// multiple validation errors returned by
+// UpdateCloudflarePagesGitBuildConfigRequest.ValidateAll() if the designated
+// constraints aren't met.
+type UpdateCloudflarePagesGitBuildConfigRequestMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m UpdateCloudflarePagesGitBuildConfigRequestMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m UpdateCloudflarePagesGitBuildConfigRequestMultiError) AllErrors() []error { return m }
+
+// UpdateCloudflarePagesGitBuildConfigRequestValidationError is the validation
+// error returned by UpdateCloudflarePagesGitBuildConfigRequest.Validate if
+// the designated constraints aren't met.
+type UpdateCloudflarePagesGitBuildConfigRequestValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e UpdateCloudflarePagesGitBuildConfigRequestValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e UpdateCloudflarePagesGitBuildConfigRequestValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e UpdateCloudflarePagesGitBuildConfigRequestValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e UpdateCloudflarePagesGitBuildConfigRequestValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e UpdateCloudflarePagesGitBuildConfigRequestValidationError) ErrorName() string {
+	return "UpdateCloudflarePagesGitBuildConfigRequestValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e UpdateCloudflarePagesGitBuildConfigRequestValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sUpdateCloudflarePagesGitBuildConfigRequest.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = UpdateCloudflarePagesGitBuildConfigRequestValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = UpdateCloudflarePagesGitBuildConfigRequestValidationError{}
+
+// Validate checks the field values on
+// UpdateCloudflarePagesGitBuildConfigResponse with the rules defined in the
+// proto definition for this message. If any rules are violated, the first
+// error encountered is returned, or nil if there are no violations.
+func (m *UpdateCloudflarePagesGitBuildConfigResponse) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on
+// UpdateCloudflarePagesGitBuildConfigResponse with the rules defined in the
+// proto definition for this message. If any rules are violated, the result is
+// a list of violation errors wrapped in
+// UpdateCloudflarePagesGitBuildConfigResponseMultiError, or nil if none found.
+func (m *UpdateCloudflarePagesGitBuildConfigResponse) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *UpdateCloudflarePagesGitBuildConfigResponse) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	if all {
+		switch v := interface{}(m.GetResult()).(type) {
+		case interface{ ValidateAll() error }:
+			if err := v.ValidateAll(); err != nil {
+				errors = append(errors, UpdateCloudflarePagesGitBuildConfigResponseValidationError{
+					field:  "Result",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		case interface{ Validate() error }:
+			if err := v.Validate(); err != nil {
+				errors = append(errors, UpdateCloudflarePagesGitBuildConfigResponseValidationError{
+					field:  "Result",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		}
+	} else if v, ok := interface{}(m.GetResult()).(interface{ Validate() error }); ok {
+		if err := v.Validate(); err != nil {
+			return UpdateCloudflarePagesGitBuildConfigResponseValidationError{
+				field:  "Result",
+				reason: "embedded message failed validation",
+				cause:  err,
+			}
+		}
+	}
+
+	if len(errors) > 0 {
+		return UpdateCloudflarePagesGitBuildConfigResponseMultiError(errors)
+	}
+
+	return nil
+}
+
+// UpdateCloudflarePagesGitBuildConfigResponseMultiError is an error wrapping
+// multiple validation errors returned by
+// UpdateCloudflarePagesGitBuildConfigResponse.ValidateAll() if the designated
+// constraints aren't met.
+type UpdateCloudflarePagesGitBuildConfigResponseMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m UpdateCloudflarePagesGitBuildConfigResponseMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m UpdateCloudflarePagesGitBuildConfigResponseMultiError) AllErrors() []error { return m }
+
+// UpdateCloudflarePagesGitBuildConfigResponseValidationError is the validation
+// error returned by UpdateCloudflarePagesGitBuildConfigResponse.Validate if
+// the designated constraints aren't met.
+type UpdateCloudflarePagesGitBuildConfigResponseValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e UpdateCloudflarePagesGitBuildConfigResponseValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e UpdateCloudflarePagesGitBuildConfigResponseValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e UpdateCloudflarePagesGitBuildConfigResponseValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e UpdateCloudflarePagesGitBuildConfigResponseValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e UpdateCloudflarePagesGitBuildConfigResponseValidationError) ErrorName() string {
+	return "UpdateCloudflarePagesGitBuildConfigResponseValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e UpdateCloudflarePagesGitBuildConfigResponseValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sUpdateCloudflarePagesGitBuildConfigResponse.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = UpdateCloudflarePagesGitBuildConfigResponseValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = UpdateCloudflarePagesGitBuildConfigResponseValidationError{}
+
+// Validate checks the field values on TriggerCloudflarePagesDeploymentRequest
+// with the rules defined in the proto definition for this message. If any
+// rules are violated, the first error encountered is returned, or nil if
+// there are no violations.
+func (m *TriggerCloudflarePagesDeploymentRequest) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on
+// TriggerCloudflarePagesDeploymentRequest with the rules defined in the proto
+// definition for this message. If any rules are violated, the result is a
+// list of violation errors wrapped in
+// TriggerCloudflarePagesDeploymentRequestMultiError, or nil if none found.
+func (m *TriggerCloudflarePagesDeploymentRequest) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *TriggerCloudflarePagesDeploymentRequest) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	if utf8.RuneCountInString(m.GetConnectionId()) < 1 {
+		err := TriggerCloudflarePagesDeploymentRequestValidationError{
+			field:  "ConnectionId",
+			reason: "value length must be at least 1 runes",
+		}
+		if !all {
+			return err
+		}
+		errors = append(errors, err)
+	}
+
+	if utf8.RuneCountInString(m.GetName()) < 1 {
+		err := TriggerCloudflarePagesDeploymentRequestValidationError{
+			field:  "Name",
+			reason: "value length must be at least 1 runes",
+		}
+		if !all {
+			return err
+		}
+		errors = append(errors, err)
+	}
+
+	// no validation rules for Branch
+
+	if len(errors) > 0 {
+		return TriggerCloudflarePagesDeploymentRequestMultiError(errors)
+	}
+
+	return nil
+}
+
+// TriggerCloudflarePagesDeploymentRequestMultiError is an error wrapping
+// multiple validation errors returned by
+// TriggerCloudflarePagesDeploymentRequest.ValidateAll() if the designated
+// constraints aren't met.
+type TriggerCloudflarePagesDeploymentRequestMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m TriggerCloudflarePagesDeploymentRequestMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m TriggerCloudflarePagesDeploymentRequestMultiError) AllErrors() []error { return m }
+
+// TriggerCloudflarePagesDeploymentRequestValidationError is the validation
+// error returned by TriggerCloudflarePagesDeploymentRequest.Validate if the
+// designated constraints aren't met.
+type TriggerCloudflarePagesDeploymentRequestValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e TriggerCloudflarePagesDeploymentRequestValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e TriggerCloudflarePagesDeploymentRequestValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e TriggerCloudflarePagesDeploymentRequestValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e TriggerCloudflarePagesDeploymentRequestValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e TriggerCloudflarePagesDeploymentRequestValidationError) ErrorName() string {
+	return "TriggerCloudflarePagesDeploymentRequestValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e TriggerCloudflarePagesDeploymentRequestValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sTriggerCloudflarePagesDeploymentRequest.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = TriggerCloudflarePagesDeploymentRequestValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = TriggerCloudflarePagesDeploymentRequestValidationError{}
+
+// Validate checks the field values on TriggerCloudflarePagesDeploymentResponse
+// with the rules defined in the proto definition for this message. If any
+// rules are violated, the first error encountered is returned, or nil if
+// there are no violations.
+func (m *TriggerCloudflarePagesDeploymentResponse) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on
+// TriggerCloudflarePagesDeploymentResponse with the rules defined in the
+// proto definition for this message. If any rules are violated, the result is
+// a list of violation errors wrapped in
+// TriggerCloudflarePagesDeploymentResponseMultiError, or nil if none found.
+func (m *TriggerCloudflarePagesDeploymentResponse) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *TriggerCloudflarePagesDeploymentResponse) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	if all {
+		switch v := interface{}(m.GetResult()).(type) {
+		case interface{ ValidateAll() error }:
+			if err := v.ValidateAll(); err != nil {
+				errors = append(errors, TriggerCloudflarePagesDeploymentResponseValidationError{
+					field:  "Result",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		case interface{ Validate() error }:
+			if err := v.Validate(); err != nil {
+				errors = append(errors, TriggerCloudflarePagesDeploymentResponseValidationError{
+					field:  "Result",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		}
+	} else if v, ok := interface{}(m.GetResult()).(interface{ Validate() error }); ok {
+		if err := v.Validate(); err != nil {
+			return TriggerCloudflarePagesDeploymentResponseValidationError{
+				field:  "Result",
+				reason: "embedded message failed validation",
+				cause:  err,
+			}
+		}
+	}
+
+	// no validation rules for Branch
+
+	// no validation rules for DeploymentId
+
+	if len(errors) > 0 {
+		return TriggerCloudflarePagesDeploymentResponseMultiError(errors)
+	}
+
+	return nil
+}
+
+// TriggerCloudflarePagesDeploymentResponseMultiError is an error wrapping
+// multiple validation errors returned by
+// TriggerCloudflarePagesDeploymentResponse.ValidateAll() if the designated
+// constraints aren't met.
+type TriggerCloudflarePagesDeploymentResponseMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m TriggerCloudflarePagesDeploymentResponseMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m TriggerCloudflarePagesDeploymentResponseMultiError) AllErrors() []error { return m }
+
+// TriggerCloudflarePagesDeploymentResponseValidationError is the validation
+// error returned by TriggerCloudflarePagesDeploymentResponse.Validate if the
+// designated constraints aren't met.
+type TriggerCloudflarePagesDeploymentResponseValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e TriggerCloudflarePagesDeploymentResponseValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e TriggerCloudflarePagesDeploymentResponseValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e TriggerCloudflarePagesDeploymentResponseValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e TriggerCloudflarePagesDeploymentResponseValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e TriggerCloudflarePagesDeploymentResponseValidationError) ErrorName() string {
+	return "TriggerCloudflarePagesDeploymentResponseValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e TriggerCloudflarePagesDeploymentResponseValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sTriggerCloudflarePagesDeploymentResponse.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = TriggerCloudflarePagesDeploymentResponseValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = TriggerCloudflarePagesDeploymentResponseValidationError{}
 
 // Validate checks the field values on ListCloudflareResourceOperationsRequest
 // with the rules defined in the proto definition for this message. If any

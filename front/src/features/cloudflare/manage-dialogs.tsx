@@ -25,9 +25,15 @@ import { Label } from '@/components/ui/label'
 import { changeError } from './access'
 import { nameConfirmed } from './manage'
 
-type Failure = { uncertain: boolean; message: string }
+export type Failure = { uncertain: boolean; message: string }
 
-function FailureAlert({ failure, title }: { failure: Failure; title: string }) {
+export function FailureAlert({
+  failure,
+  title,
+}: {
+  failure: Failure
+  title: string
+}) {
   return (
     <Alert variant={failure.uncertain ? 'default' : 'destructive'}>
       {failure.uncertain ? <TriangleAlert /> : <CircleAlert />}
@@ -239,6 +245,7 @@ export function ConfirmChangeDialog({
   what,
   typeName,
   destructive = true,
+  disabled = false,
   children,
   run,
   onClose,
@@ -250,6 +257,8 @@ export function ConfirmChangeDialog({
   what: string
   typeName?: string
   destructive?: boolean
+  /** Keeps the confirm button off, e.g. while there is nothing to confirm. */
+  disabled?: boolean
   /** Details of what is affected, shown under the description. */
   children?: ReactNode
   run: () => Promise<void>
@@ -261,7 +270,7 @@ export function ConfirmChangeDialog({
   const ready = !typeName || nameConfirmed(typed, typeName)
 
   async function handleConfirm() {
-    if (pending || !ready) return
+    if (pending || !ready || disabled) return
     setFailure(undefined)
     setPending(true)
     try {
@@ -304,7 +313,7 @@ export function ConfirmChangeDialog({
           <Button
             variant={destructive ? 'destructive' : 'default'}
             onClick={handleConfirm}
-            disabled={pending || !ready}
+            disabled={pending || !ready || disabled}
           >
             {pending ? pendingLabel : confirmLabel}
           </Button>
