@@ -18,6 +18,8 @@ import (
 	"go.orx.me/apps/neo-box/internal/ent/cloudflarednsoperation"
 	"go.orx.me/apps/neo-box/internal/ent/cloudflareresourceoperation"
 	"go.orx.me/apps/neo-box/internal/ent/connection"
+	"go.orx.me/apps/neo-box/internal/ent/hetznerresourceoperation"
+	"go.orx.me/apps/neo-box/internal/ent/hetznersnapshotpolicy"
 	"go.orx.me/apps/neo-box/internal/ent/nocodbbackuppolicy"
 	"go.orx.me/apps/neo-box/internal/ent/nocodbfile"
 	"go.orx.me/apps/neo-box/internal/ent/nocodbfilesource"
@@ -50,6 +52,10 @@ type Client struct {
 	CloudflareResourceOperation *CloudflareResourceOperationClient
 	// Connection is the client for interacting with the Connection builders.
 	Connection *ConnectionClient
+	// HetznerResourceOperation is the client for interacting with the HetznerResourceOperation builders.
+	HetznerResourceOperation *HetznerResourceOperationClient
+	// HetznerSnapshotPolicy is the client for interacting with the HetznerSnapshotPolicy builders.
+	HetznerSnapshotPolicy *HetznerSnapshotPolicyClient
 	// NocoDBBackupPolicy is the client for interacting with the NocoDBBackupPolicy builders.
 	NocoDBBackupPolicy *NocoDBBackupPolicyClient
 	// NocoDBFile is the client for interacting with the NocoDBFile builders.
@@ -99,6 +105,8 @@ func (c *Client) init() {
 	c.CloudflareDNSOperation = NewCloudflareDNSOperationClient(c.config)
 	c.CloudflareResourceOperation = NewCloudflareResourceOperationClient(c.config)
 	c.Connection = NewConnectionClient(c.config)
+	c.HetznerResourceOperation = NewHetznerResourceOperationClient(c.config)
+	c.HetznerSnapshotPolicy = NewHetznerSnapshotPolicyClient(c.config)
 	c.NocoDBBackupPolicy = NewNocoDBBackupPolicyClient(c.config)
 	c.NocoDBFile = NewNocoDBFileClient(c.config)
 	c.NocoDBFileSource = NewNocoDBFileSourceClient(c.config)
@@ -212,6 +220,8 @@ func (c *Client) Tx(ctx context.Context) (*Tx, error) {
 		CloudflareDNSOperation:      NewCloudflareDNSOperationClient(cfg),
 		CloudflareResourceOperation: NewCloudflareResourceOperationClient(cfg),
 		Connection:                  NewConnectionClient(cfg),
+		HetznerResourceOperation:    NewHetznerResourceOperationClient(cfg),
+		HetznerSnapshotPolicy:       NewHetznerSnapshotPolicyClient(cfg),
 		NocoDBBackupPolicy:          NewNocoDBBackupPolicyClient(cfg),
 		NocoDBFile:                  NewNocoDBFileClient(cfg),
 		NocoDBFileSource:            NewNocoDBFileSourceClient(cfg),
@@ -252,6 +262,8 @@ func (c *Client) BeginTx(ctx context.Context, opts *sql.TxOptions) (*Tx, error) 
 		CloudflareDNSOperation:      NewCloudflareDNSOperationClient(cfg),
 		CloudflareResourceOperation: NewCloudflareResourceOperationClient(cfg),
 		Connection:                  NewConnectionClient(cfg),
+		HetznerResourceOperation:    NewHetznerResourceOperationClient(cfg),
+		HetznerSnapshotPolicy:       NewHetznerSnapshotPolicyClient(cfg),
 		NocoDBBackupPolicy:          NewNocoDBBackupPolicyClient(cfg),
 		NocoDBFile:                  NewNocoDBFileClient(cfg),
 		NocoDBFileSource:            NewNocoDBFileSourceClient(cfg),
@@ -299,11 +311,11 @@ func (c *Client) Close() error {
 func (c *Client) Use(hooks ...Hook) {
 	for _, n := range []interface{ Use(...Hook) }{
 		c.Alert, c.CloudflareDNSOperation, c.CloudflareResourceOperation, c.Connection,
-		c.NocoDBBackupPolicy, c.NocoDBFile, c.NocoDBFileSource, c.NocoDBRestore,
-		c.NocoDBSnapshot, c.NocoDBSnapshotFile, c.NotificationChannel, c.OAuthState,
-		c.Session, c.TelegramBinding, c.TelegramLinkToken, c.User,
-		c.WasabiBucketConfig, c.WasabiDailyUsage, c.WasabiSyncState,
-		c.WorkspaceOperation, c.WorkspaceTenant,
+		c.HetznerResourceOperation, c.HetznerSnapshotPolicy, c.NocoDBBackupPolicy,
+		c.NocoDBFile, c.NocoDBFileSource, c.NocoDBRestore, c.NocoDBSnapshot,
+		c.NocoDBSnapshotFile, c.NotificationChannel, c.OAuthState, c.Session,
+		c.TelegramBinding, c.TelegramLinkToken, c.User, c.WasabiBucketConfig,
+		c.WasabiDailyUsage, c.WasabiSyncState, c.WorkspaceOperation, c.WorkspaceTenant,
 	} {
 		n.Use(hooks...)
 	}
@@ -314,11 +326,11 @@ func (c *Client) Use(hooks ...Hook) {
 func (c *Client) Intercept(interceptors ...Interceptor) {
 	for _, n := range []interface{ Intercept(...Interceptor) }{
 		c.Alert, c.CloudflareDNSOperation, c.CloudflareResourceOperation, c.Connection,
-		c.NocoDBBackupPolicy, c.NocoDBFile, c.NocoDBFileSource, c.NocoDBRestore,
-		c.NocoDBSnapshot, c.NocoDBSnapshotFile, c.NotificationChannel, c.OAuthState,
-		c.Session, c.TelegramBinding, c.TelegramLinkToken, c.User,
-		c.WasabiBucketConfig, c.WasabiDailyUsage, c.WasabiSyncState,
-		c.WorkspaceOperation, c.WorkspaceTenant,
+		c.HetznerResourceOperation, c.HetznerSnapshotPolicy, c.NocoDBBackupPolicy,
+		c.NocoDBFile, c.NocoDBFileSource, c.NocoDBRestore, c.NocoDBSnapshot,
+		c.NocoDBSnapshotFile, c.NotificationChannel, c.OAuthState, c.Session,
+		c.TelegramBinding, c.TelegramLinkToken, c.User, c.WasabiBucketConfig,
+		c.WasabiDailyUsage, c.WasabiSyncState, c.WorkspaceOperation, c.WorkspaceTenant,
 	} {
 		n.Intercept(interceptors...)
 	}
@@ -335,6 +347,10 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 		return c.CloudflareResourceOperation.mutate(ctx, m)
 	case *ConnectionMutation:
 		return c.Connection.mutate(ctx, m)
+	case *HetznerResourceOperationMutation:
+		return c.HetznerResourceOperation.mutate(ctx, m)
+	case *HetznerSnapshotPolicyMutation:
+		return c.HetznerSnapshotPolicy.mutate(ctx, m)
 	case *NocoDBBackupPolicyMutation:
 		return c.NocoDBBackupPolicy.mutate(ctx, m)
 	case *NocoDBFileMutation:
@@ -903,6 +919,272 @@ func (c *ConnectionClient) mutate(ctx context.Context, m *ConnectionMutation) (V
 		return (&ConnectionDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
 	default:
 		return nil, fmt.Errorf("ent: unknown Connection mutation op: %q", m.Op())
+	}
+}
+
+// HetznerResourceOperationClient is a client for the HetznerResourceOperation schema.
+type HetznerResourceOperationClient struct {
+	config
+}
+
+// NewHetznerResourceOperationClient returns a client for the HetznerResourceOperation from the given config.
+func NewHetznerResourceOperationClient(c config) *HetznerResourceOperationClient {
+	return &HetznerResourceOperationClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `hetznerresourceoperation.Hooks(f(g(h())))`.
+func (c *HetznerResourceOperationClient) Use(hooks ...Hook) {
+	c.hooks.HetznerResourceOperation = append(c.hooks.HetznerResourceOperation, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `hetznerresourceoperation.Intercept(f(g(h())))`.
+func (c *HetznerResourceOperationClient) Intercept(interceptors ...Interceptor) {
+	c.inters.HetznerResourceOperation = append(c.inters.HetznerResourceOperation, interceptors...)
+}
+
+// Create returns a builder for creating a HetznerResourceOperation entity.
+func (c *HetznerResourceOperationClient) Create() *HetznerResourceOperationCreate {
+	mutation := newHetznerResourceOperationMutation(c.config, OpCreate)
+	return &HetznerResourceOperationCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of HetznerResourceOperation entities.
+func (c *HetznerResourceOperationClient) CreateBulk(builders ...*HetznerResourceOperationCreate) *HetznerResourceOperationCreateBulk {
+	return &HetznerResourceOperationCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *HetznerResourceOperationClient) MapCreateBulk(slice any, setFunc func(*HetznerResourceOperationCreate, int)) *HetznerResourceOperationCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &HetznerResourceOperationCreateBulk{err: fmt.Errorf("calling to HetznerResourceOperationClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*HetznerResourceOperationCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &HetznerResourceOperationCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for HetznerResourceOperation.
+func (c *HetznerResourceOperationClient) Update() *HetznerResourceOperationUpdate {
+	mutation := newHetznerResourceOperationMutation(c.config, OpUpdate)
+	return &HetznerResourceOperationUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *HetznerResourceOperationClient) UpdateOne(_m *HetznerResourceOperation) *HetznerResourceOperationUpdateOne {
+	mutation := newHetznerResourceOperationMutation(c.config, OpUpdateOne, withHetznerResourceOperation(_m))
+	return &HetznerResourceOperationUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *HetznerResourceOperationClient) UpdateOneID(id string) *HetznerResourceOperationUpdateOne {
+	mutation := newHetznerResourceOperationMutation(c.config, OpUpdateOne, withHetznerResourceOperationID(id))
+	return &HetznerResourceOperationUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for HetznerResourceOperation.
+func (c *HetznerResourceOperationClient) Delete() *HetznerResourceOperationDelete {
+	mutation := newHetznerResourceOperationMutation(c.config, OpDelete)
+	return &HetznerResourceOperationDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *HetznerResourceOperationClient) DeleteOne(_m *HetznerResourceOperation) *HetznerResourceOperationDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *HetznerResourceOperationClient) DeleteOneID(id string) *HetznerResourceOperationDeleteOne {
+	builder := c.Delete().Where(hetznerresourceoperation.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &HetznerResourceOperationDeleteOne{builder}
+}
+
+// Query returns a query builder for HetznerResourceOperation.
+func (c *HetznerResourceOperationClient) Query() *HetznerResourceOperationQuery {
+	return &HetznerResourceOperationQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeHetznerResourceOperation},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a HetznerResourceOperation entity by its id.
+func (c *HetznerResourceOperationClient) Get(ctx context.Context, id string) (*HetznerResourceOperation, error) {
+	return c.Query().Where(hetznerresourceoperation.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *HetznerResourceOperationClient) GetX(ctx context.Context, id string) *HetznerResourceOperation {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// Hooks returns the client hooks.
+func (c *HetznerResourceOperationClient) Hooks() []Hook {
+	return c.hooks.HetznerResourceOperation
+}
+
+// Interceptors returns the client interceptors.
+func (c *HetznerResourceOperationClient) Interceptors() []Interceptor {
+	return c.inters.HetznerResourceOperation
+}
+
+func (c *HetznerResourceOperationClient) mutate(ctx context.Context, m *HetznerResourceOperationMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&HetznerResourceOperationCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&HetznerResourceOperationUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&HetznerResourceOperationUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&HetznerResourceOperationDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown HetznerResourceOperation mutation op: %q", m.Op())
+	}
+}
+
+// HetznerSnapshotPolicyClient is a client for the HetznerSnapshotPolicy schema.
+type HetznerSnapshotPolicyClient struct {
+	config
+}
+
+// NewHetznerSnapshotPolicyClient returns a client for the HetznerSnapshotPolicy from the given config.
+func NewHetznerSnapshotPolicyClient(c config) *HetznerSnapshotPolicyClient {
+	return &HetznerSnapshotPolicyClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `hetznersnapshotpolicy.Hooks(f(g(h())))`.
+func (c *HetznerSnapshotPolicyClient) Use(hooks ...Hook) {
+	c.hooks.HetznerSnapshotPolicy = append(c.hooks.HetznerSnapshotPolicy, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `hetznersnapshotpolicy.Intercept(f(g(h())))`.
+func (c *HetznerSnapshotPolicyClient) Intercept(interceptors ...Interceptor) {
+	c.inters.HetznerSnapshotPolicy = append(c.inters.HetznerSnapshotPolicy, interceptors...)
+}
+
+// Create returns a builder for creating a HetznerSnapshotPolicy entity.
+func (c *HetznerSnapshotPolicyClient) Create() *HetznerSnapshotPolicyCreate {
+	mutation := newHetznerSnapshotPolicyMutation(c.config, OpCreate)
+	return &HetznerSnapshotPolicyCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of HetznerSnapshotPolicy entities.
+func (c *HetznerSnapshotPolicyClient) CreateBulk(builders ...*HetznerSnapshotPolicyCreate) *HetznerSnapshotPolicyCreateBulk {
+	return &HetznerSnapshotPolicyCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *HetznerSnapshotPolicyClient) MapCreateBulk(slice any, setFunc func(*HetznerSnapshotPolicyCreate, int)) *HetznerSnapshotPolicyCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &HetznerSnapshotPolicyCreateBulk{err: fmt.Errorf("calling to HetznerSnapshotPolicyClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*HetznerSnapshotPolicyCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &HetznerSnapshotPolicyCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for HetznerSnapshotPolicy.
+func (c *HetznerSnapshotPolicyClient) Update() *HetznerSnapshotPolicyUpdate {
+	mutation := newHetznerSnapshotPolicyMutation(c.config, OpUpdate)
+	return &HetznerSnapshotPolicyUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *HetznerSnapshotPolicyClient) UpdateOne(_m *HetznerSnapshotPolicy) *HetznerSnapshotPolicyUpdateOne {
+	mutation := newHetznerSnapshotPolicyMutation(c.config, OpUpdateOne, withHetznerSnapshotPolicy(_m))
+	return &HetznerSnapshotPolicyUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *HetznerSnapshotPolicyClient) UpdateOneID(id int) *HetznerSnapshotPolicyUpdateOne {
+	mutation := newHetznerSnapshotPolicyMutation(c.config, OpUpdateOne, withHetznerSnapshotPolicyID(id))
+	return &HetznerSnapshotPolicyUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for HetznerSnapshotPolicy.
+func (c *HetznerSnapshotPolicyClient) Delete() *HetznerSnapshotPolicyDelete {
+	mutation := newHetznerSnapshotPolicyMutation(c.config, OpDelete)
+	return &HetznerSnapshotPolicyDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *HetznerSnapshotPolicyClient) DeleteOne(_m *HetznerSnapshotPolicy) *HetznerSnapshotPolicyDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *HetznerSnapshotPolicyClient) DeleteOneID(id int) *HetznerSnapshotPolicyDeleteOne {
+	builder := c.Delete().Where(hetznersnapshotpolicy.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &HetznerSnapshotPolicyDeleteOne{builder}
+}
+
+// Query returns a query builder for HetznerSnapshotPolicy.
+func (c *HetznerSnapshotPolicyClient) Query() *HetznerSnapshotPolicyQuery {
+	return &HetznerSnapshotPolicyQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeHetznerSnapshotPolicy},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a HetznerSnapshotPolicy entity by its id.
+func (c *HetznerSnapshotPolicyClient) Get(ctx context.Context, id int) (*HetznerSnapshotPolicy, error) {
+	return c.Query().Where(hetznersnapshotpolicy.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *HetznerSnapshotPolicyClient) GetX(ctx context.Context, id int) *HetznerSnapshotPolicy {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// Hooks returns the client hooks.
+func (c *HetznerSnapshotPolicyClient) Hooks() []Hook {
+	return c.hooks.HetznerSnapshotPolicy
+}
+
+// Interceptors returns the client interceptors.
+func (c *HetznerSnapshotPolicyClient) Interceptors() []Interceptor {
+	return c.inters.HetznerSnapshotPolicy
+}
+
+func (c *HetznerSnapshotPolicyClient) mutate(ctx context.Context, m *HetznerSnapshotPolicyMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&HetznerSnapshotPolicyCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&HetznerSnapshotPolicyUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&HetznerSnapshotPolicyUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&HetznerSnapshotPolicyDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown HetznerSnapshotPolicy mutation op: %q", m.Op())
 	}
 }
 
@@ -3171,16 +3453,18 @@ func (c *WorkspaceTenantClient) mutate(ctx context.Context, m *WorkspaceTenantMu
 type (
 	hooks struct {
 		Alert, CloudflareDNSOperation, CloudflareResourceOperation, Connection,
-		NocoDBBackupPolicy, NocoDBFile, NocoDBFileSource, NocoDBRestore,
-		NocoDBSnapshot, NocoDBSnapshotFile, NotificationChannel, OAuthState, Session,
-		TelegramBinding, TelegramLinkToken, User, WasabiBucketConfig, WasabiDailyUsage,
-		WasabiSyncState, WorkspaceOperation, WorkspaceTenant []ent.Hook
+		HetznerResourceOperation, HetznerSnapshotPolicy, NocoDBBackupPolicy,
+		NocoDBFile, NocoDBFileSource, NocoDBRestore, NocoDBSnapshot,
+		NocoDBSnapshotFile, NotificationChannel, OAuthState, Session, TelegramBinding,
+		TelegramLinkToken, User, WasabiBucketConfig, WasabiDailyUsage, WasabiSyncState,
+		WorkspaceOperation, WorkspaceTenant []ent.Hook
 	}
 	inters struct {
 		Alert, CloudflareDNSOperation, CloudflareResourceOperation, Connection,
-		NocoDBBackupPolicy, NocoDBFile, NocoDBFileSource, NocoDBRestore,
-		NocoDBSnapshot, NocoDBSnapshotFile, NotificationChannel, OAuthState, Session,
-		TelegramBinding, TelegramLinkToken, User, WasabiBucketConfig, WasabiDailyUsage,
-		WasabiSyncState, WorkspaceOperation, WorkspaceTenant []ent.Interceptor
+		HetznerResourceOperation, HetznerSnapshotPolicy, NocoDBBackupPolicy,
+		NocoDBFile, NocoDBFileSource, NocoDBRestore, NocoDBSnapshot,
+		NocoDBSnapshotFile, NotificationChannel, OAuthState, Session, TelegramBinding,
+		TelegramLinkToken, User, WasabiBucketConfig, WasabiDailyUsage, WasabiSyncState,
+		WorkspaceOperation, WorkspaceTenant []ent.Interceptor
 	}
 )

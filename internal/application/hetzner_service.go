@@ -16,8 +16,8 @@ import (
 	"go.orx.me/apps/neo-box/pkg/proto/neobox/v1/neoboxv1connect"
 )
 
-// HetznerServiceServer implements neoboxv1connect.HetznerServiceHandler.
-// Unimplemented RPCs return CodeUnimplemented until later tickets add methods.
+// HetznerServiceServer implements neoboxv1connect.HetznerServiceHandler: live
+// reads of a Hetzner Cloud project plus the logged Day-2 changes.
 type HetznerServiceServer struct {
 	neoboxv1connect.UnimplementedHetznerServiceHandler
 
@@ -42,6 +42,7 @@ type hetznerDeps struct {
 	manager *hetzneracct.Manager
 	conns   *connection.Service
 	userID  string
+	actor   hetzneracct.Actor
 }
 
 func (s *HetznerServiceServer) deps(ctx context.Context) (*hetznerDeps, error) {
@@ -54,7 +55,14 @@ func (s *HetznerServiceServer) deps(ctx context.Context) (*hetznerDeps, error) {
 	if s.manager == nil || s.conns == nil {
 		return nil, connect.NewError(connect.CodeFailedPrecondition, "hetzner is not available")
 	}
-	return &hetznerDeps{manager: s.manager, conns: s.conns, userID: user.GetId()}, nil
+	name := user.GetDisplayName()
+	if name == "" {
+		name = user.GetUsername()
+	}
+	return &hetznerDeps{
+		manager: s.manager, conns: s.conns, userID: user.GetId(),
+		actor: hetzneracct.Actor{ID: user.GetId(), Name: name},
+	}, nil
 }
 
 // load returns the caller's Hetzner connection; other users or providers are not found.

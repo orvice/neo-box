@@ -330,10 +330,13 @@ can't be deleted while a Restore of it is pending or running.
 
 - **Hetzner Cloud Connection** — a Connection whose Provider is Hetzner Cloud
   (`hetzner_cloud`): one Hetzner Cloud Project and a single project API token
-  (a Read-only token is enough). Verified with `GET /servers?per_page=1`,
-  which succeeds on an empty project. Nothing is synced or stored except
-  connection metadata; resources are read live when a page opens or is
-  refreshed. A token Hetzner rejects with 401 marks the Connection error.
+  (a Read-only token is enough to connect and to read; Day-2 changes need a
+  Read & Write token). Verified with `GET /servers?per_page=1`, which succeeds
+  on an empty project. Resources are read live when a page opens or is
+  refreshed; the only things stored besides connection metadata are the
+  Hetzner Operation log and Snapshot Policies below. A token Hetzner rejects
+  with 401 marks the Connection error; a 403 on a change does not (it only
+  means the token is Read-only).
 - **Visible resources** — the Servers, Volumes, user-owned Snapshots and
   Backups, Firewalls, Private Networks, Load Balancers, Primary and Floating
   IPs, and SSH Keys of that project: read from Hetzner when needed, never
@@ -362,6 +365,40 @@ can't be deleted while a Restore of it is pending or running.
 - **Server Metrics** — live CPU, disk and network time series for one Server
   from Hetzner's metrics API, for a chosen window (1h, 24h, 7d or 30d). Read
   on demand; not stored.
+- **Day-2 operation** — a change started from Neo Box to a Hetzner resource:
+  Server power (power on, shutdown, reboot, power off, reset), automatic
+  backups on/off, delete/rebuild protection, rename and labels; Firewall rule
+  edits and applying a Firewall to servers or label selectors; creating and
+  deleting a Snapshot; attaching, detaching and growing a Volume; adding and
+  deleting an SSH Key. Dangerous ones are confirmed in the UI. Never
+  available: deleting a server, volume or firewall, or rebuilding a server.
+- **Read-only token** — a Hetzner API token that cannot change anything. It is
+  still a valid Connection: Hetzner answers every change with 403, which Neo
+  Box returns as `PermissionDenied` with a hint to use a Read & Write token. It
+  does not mark the Connection error and never signs the user out.
+- **Hetzner Operation** — one row of the operation log
+  (`hetzner_resource_operations`): resource kind and id, the name it had, the
+  action, a summary of what was asked, the before and after state (never
+  credentials or key material, only an SSH key fingerprint), the Hetzner action
+  id, status, error, and who did it (a user, or `scheduler`). Written
+  **before** the change is sent (`pending`), then finished as `succeeded`,
+  `failed` or `unknown`. If the row cannot be written, nothing is sent.
+  Changes that would change nothing (already powered on, same labels) are not
+  sent or logged. Deleting the Connection deletes its operations and policies.
+- **Unknown (operation status)** — the change was sent but Hetzner's answer
+  never came (5xx, timeout, network) or its Action had not finished within
+  the wait. It is **not retried**, because it may already have happened;
+  only a 429 (rate limit, nothing happened) is retried. The user is told to
+  refresh and check.
+- **Snapshot Policy** — a Server's schedule for automatic Snapshots
+  (`hetzner_snapshot_policies`, one per Connection and Server): cron
+  expression (at most one run an hour, optional `CRON_TZ=`), how many
+  snapshots to keep, a description prefix, enabled flag, and the last run's
+  time, status and error. Runs inside the Neo Box process. Its snapshots carry
+  the labels `neobox/scheduled-snapshot` and `neobox/server-id`; retention
+  deletes only snapshots with both labels for that server, so **manual
+  snapshots are never deleted**, and users cannot set `neobox/` labels. A
+  failed run records `last_status = failed` and sends an Alert.
 
 ### Google Workspace
 

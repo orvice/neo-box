@@ -1,5 +1,6 @@
-// Package hetzner is a read-only client for the Hetzner Cloud API used by Neo Box,
-// with per-connection rate limiting and configurable retry backoff for live reads.
+// Package hetzner is the Hetzner Cloud API client used by Neo Box, with
+// per-connection rate limiting and configurable retry backoff for live reads.
+// Writes use a second client that never retries (see Options.NoRetry).
 //
 // API: https://docs.hetzner.cloud/
 package hetzner
@@ -40,6 +41,12 @@ type Options struct {
 	Limiter     *rate.Limiter
 	BackoffFunc hcloud.BackoffFunc
 	MaxRetries  int
+	// NoRetry makes the client send every request exactly once. Writes use
+	// it so a change whose answer was lost is never sent twice; callers
+	// retry only rate-limited (429) writes themselves.
+	NoRetry bool
+	// PollBackoff overrides how often an asynchronous action is polled.
+	PollBackoff hcloud.BackoffFunc
 }
 
 // NewLimiter returns a token-bucket suited to Hetzner's ~3,600 req/hour project limit.
@@ -72,7 +79,9 @@ func New(opts Options) (*Client, error) {
 		})
 	}
 	maxRetries := opts.MaxRetries
-	if maxRetries <= 0 {
+	if opts.NoRetry {
+		maxRetries = 0
+	} else if maxRetries <= 0 {
 		maxRetries = defaultMaxRetries
 	}
 
@@ -87,6 +96,7 @@ func New(opts Options) (*Client, error) {
 		hcloud.WithToken(token),
 		hcloud.WithHTTPClient(httpClient),
 		hcloud.WithRetryOpts(hcloud.RetryOpts{BackoffFunc: backoff, MaxRetries: maxRetries}),
+		hcloud.WithPollOpts(hcloud.PollOpts{BackoffFunc: opts.PollBackoff}),
 		hcloud.WithApplication(neoBoxUserAgentName, ""),
 	)
 	return &Client{HC: hc}, nil

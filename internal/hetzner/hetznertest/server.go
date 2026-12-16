@@ -45,6 +45,9 @@ type Project struct {
 	PrimaryIPs    []PrimaryIPFixture
 	FloatingIPs   []FloatingIPFixture
 	Pricing       *schema.Pricing
+
+	// ReadOnly makes the token a Read-only token: every write answers 403.
+	ReadOnly bool
 }
 
 // Server is a stateful fake Hetzner Cloud API server.
@@ -65,6 +68,17 @@ type Server struct {
 
 	metrics        *MetricsRecorder
 	imageListTypes map[string][]string
+
+	// reqMu serialises request handling, so tests may read and change
+	// fixture state (WithProject) while the server is in use.
+	reqMu sync.Mutex
+	// writes (writes.go)
+	requests     []Request
+	actions      map[int64]*fakeAction
+	nextActionID int64
+	actionMode   ActionMode
+	nextID       int64
+	clock        int
 }
 
 // New starts a fake Hetzner Cloud API server. Call Close when done.
@@ -145,8 +159,25 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	s.reqMu.Lock()
+	defer s.reqMu.Unlock()
 	path := r.URL.Path
+	if s.recordAndGuard(w, r, proj, token) {
+		return
+	}
+	if r.Method != http.MethodGet {
+		if s.consumeFail(r.Method, path) {
+			s.writeConfiguredFail(w, r.Method, path)
+			return
+		}
+		if !s.serveMutation(w, r, proj) {
+			writeError(w, http.StatusNotFound, "not_found", "resource not found")
+		}
+		return
+	}
 	switch {
+	case s.serveWriteSupportGet(w, r, proj):
+		return
 	case r.Method == http.MethodGet && path == "/servers":
 		if s.consumeCounter(s.server503Remaining) {
 			writeError(w, http.StatusBadGateway, "bad_gateway", "temporary error")

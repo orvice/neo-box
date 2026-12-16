@@ -28,6 +28,7 @@ import (
 	cloudflarepg "go.orx.me/apps/neo-box/internal/repo/cloudflare/postgres"
 	connectionpg "go.orx.me/apps/neo-box/internal/repo/connection/postgres"
 	workspacepg "go.orx.me/apps/neo-box/internal/repo/googleworkspace/postgres"
+	hetznerpg "go.orx.me/apps/neo-box/internal/repo/hetzner/postgres"
 	nocodbpg "go.orx.me/apps/neo-box/internal/repo/nocodb/postgres"
 	notifypg "go.orx.me/apps/neo-box/internal/repo/notify/postgres"
 	oauthstatepg "go.orx.me/apps/neo-box/internal/repo/oauthstate/postgres"
@@ -87,7 +88,10 @@ func (h *Handlers) Bootstrap(ctx context.Context) error {
 	}
 	h.bootstrapCloudflare(client, conns)
 	h.bootstrapPorkbun(conns)
-	h.bootstrapHetzner(conns)
+	if err := h.bootstrapHetzner(runCtx, client, conns); err != nil {
+		stop()
+		return err
+	}
 	workspaceRepo := workspacepg.New(client)
 	conns.Register(googleworkspace.Provider{Repo: workspaceRepo})
 	h.workspaceSvcServer.SetDeps(workspaceRepo, conns)
@@ -205,11 +209,19 @@ func (h *Handlers) bootstrapPorkbun(conns *connection.Service) {
 	h.porkbunSvcServer.SetDeps(manager, conns)
 }
 
-// bootstrapHetzner registers the read-only Hetzner Cloud provider.
-func (h *Handlers) bootstrapHetzner(conns *connection.Service) {
-	manager := hetzneracct.New(hetzneracct.Config{Endpoint: h.cfg.Hetzner.APIEndpoint}, conns)
+// bootstrapHetzner registers the Hetzner Cloud provider and starts its
+// snapshot scheduler. Resources are read live; only the operation log and the
+// snapshot policies are stored.
+func (h *Handlers) bootstrapHetzner(runCtx context.Context, client *ent.Client, conns *connection.Service) error {
+	manager := hetzneracct.New(hetzneracct.Config{Endpoint: h.cfg.Hetzner.APIEndpoint}, hetznerpg.New(client), conns)
 	conns.Register(manager.ConnectionProvider())
+	manager.SetNotifier(h.notifier)
+	if err := manager.Start(runCtx); err != nil {
+		return err
+	}
+	h.hetzner = manager
 	h.hetznerSvcServer.SetDeps(manager, conns)
+	return nil
 }
 
 func (h *Handlers) bootstrapTelegram(runCtx context.Context, repo *telegrampg.Store, authRepo *authpg.Store, conns *connection.Service) error {
@@ -244,7 +256,8 @@ func (h *Handlers) bootstrapTelegram(runCtx context.Context, repo *telegrampg.St
 	return nil
 }
 
-// Shutdown stops the backup, Wasabi, notification, and Telegram bot workers.
+// Shutdown stops the backup, Wasabi, Hetzner snapshot, notification, and
+// Telegram bot workers.
 // In-flight snapshots are cancelled and recorded as failed (or on next
 // startup); an interrupted Wasabi sync resumes on the next start.
 func (h *Handlers) Shutdown() error {
@@ -259,6 +272,9 @@ func (h *Handlers) Shutdown() error {
 		}
 		if h.wasabi != nil {
 			h.wasabi.Wait()
+		}
+		if h.hetzner != nil {
+			h.hetzner.Wait()
 		}
 		if h.notifier != nil {
 			h.notifier.Wait()

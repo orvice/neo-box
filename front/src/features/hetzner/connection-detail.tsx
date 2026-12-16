@@ -5,6 +5,7 @@ import { useHetznerOverview } from '@/api/hetzner'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Page, PageHeader, PageScroll } from '@/components/common/page-parts'
 import { HetznerNetworkingTab } from './networking-tab'
+import { HetznerOperationsTab } from './operations-tab'
 import { HetznerOverviewTab } from './overview-tab'
 import { RefreshButton } from './list-parts'
 import { HetznerServersTab } from './servers-tab'
@@ -33,7 +34,7 @@ export function HetznerConnectionDetail({
           </Link>
         }
         title={connection.name}
-        subtitle='Read-only live view from Hetzner Cloud'
+        subtitle='Live view of Hetzner Cloud, with day-2 operations (a Read & Write token is needed to make changes)'
         actions={<RefreshButton connectionId={connection.id} />}
       />
       <PageScroll>
@@ -44,6 +45,7 @@ export function HetznerConnectionDetail({
             <TabsTrigger value='storage'>Storage</TabsTrigger>
             <TabsTrigger value='networking'>Networking</TabsTrigger>
             <TabsTrigger value='ssh-keys'>SSH Keys</TabsTrigger>
+            <TabsTrigger value='operations'>Operations</TabsTrigger>
           </TabsList>
           <TabsContent value='overview' className='pt-4'>
             <HetznerOverviewTab
@@ -67,6 +69,9 @@ export function HetznerConnectionDetail({
           </TabsContent>
           <TabsContent value='ssh-keys' className='pt-4'>
             <HetznerSSHKeysTab connectionId={connection.id} />
+          </TabsContent>
+          <TabsContent value='operations' className='pt-4'>
+            <HetznerOperationsTab connectionId={connection.id} />
           </TabsContent>
         </Tabs>
       </PageScroll>

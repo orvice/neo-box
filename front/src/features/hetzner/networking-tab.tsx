@@ -144,7 +144,7 @@ export function HetznerNetworkingTab({
     <div className='space-y-10'>
       <ResourceSection
         title='Firewalls'
-        description='Inbound and outbound rules and what they apply to.'
+        description='Inbound and outbound rules and what they apply to. Edit rules and targets with a Read & Write token.'
         action={
           <SearchBox
             value={firewallQuery}
@@ -160,7 +160,10 @@ export function HetznerNetworkingTab({
           empty={!firewalls.data?.firewalls.length}
           emptyMessage='No firewalls in this project.'
         >
-          <FirewallList firewalls={firewalls.data?.firewalls ?? []} />
+          <FirewallList
+            connectionId={connectionId}
+            firewalls={firewalls.data?.firewalls ?? []}
+          />
         </SectionBody>
       </ResourceSection>
 

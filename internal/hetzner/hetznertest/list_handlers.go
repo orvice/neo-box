@@ -50,9 +50,10 @@ func (s *Server) listImages(w http.ResponseWriter, r *http.Request, proj *Projec
 	}
 
 	page, perPage := pageParams(r)
+	selector := r.URL.Query().Get("label_selector")
 	var filtered []ImageFixture
 	for _, img := range proj.Images {
-		if !imageTypeAllowed(img.Type, types) {
+		if !imageTypeAllowed(img.Type, types) || !labelsMatch(img.Labels, selector) {
 			continue
 		}
 		filtered = append(filtered, img)
@@ -60,19 +61,28 @@ func (s *Server) listImages(w http.ResponseWriter, r *http.Request, proj *Projec
 	start, end, meta := slicePage(page, perPage, len(filtered))
 	out := make([]schema.Image, 0, end-start)
 	for _, img := range filtered[start:end] {
-		name := img.Name
-		created := img.Created
-		if created.IsZero() {
-			created = time.Date(2024, 1, 2, 3, 4, 5, 0, time.UTC)
-		}
-		isz := img.ImageSize
-		out = append(out, schema.Image{
-			ID: img.ID, Name: &name, Description: img.Description, Type: img.Type,
-			ImageSize: &isz, DiskSize: img.DiskSize, Created: &created,
-			CreatedFrom: img.CreatedFrom, Status: img.Status, Labels: img.Labels,
-		})
+		out = append(out, imageToSchema(img))
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"images": out, "meta": meta})
+}
+
+func imageToSchema(img ImageFixture) schema.Image {
+	name := img.Name
+	created := img.Created
+	if created.IsZero() {
+		created = time.Date(2024, 1, 2, 3, 4, 5, 0, time.UTC)
+	}
+	isz := img.ImageSize
+	out := schema.Image{
+		ID: img.ID, Description: img.Description, Type: img.Type,
+		ImageSize: &isz, DiskSize: img.DiskSize, Created: &created,
+		CreatedFrom: img.CreatedFrom, Status: img.Status, Labels: img.Labels,
+		Protection: schema.ImageProtection{Delete: img.ProtectedDelete},
+	}
+	if name != "" {
+		out.Name = &name
+	}
+	return out
 }
 
 func imageTypeAllowed(typ string, allowed []string) bool {

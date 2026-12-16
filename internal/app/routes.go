@@ -14,6 +14,7 @@ import (
 	"go.orx.me/apps/neo-box/internal/backup"
 	"go.orx.me/apps/neo-box/internal/config"
 	httpHandler "go.orx.me/apps/neo-box/internal/handler/http"
+	"go.orx.me/apps/neo-box/internal/hetzneracct"
 	"go.orx.me/apps/neo-box/internal/notify"
 	"go.orx.me/apps/neo-box/internal/repo/auth"
 	nocodbrepo "go.orx.me/apps/neo-box/internal/repo/nocodb"
@@ -45,6 +46,7 @@ type Handlers struct {
 	stop     context.CancelFunc
 	manager  *backup.Manager
 	wasabi   *wasabisync.Manager
+	hetzner  *hetzneracct.Manager
 	notifier *notify.Service
 	tgbot    *tgbot.Service
 }

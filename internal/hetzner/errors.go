@@ -47,3 +47,28 @@ func IsRetryableHTTP(err error) bool {
 	var netErr net.Error
 	return errors.As(err, &netErr) && (netErr.Timeout() || netErr.Temporary())
 }
+
+// IsUncertain reports whether a failed write may nonetheless have been
+// applied: Hetzner answered with a server error, or never answered. A
+// definitive refusal (4xx with an API error body: invalid input, forbidden,
+// locked, not found, uniqueness, rate limit ...) is not uncertain.
+func IsUncertain(err error) bool {
+	if err == nil {
+		return false
+	}
+	var api hcloud.Error
+	if errors.As(err, &api) {
+		switch api.Code {
+		case hcloud.ErrorCodeServerError, hcloud.ErrorCodeBadGateway, hcloud.ErrorCodeTimeout,
+			hcloud.ErrorCodeUnknownError, hcloud.ErrorCodeServiceError:
+			return true
+		}
+		if resp := api.Response(); resp != nil && resp.StatusCode >= 500 {
+			return true
+		}
+		return false
+	}
+	// No API error body (a bare status code, a dropped connection, a
+	// timeout, an unreadable answer): the request may have been processed.
+	return true
+}
