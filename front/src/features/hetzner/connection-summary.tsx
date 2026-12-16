@@ -1,15 +1,17 @@
 import type { Connection } from '@/api/connections'
+import { alertsSummary } from './cost-trend'
+import { hetznerConfig } from './format'
 
-/** One line on the connection card for Hetzner Cloud. */
+/** Two lines on the connection card for Hetzner Cloud. */
 export function HetznerConnectionSummary({
   connection,
 }: {
   connection: Connection
 }) {
-  void connection
   return (
-    <p className='text-sm text-muted-foreground'>
-      One Hetzner Cloud project · read-only live resources
-    </p>
+    <div className='space-y-1 text-sm text-muted-foreground'>
+      <p>One Hetzner Cloud project · live resources</p>
+      <p>{alertsSummary(hetznerConfig(connection))}</p>
+    </div>
   )
 }

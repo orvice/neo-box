@@ -1,7 +1,8 @@
 // Package hetzneracct implements the Hetzner Cloud connection provider,
 // live-read helpers for HetznerService RPCs, the Day-2 changes Neo Box makes
-// (every one logged before it is sent, see operations.go) and the scheduled
-// snapshot policies (snapshot_policy.go).
+// (every one logged before it is sent, see operations.go), the scheduled
+// snapshot policies (snapshot_policy.go) and the background inspection
+// (inspect.go): daily resource and cost snapshots (daily.go) and alerts.
 package hetzneracct
 
 import (
@@ -26,6 +27,7 @@ type Connections interface {
 	RecordStatus(ctx context.Context, id string, err error)
 	Get(ctx context.Context, userID, id string) (*connrepo.Connection, error)
 	GetByID(ctx context.Context, id string) (*connrepo.Connection, error)
+	List(ctx context.Context, f connrepo.Filter) ([]*connrepo.Connection, error)
 }
 
 // Config tunes Hetzner API clients created by this manager.
@@ -48,6 +50,13 @@ type Config struct {
 	// RateLimitRetries is how often a write answered with 429 is sent
 	// again (default 3). Other write failures are never retried.
 	RateLimitRetries int
+	// InspectSchedule is the cron expression of the background inspection
+	// (daily snapshot and alerts); empty means DefaultInspectSchedule and
+	// "-" turns the inspection off.
+	InspectSchedule string
+	// InspectOnStart also inspects once when the Manager starts, so a
+	// restart does not wait for the next scheduled run.
+	InspectOnStart bool
 }
 
 func (c Config) actionTimeout() time.Duration {
@@ -87,13 +96,16 @@ type Manager struct {
 	running  map[string]struct{}     // policy keys with a run in progress
 	runCtx   context.Context         // set by Start; scheduled runs use it
 	wg       sync.WaitGroup          // in-flight scheduled runs
+	// inspecting is set while an inspection of all connections runs.
+	inspecting bool
 
 	// locks holds a mutex per resource a change reads and then writes,
 	// keyed by kind, connection and id (see lockResource).
 	locks sync.Map
 }
 
-// New creates a Manager. Call Start to run scheduled snapshot policies.
+// New creates a Manager. Call Start to run scheduled snapshot policies and the
+// background inspection.
 func New(cfg Config, r hzrepo.Repository, conns Connections) *Manager {
 	return &Manager{
 		cfg:      cfg,
@@ -106,7 +118,8 @@ func New(cfg Config, r hzrepo.Repository, conns Connections) *Manager {
 	}
 }
 
-// SetNotifier makes failed scheduled snapshots raise alerts.
+// SetNotifier makes failed scheduled snapshots and the background inspection
+// raise alerts.
 func (m *Manager) SetNotifier(n notify.Notifier) {
 	m.mu.Lock()
 	defer m.mu.Unlock()

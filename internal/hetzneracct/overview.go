@@ -36,6 +36,8 @@ type overviewState struct {
 	mu             sync.Mutex
 	issues         readIssueSet
 	costIncomplete bool
+	// failed names the sources that could not be read.
+	failed map[string]bool
 
 	servers       []*hcloud.Server
 	volumes       []*hcloud.Volume
@@ -52,10 +54,60 @@ type overviewState struct {
 
 // Overview loads resource counts, cost estimate, findings, and partial-read issues concurrently.
 func (a *Account) Overview(ctx context.Context) (OverviewResult, error) {
-	var st overviewState
+	st, err := a.collect(ctx, nil)
+	if err != nil {
+		return OverviewResult{}, err
+	}
+	counts := ResourceCounts{
+		Servers:       len(st.servers),
+		Volumes:       len(st.volumes),
+		Images:        len(st.images),
+		Firewalls:     len(st.firewalls),
+		Networks:      len(st.networks),
+		LoadBalancers: len(st.loadBalancers),
+		PrimaryIPs:    len(st.primaryIPs),
+		FloatingIPs:   len(st.floatingIPs),
+		SSHKeys:       len(st.sshKeys),
+	}
+	return OverviewResult{
+		Counts:   counts,
+		Cost:     st.cost(),
+		Issues:   st.issues.snapshot(),
+		Findings: ComputeFindings(st.servers, st.volumes, st.primaryIPs, st.floatingIPs),
+	}, nil
+}
+
+// cost estimates the monthly cost from what was collected; Complete is false
+// when pricing or a billable list is missing.
+func (st *overviewState) cost() MonthlyCostEstimate {
+	if st.pricing == nil {
+		return MonthlyCostEstimate{}
+	}
+	cost := EstimateMonthlyCost(*st.pricing, OverviewBillableInputs{
+		Servers:        st.servers,
+		Volumes:        st.volumes,
+		SnapshotImages: st.snapshots,
+		PrimaryIPs:     st.primaryIPs,
+		FloatingIPs:    st.floatingIPs,
+		LoadBalancers:  st.loadBalancers,
+	})
+	if st.costIncomplete {
+		cost.Complete = false
+	}
+	return cost
+}
+
+// collect reads the sources want accepts (nil: all) concurrently. A source
+// that fails is recorded as an issue and leaves its list empty; only a
+// rejected token fails the whole read.
+func (a *Account) collect(ctx context.Context, want func(source string) bool) (*overviewState, error) {
+	st := &overviewState{}
 	g, ctx := errgroup.WithContext(ctx)
 
 	run := func(source string, billable bool, fn func(context.Context) error) {
+		if want != nil && !want(source) {
+			return
+		}
 		g.Go(func() error {
 			if err := fn(ctx); err != nil {
 				if isCredentialErr(err) {
@@ -63,6 +115,10 @@ func (a *Account) Overview(ctx context.Context) (OverviewResult, error) {
 				}
 				st.mu.Lock()
 				st.issues.add(source, err)
+				if st.failed == nil {
+					st.failed = make(map[string]bool)
+				}
+				st.failed[source] = true
 				if billable || source == "pricing" {
 					st.costIncomplete = true
 				}
@@ -179,53 +235,9 @@ func (a *Account) Overview(ctx context.Context) (OverviewResult, error) {
 	})
 
 	if err := g.Wait(); err != nil {
-		return OverviewResult{}, err
+		return nil, err
 	}
-
-	counts := ResourceCounts{
-		Servers:       len(st.servers),
-		Volumes:       len(st.volumes),
-		Images:        len(st.images),
-		Firewalls:     len(st.firewalls),
-		Networks:      len(st.networks),
-		LoadBalancers: len(st.loadBalancers),
-		PrimaryIPs:    len(st.primaryIPs),
-		FloatingIPs:   len(st.floatingIPs),
-		SSHKeys:       len(st.sshKeys),
-	}
-
-	var cost MonthlyCostEstimate
-	if st.pricing != nil && !st.costIncomplete {
-		cost = EstimateMonthlyCost(*st.pricing, OverviewBillableInputs{
-			Servers:        st.servers,
-			Volumes:        st.volumes,
-			SnapshotImages: st.snapshots,
-			PrimaryIPs:     st.primaryIPs,
-			FloatingIPs:    st.floatingIPs,
-			LoadBalancers:  st.loadBalancers,
-		})
-	} else if st.pricing != nil {
-		cost = EstimateMonthlyCost(*st.pricing, OverviewBillableInputs{
-			Servers:        st.servers,
-			Volumes:        st.volumes,
-			SnapshotImages: st.snapshots,
-			PrimaryIPs:     st.primaryIPs,
-			FloatingIPs:    st.floatingIPs,
-			LoadBalancers:  st.loadBalancers,
-		})
-		cost.Complete = false
-	} else {
-		cost.Complete = false
-	}
-
-	findings := ComputeFindings(st.servers, st.volumes, st.primaryIPs, st.floatingIPs)
-
-	return OverviewResult{
-		Counts:   counts,
-		Cost:     cost,
-		Issues:   st.issues.snapshot(),
-		Findings: findings,
-	}, nil
+	return st, nil
 }
 
 func isCredentialErr(err error) bool {

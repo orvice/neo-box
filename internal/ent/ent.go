@@ -16,6 +16,8 @@ import (
 	"go.orx.me/apps/neo-box/internal/ent/cloudflarednsoperation"
 	"go.orx.me/apps/neo-box/internal/ent/cloudflareresourceoperation"
 	"go.orx.me/apps/neo-box/internal/ent/connection"
+	"go.orx.me/apps/neo-box/internal/ent/hetznerdailysnapshot"
+	"go.orx.me/apps/neo-box/internal/ent/hetznerinspectionstate"
 	"go.orx.me/apps/neo-box/internal/ent/hetznerresourceoperation"
 	"go.orx.me/apps/neo-box/internal/ent/hetznersnapshotpolicy"
 	"go.orx.me/apps/neo-box/internal/ent/nocodbbackuppolicy"
@@ -99,6 +101,8 @@ func checkColumn(t, c string) error {
 			cloudflarednsoperation.Table:      cloudflarednsoperation.ValidColumn,
 			cloudflareresourceoperation.Table: cloudflareresourceoperation.ValidColumn,
 			connection.Table:                  connection.ValidColumn,
+			hetznerdailysnapshot.Table:        hetznerdailysnapshot.ValidColumn,
+			hetznerinspectionstate.Table:      hetznerinspectionstate.ValidColumn,
 			hetznerresourceoperation.Table:    hetznerresourceoperation.ValidColumn,
 			hetznersnapshotpolicy.Table:       hetznersnapshotpolicy.ValidColumn,
 			nocodbbackuppolicy.Table:          nocodbbackuppolicy.ValidColumn,

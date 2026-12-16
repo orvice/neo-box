@@ -3626,6 +3626,10 @@ func (m *HetznerCloudConnectionConfig) validate(all bool) error {
 
 	var errors []error
 
+	// no validation rules for MonthlyBudgetEur
+
+	// no validation rules for AlertsEnabled
+
 	if len(errors) > 0 {
 		return HetznerCloudConnectionConfigMultiError(errors)
 	}
@@ -3730,6 +3734,21 @@ func (m *HetznerCloudConnectionSettings) validate(all bool) error {
 	var errors []error
 
 	// no validation rules for ApiToken
+
+	if m.GetMonthlyBudgetEur() < 0 {
+		err := HetznerCloudConnectionSettingsValidationError{
+			field:  "MonthlyBudgetEur",
+			reason: "value must be greater than or equal to 0",
+		}
+		if !all {
+			return err
+		}
+		errors = append(errors, err)
+	}
+
+	if m.AlertsEnabled != nil {
+		// no validation rules for AlertsEnabled
+	}
 
 	if len(errors) > 0 {
 		return HetznerCloudConnectionSettingsMultiError(errors)

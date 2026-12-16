@@ -4,6 +4,7 @@ import { type Connection } from '@/api/connections'
 import { useHetznerOverview } from '@/api/hetzner'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Page, PageHeader, PageScroll } from '@/components/common/page-parts'
+import { hetznerConfig } from './format'
 import { HetznerNetworkingTab } from './networking-tab'
 import { HetznerOperationsTab } from './operations-tab'
 import { HetznerOverviewTab } from './overview-tab'
@@ -50,6 +51,7 @@ export function HetznerConnectionDetail({
           <TabsContent value='overview' className='pt-4'>
             <HetznerOverviewTab
               connectionId={connection.id}
+              budgetEur={hetznerConfig(connection)?.monthlyBudgetEur ?? 0}
               loading={overview.isLoading}
               error={overview.error}
               counts={data?.counts}

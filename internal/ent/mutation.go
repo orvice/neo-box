@@ -16,6 +16,8 @@ import (
 	"go.orx.me/apps/neo-box/internal/ent/cloudflarednsoperation"
 	"go.orx.me/apps/neo-box/internal/ent/cloudflareresourceoperation"
 	"go.orx.me/apps/neo-box/internal/ent/connection"
+	"go.orx.me/apps/neo-box/internal/ent/hetznerdailysnapshot"
+	"go.orx.me/apps/neo-box/internal/ent/hetznerinspectionstate"
 	"go.orx.me/apps/neo-box/internal/ent/hetznerresourceoperation"
 	"go.orx.me/apps/neo-box/internal/ent/hetznersnapshotpolicy"
 	"go.orx.me/apps/neo-box/internal/ent/nocodbbackuppolicy"
@@ -52,6 +54,8 @@ const (
 	TypeCloudflareDNSOperation      = "CloudflareDNSOperation"
 	TypeCloudflareResourceOperation = "CloudflareResourceOperation"
 	TypeConnection                  = "Connection"
+	TypeHetznerDailySnapshot        = "HetznerDailySnapshot"
+	TypeHetznerInspectionState      = "HetznerInspectionState"
 	TypeHetznerResourceOperation    = "HetznerResourceOperation"
 	TypeHetznerSnapshotPolicy       = "HetznerSnapshotPolicy"
 	TypeNocoDBBackupPolicy          = "NocoDBBackupPolicy"
@@ -4409,6 +4413,2458 @@ func (m *ConnectionMutation) ClearEdge(name string) error {
 // It returns an error if the edge is not defined in the schema.
 func (m *ConnectionMutation) ResetEdge(name string) error {
 	return fmt.Errorf("unknown Connection edge %s", name)
+}
+
+// HetznerDailySnapshotMutation represents an operation that mutates the HetznerDailySnapshot nodes in the graph.
+type HetznerDailySnapshotMutation struct {
+	config
+	op                        Op
+	typ                       string
+	id                        *int
+	connection_id             *string
+	user_id                   *string
+	day                       *string
+	captured_at               *time.Time
+	servers                   *int
+	addservers                *int
+	volumes                   *int
+	addvolumes                *int
+	snapshots                 *int
+	addsnapshots              *int
+	load_balancers            *int
+	addload_balancers         *int
+	primary_ips               *int
+	addprimary_ips            *int
+	floating_ips              *int
+	addfloating_ips           *int
+	total_eur_net             *float64
+	addtotal_eur_net          *float64
+	servers_eur_net           *float64
+	addservers_eur_net        *float64
+	backups_eur_net           *float64
+	addbackups_eur_net        *float64
+	primary_ipv4_eur_net      *float64
+	addprimary_ipv4_eur_net   *float64
+	volumes_eur_net           *float64
+	addvolumes_eur_net        *float64
+	snapshots_eur_net         *float64
+	addsnapshots_eur_net      *float64
+	load_balancers_eur_net    *float64
+	addload_balancers_eur_net *float64
+	floating_ips_eur_net      *float64
+	addfloating_ips_eur_net   *float64
+	outgoing_traffic_bytes    *int64
+	addoutgoing_traffic_bytes *int64
+	clearedFields             map[string]struct{}
+	done                      bool
+	oldValue                  func(context.Context) (*HetznerDailySnapshot, error)
+	predicates                []predicate.HetznerDailySnapshot
+}
+
+var _ ent.Mutation = (*HetznerDailySnapshotMutation)(nil)
+
+// hetznerdailysnapshotOption allows management of the mutation configuration using functional options.
+type hetznerdailysnapshotOption func(*HetznerDailySnapshotMutation)
+
+// newHetznerDailySnapshotMutation creates new mutation for the HetznerDailySnapshot entity.
+func newHetznerDailySnapshotMutation(c config, op Op, opts ...hetznerdailysnapshotOption) *HetznerDailySnapshotMutation {
+	m := &HetznerDailySnapshotMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeHetznerDailySnapshot,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withHetznerDailySnapshotID sets the ID field of the mutation.
+func withHetznerDailySnapshotID(id int) hetznerdailysnapshotOption {
+	return func(m *HetznerDailySnapshotMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *HetznerDailySnapshot
+		)
+		m.oldValue = func(ctx context.Context) (*HetznerDailySnapshot, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().HetznerDailySnapshot.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withHetznerDailySnapshot sets the old HetznerDailySnapshot of the mutation.
+func withHetznerDailySnapshot(node *HetznerDailySnapshot) hetznerdailysnapshotOption {
+	return func(m *HetznerDailySnapshotMutation) {
+		m.oldValue = func(context.Context) (*HetznerDailySnapshot, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m HetznerDailySnapshotMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m HetznerDailySnapshotMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *HetznerDailySnapshotMutation) ID() (id int, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *HetznerDailySnapshotMutation) IDs(ctx context.Context) ([]int, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []int{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().HetznerDailySnapshot.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetConnectionID sets the "connection_id" field.
+func (m *HetznerDailySnapshotMutation) SetConnectionID(s string) {
+	m.connection_id = &s
+}
+
+// ConnectionID returns the value of the "connection_id" field in the mutation.
+func (m *HetznerDailySnapshotMutation) ConnectionID() (r string, exists bool) {
+	v := m.connection_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldConnectionID returns the old "connection_id" field's value of the HetznerDailySnapshot entity.
+// If the HetznerDailySnapshot object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *HetznerDailySnapshotMutation) OldConnectionID(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldConnectionID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldConnectionID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldConnectionID: %w", err)
+	}
+	return oldValue.ConnectionID, nil
+}
+
+// ResetConnectionID resets all changes to the "connection_id" field.
+func (m *HetznerDailySnapshotMutation) ResetConnectionID() {
+	m.connection_id = nil
+}
+
+// SetUserID sets the "user_id" field.
+func (m *HetznerDailySnapshotMutation) SetUserID(s string) {
+	m.user_id = &s
+}
+
+// UserID returns the value of the "user_id" field in the mutation.
+func (m *HetznerDailySnapshotMutation) UserID() (r string, exists bool) {
+	v := m.user_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUserID returns the old "user_id" field's value of the HetznerDailySnapshot entity.
+// If the HetznerDailySnapshot object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *HetznerDailySnapshotMutation) OldUserID(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUserID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUserID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUserID: %w", err)
+	}
+	return oldValue.UserID, nil
+}
+
+// ResetUserID resets all changes to the "user_id" field.
+func (m *HetznerDailySnapshotMutation) ResetUserID() {
+	m.user_id = nil
+}
+
+// SetDay sets the "day" field.
+func (m *HetznerDailySnapshotMutation) SetDay(s string) {
+	m.day = &s
+}
+
+// Day returns the value of the "day" field in the mutation.
+func (m *HetznerDailySnapshotMutation) Day() (r string, exists bool) {
+	v := m.day
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldDay returns the old "day" field's value of the HetznerDailySnapshot entity.
+// If the HetznerDailySnapshot object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *HetznerDailySnapshotMutation) OldDay(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldDay is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldDay requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldDay: %w", err)
+	}
+	return oldValue.Day, nil
+}
+
+// ResetDay resets all changes to the "day" field.
+func (m *HetznerDailySnapshotMutation) ResetDay() {
+	m.day = nil
+}
+
+// SetCapturedAt sets the "captured_at" field.
+func (m *HetznerDailySnapshotMutation) SetCapturedAt(t time.Time) {
+	m.captured_at = &t
+}
+
+// CapturedAt returns the value of the "captured_at" field in the mutation.
+func (m *HetznerDailySnapshotMutation) CapturedAt() (r time.Time, exists bool) {
+	v := m.captured_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCapturedAt returns the old "captured_at" field's value of the HetznerDailySnapshot entity.
+// If the HetznerDailySnapshot object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *HetznerDailySnapshotMutation) OldCapturedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCapturedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCapturedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCapturedAt: %w", err)
+	}
+	return oldValue.CapturedAt, nil
+}
+
+// ResetCapturedAt resets all changes to the "captured_at" field.
+func (m *HetznerDailySnapshotMutation) ResetCapturedAt() {
+	m.captured_at = nil
+}
+
+// SetServers sets the "servers" field.
+func (m *HetznerDailySnapshotMutation) SetServers(i int) {
+	m.servers = &i
+	m.addservers = nil
+}
+
+// Servers returns the value of the "servers" field in the mutation.
+func (m *HetznerDailySnapshotMutation) Servers() (r int, exists bool) {
+	v := m.servers
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldServers returns the old "servers" field's value of the HetznerDailySnapshot entity.
+// If the HetznerDailySnapshot object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *HetznerDailySnapshotMutation) OldServers(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldServers is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldServers requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldServers: %w", err)
+	}
+	return oldValue.Servers, nil
+}
+
+// AddServers adds i to the "servers" field.
+func (m *HetznerDailySnapshotMutation) AddServers(i int) {
+	if m.addservers != nil {
+		*m.addservers += i
+	} else {
+		m.addservers = &i
+	}
+}
+
+// AddedServers returns the value that was added to the "servers" field in this mutation.
+func (m *HetznerDailySnapshotMutation) AddedServers() (r int, exists bool) {
+	v := m.addservers
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetServers resets all changes to the "servers" field.
+func (m *HetznerDailySnapshotMutation) ResetServers() {
+	m.servers = nil
+	m.addservers = nil
+}
+
+// SetVolumes sets the "volumes" field.
+func (m *HetznerDailySnapshotMutation) SetVolumes(i int) {
+	m.volumes = &i
+	m.addvolumes = nil
+}
+
+// Volumes returns the value of the "volumes" field in the mutation.
+func (m *HetznerDailySnapshotMutation) Volumes() (r int, exists bool) {
+	v := m.volumes
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldVolumes returns the old "volumes" field's value of the HetznerDailySnapshot entity.
+// If the HetznerDailySnapshot object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *HetznerDailySnapshotMutation) OldVolumes(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldVolumes is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldVolumes requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldVolumes: %w", err)
+	}
+	return oldValue.Volumes, nil
+}
+
+// AddVolumes adds i to the "volumes" field.
+func (m *HetznerDailySnapshotMutation) AddVolumes(i int) {
+	if m.addvolumes != nil {
+		*m.addvolumes += i
+	} else {
+		m.addvolumes = &i
+	}
+}
+
+// AddedVolumes returns the value that was added to the "volumes" field in this mutation.
+func (m *HetznerDailySnapshotMutation) AddedVolumes() (r int, exists bool) {
+	v := m.addvolumes
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetVolumes resets all changes to the "volumes" field.
+func (m *HetznerDailySnapshotMutation) ResetVolumes() {
+	m.volumes = nil
+	m.addvolumes = nil
+}
+
+// SetSnapshots sets the "snapshots" field.
+func (m *HetznerDailySnapshotMutation) SetSnapshots(i int) {
+	m.snapshots = &i
+	m.addsnapshots = nil
+}
+
+// Snapshots returns the value of the "snapshots" field in the mutation.
+func (m *HetznerDailySnapshotMutation) Snapshots() (r int, exists bool) {
+	v := m.snapshots
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSnapshots returns the old "snapshots" field's value of the HetznerDailySnapshot entity.
+// If the HetznerDailySnapshot object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *HetznerDailySnapshotMutation) OldSnapshots(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSnapshots is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSnapshots requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSnapshots: %w", err)
+	}
+	return oldValue.Snapshots, nil
+}
+
+// AddSnapshots adds i to the "snapshots" field.
+func (m *HetznerDailySnapshotMutation) AddSnapshots(i int) {
+	if m.addsnapshots != nil {
+		*m.addsnapshots += i
+	} else {
+		m.addsnapshots = &i
+	}
+}
+
+// AddedSnapshots returns the value that was added to the "snapshots" field in this mutation.
+func (m *HetznerDailySnapshotMutation) AddedSnapshots() (r int, exists bool) {
+	v := m.addsnapshots
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetSnapshots resets all changes to the "snapshots" field.
+func (m *HetznerDailySnapshotMutation) ResetSnapshots() {
+	m.snapshots = nil
+	m.addsnapshots = nil
+}
+
+// SetLoadBalancers sets the "load_balancers" field.
+func (m *HetznerDailySnapshotMutation) SetLoadBalancers(i int) {
+	m.load_balancers = &i
+	m.addload_balancers = nil
+}
+
+// LoadBalancers returns the value of the "load_balancers" field in the mutation.
+func (m *HetznerDailySnapshotMutation) LoadBalancers() (r int, exists bool) {
+	v := m.load_balancers
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldLoadBalancers returns the old "load_balancers" field's value of the HetznerDailySnapshot entity.
+// If the HetznerDailySnapshot object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *HetznerDailySnapshotMutation) OldLoadBalancers(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldLoadBalancers is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldLoadBalancers requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldLoadBalancers: %w", err)
+	}
+	return oldValue.LoadBalancers, nil
+}
+
+// AddLoadBalancers adds i to the "load_balancers" field.
+func (m *HetznerDailySnapshotMutation) AddLoadBalancers(i int) {
+	if m.addload_balancers != nil {
+		*m.addload_balancers += i
+	} else {
+		m.addload_balancers = &i
+	}
+}
+
+// AddedLoadBalancers returns the value that was added to the "load_balancers" field in this mutation.
+func (m *HetznerDailySnapshotMutation) AddedLoadBalancers() (r int, exists bool) {
+	v := m.addload_balancers
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetLoadBalancers resets all changes to the "load_balancers" field.
+func (m *HetznerDailySnapshotMutation) ResetLoadBalancers() {
+	m.load_balancers = nil
+	m.addload_balancers = nil
+}
+
+// SetPrimaryIps sets the "primary_ips" field.
+func (m *HetznerDailySnapshotMutation) SetPrimaryIps(i int) {
+	m.primary_ips = &i
+	m.addprimary_ips = nil
+}
+
+// PrimaryIps returns the value of the "primary_ips" field in the mutation.
+func (m *HetznerDailySnapshotMutation) PrimaryIps() (r int, exists bool) {
+	v := m.primary_ips
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldPrimaryIps returns the old "primary_ips" field's value of the HetznerDailySnapshot entity.
+// If the HetznerDailySnapshot object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *HetznerDailySnapshotMutation) OldPrimaryIps(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldPrimaryIps is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldPrimaryIps requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldPrimaryIps: %w", err)
+	}
+	return oldValue.PrimaryIps, nil
+}
+
+// AddPrimaryIps adds i to the "primary_ips" field.
+func (m *HetznerDailySnapshotMutation) AddPrimaryIps(i int) {
+	if m.addprimary_ips != nil {
+		*m.addprimary_ips += i
+	} else {
+		m.addprimary_ips = &i
+	}
+}
+
+// AddedPrimaryIps returns the value that was added to the "primary_ips" field in this mutation.
+func (m *HetznerDailySnapshotMutation) AddedPrimaryIps() (r int, exists bool) {
+	v := m.addprimary_ips
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetPrimaryIps resets all changes to the "primary_ips" field.
+func (m *HetznerDailySnapshotMutation) ResetPrimaryIps() {
+	m.primary_ips = nil
+	m.addprimary_ips = nil
+}
+
+// SetFloatingIps sets the "floating_ips" field.
+func (m *HetznerDailySnapshotMutation) SetFloatingIps(i int) {
+	m.floating_ips = &i
+	m.addfloating_ips = nil
+}
+
+// FloatingIps returns the value of the "floating_ips" field in the mutation.
+func (m *HetznerDailySnapshotMutation) FloatingIps() (r int, exists bool) {
+	v := m.floating_ips
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldFloatingIps returns the old "floating_ips" field's value of the HetznerDailySnapshot entity.
+// If the HetznerDailySnapshot object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *HetznerDailySnapshotMutation) OldFloatingIps(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldFloatingIps is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldFloatingIps requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldFloatingIps: %w", err)
+	}
+	return oldValue.FloatingIps, nil
+}
+
+// AddFloatingIps adds i to the "floating_ips" field.
+func (m *HetznerDailySnapshotMutation) AddFloatingIps(i int) {
+	if m.addfloating_ips != nil {
+		*m.addfloating_ips += i
+	} else {
+		m.addfloating_ips = &i
+	}
+}
+
+// AddedFloatingIps returns the value that was added to the "floating_ips" field in this mutation.
+func (m *HetznerDailySnapshotMutation) AddedFloatingIps() (r int, exists bool) {
+	v := m.addfloating_ips
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetFloatingIps resets all changes to the "floating_ips" field.
+func (m *HetznerDailySnapshotMutation) ResetFloatingIps() {
+	m.floating_ips = nil
+	m.addfloating_ips = nil
+}
+
+// SetTotalEurNet sets the "total_eur_net" field.
+func (m *HetznerDailySnapshotMutation) SetTotalEurNet(f float64) {
+	m.total_eur_net = &f
+	m.addtotal_eur_net = nil
+}
+
+// TotalEurNet returns the value of the "total_eur_net" field in the mutation.
+func (m *HetznerDailySnapshotMutation) TotalEurNet() (r float64, exists bool) {
+	v := m.total_eur_net
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldTotalEurNet returns the old "total_eur_net" field's value of the HetznerDailySnapshot entity.
+// If the HetznerDailySnapshot object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *HetznerDailySnapshotMutation) OldTotalEurNet(ctx context.Context) (v float64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldTotalEurNet is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldTotalEurNet requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldTotalEurNet: %w", err)
+	}
+	return oldValue.TotalEurNet, nil
+}
+
+// AddTotalEurNet adds f to the "total_eur_net" field.
+func (m *HetznerDailySnapshotMutation) AddTotalEurNet(f float64) {
+	if m.addtotal_eur_net != nil {
+		*m.addtotal_eur_net += f
+	} else {
+		m.addtotal_eur_net = &f
+	}
+}
+
+// AddedTotalEurNet returns the value that was added to the "total_eur_net" field in this mutation.
+func (m *HetznerDailySnapshotMutation) AddedTotalEurNet() (r float64, exists bool) {
+	v := m.addtotal_eur_net
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetTotalEurNet resets all changes to the "total_eur_net" field.
+func (m *HetznerDailySnapshotMutation) ResetTotalEurNet() {
+	m.total_eur_net = nil
+	m.addtotal_eur_net = nil
+}
+
+// SetServersEurNet sets the "servers_eur_net" field.
+func (m *HetznerDailySnapshotMutation) SetServersEurNet(f float64) {
+	m.servers_eur_net = &f
+	m.addservers_eur_net = nil
+}
+
+// ServersEurNet returns the value of the "servers_eur_net" field in the mutation.
+func (m *HetznerDailySnapshotMutation) ServersEurNet() (r float64, exists bool) {
+	v := m.servers_eur_net
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldServersEurNet returns the old "servers_eur_net" field's value of the HetznerDailySnapshot entity.
+// If the HetznerDailySnapshot object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *HetznerDailySnapshotMutation) OldServersEurNet(ctx context.Context) (v float64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldServersEurNet is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldServersEurNet requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldServersEurNet: %w", err)
+	}
+	return oldValue.ServersEurNet, nil
+}
+
+// AddServersEurNet adds f to the "servers_eur_net" field.
+func (m *HetznerDailySnapshotMutation) AddServersEurNet(f float64) {
+	if m.addservers_eur_net != nil {
+		*m.addservers_eur_net += f
+	} else {
+		m.addservers_eur_net = &f
+	}
+}
+
+// AddedServersEurNet returns the value that was added to the "servers_eur_net" field in this mutation.
+func (m *HetznerDailySnapshotMutation) AddedServersEurNet() (r float64, exists bool) {
+	v := m.addservers_eur_net
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetServersEurNet resets all changes to the "servers_eur_net" field.
+func (m *HetznerDailySnapshotMutation) ResetServersEurNet() {
+	m.servers_eur_net = nil
+	m.addservers_eur_net = nil
+}
+
+// SetBackupsEurNet sets the "backups_eur_net" field.
+func (m *HetznerDailySnapshotMutation) SetBackupsEurNet(f float64) {
+	m.backups_eur_net = &f
+	m.addbackups_eur_net = nil
+}
+
+// BackupsEurNet returns the value of the "backups_eur_net" field in the mutation.
+func (m *HetznerDailySnapshotMutation) BackupsEurNet() (r float64, exists bool) {
+	v := m.backups_eur_net
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldBackupsEurNet returns the old "backups_eur_net" field's value of the HetznerDailySnapshot entity.
+// If the HetznerDailySnapshot object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *HetznerDailySnapshotMutation) OldBackupsEurNet(ctx context.Context) (v float64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldBackupsEurNet is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldBackupsEurNet requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldBackupsEurNet: %w", err)
+	}
+	return oldValue.BackupsEurNet, nil
+}
+
+// AddBackupsEurNet adds f to the "backups_eur_net" field.
+func (m *HetznerDailySnapshotMutation) AddBackupsEurNet(f float64) {
+	if m.addbackups_eur_net != nil {
+		*m.addbackups_eur_net += f
+	} else {
+		m.addbackups_eur_net = &f
+	}
+}
+
+// AddedBackupsEurNet returns the value that was added to the "backups_eur_net" field in this mutation.
+func (m *HetznerDailySnapshotMutation) AddedBackupsEurNet() (r float64, exists bool) {
+	v := m.addbackups_eur_net
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetBackupsEurNet resets all changes to the "backups_eur_net" field.
+func (m *HetznerDailySnapshotMutation) ResetBackupsEurNet() {
+	m.backups_eur_net = nil
+	m.addbackups_eur_net = nil
+}
+
+// SetPrimaryIpv4EurNet sets the "primary_ipv4_eur_net" field.
+func (m *HetznerDailySnapshotMutation) SetPrimaryIpv4EurNet(f float64) {
+	m.primary_ipv4_eur_net = &f
+	m.addprimary_ipv4_eur_net = nil
+}
+
+// PrimaryIpv4EurNet returns the value of the "primary_ipv4_eur_net" field in the mutation.
+func (m *HetznerDailySnapshotMutation) PrimaryIpv4EurNet() (r float64, exists bool) {
+	v := m.primary_ipv4_eur_net
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldPrimaryIpv4EurNet returns the old "primary_ipv4_eur_net" field's value of the HetznerDailySnapshot entity.
+// If the HetznerDailySnapshot object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *HetznerDailySnapshotMutation) OldPrimaryIpv4EurNet(ctx context.Context) (v float64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldPrimaryIpv4EurNet is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldPrimaryIpv4EurNet requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldPrimaryIpv4EurNet: %w", err)
+	}
+	return oldValue.PrimaryIpv4EurNet, nil
+}
+
+// AddPrimaryIpv4EurNet adds f to the "primary_ipv4_eur_net" field.
+func (m *HetznerDailySnapshotMutation) AddPrimaryIpv4EurNet(f float64) {
+	if m.addprimary_ipv4_eur_net != nil {
+		*m.addprimary_ipv4_eur_net += f
+	} else {
+		m.addprimary_ipv4_eur_net = &f
+	}
+}
+
+// AddedPrimaryIpv4EurNet returns the value that was added to the "primary_ipv4_eur_net" field in this mutation.
+func (m *HetznerDailySnapshotMutation) AddedPrimaryIpv4EurNet() (r float64, exists bool) {
+	v := m.addprimary_ipv4_eur_net
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetPrimaryIpv4EurNet resets all changes to the "primary_ipv4_eur_net" field.
+func (m *HetznerDailySnapshotMutation) ResetPrimaryIpv4EurNet() {
+	m.primary_ipv4_eur_net = nil
+	m.addprimary_ipv4_eur_net = nil
+}
+
+// SetVolumesEurNet sets the "volumes_eur_net" field.
+func (m *HetznerDailySnapshotMutation) SetVolumesEurNet(f float64) {
+	m.volumes_eur_net = &f
+	m.addvolumes_eur_net = nil
+}
+
+// VolumesEurNet returns the value of the "volumes_eur_net" field in the mutation.
+func (m *HetznerDailySnapshotMutation) VolumesEurNet() (r float64, exists bool) {
+	v := m.volumes_eur_net
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldVolumesEurNet returns the old "volumes_eur_net" field's value of the HetznerDailySnapshot entity.
+// If the HetznerDailySnapshot object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *HetznerDailySnapshotMutation) OldVolumesEurNet(ctx context.Context) (v float64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldVolumesEurNet is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldVolumesEurNet requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldVolumesEurNet: %w", err)
+	}
+	return oldValue.VolumesEurNet, nil
+}
+
+// AddVolumesEurNet adds f to the "volumes_eur_net" field.
+func (m *HetznerDailySnapshotMutation) AddVolumesEurNet(f float64) {
+	if m.addvolumes_eur_net != nil {
+		*m.addvolumes_eur_net += f
+	} else {
+		m.addvolumes_eur_net = &f
+	}
+}
+
+// AddedVolumesEurNet returns the value that was added to the "volumes_eur_net" field in this mutation.
+func (m *HetznerDailySnapshotMutation) AddedVolumesEurNet() (r float64, exists bool) {
+	v := m.addvolumes_eur_net
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetVolumesEurNet resets all changes to the "volumes_eur_net" field.
+func (m *HetznerDailySnapshotMutation) ResetVolumesEurNet() {
+	m.volumes_eur_net = nil
+	m.addvolumes_eur_net = nil
+}
+
+// SetSnapshotsEurNet sets the "snapshots_eur_net" field.
+func (m *HetznerDailySnapshotMutation) SetSnapshotsEurNet(f float64) {
+	m.snapshots_eur_net = &f
+	m.addsnapshots_eur_net = nil
+}
+
+// SnapshotsEurNet returns the value of the "snapshots_eur_net" field in the mutation.
+func (m *HetznerDailySnapshotMutation) SnapshotsEurNet() (r float64, exists bool) {
+	v := m.snapshots_eur_net
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSnapshotsEurNet returns the old "snapshots_eur_net" field's value of the HetznerDailySnapshot entity.
+// If the HetznerDailySnapshot object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *HetznerDailySnapshotMutation) OldSnapshotsEurNet(ctx context.Context) (v float64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSnapshotsEurNet is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSnapshotsEurNet requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSnapshotsEurNet: %w", err)
+	}
+	return oldValue.SnapshotsEurNet, nil
+}
+
+// AddSnapshotsEurNet adds f to the "snapshots_eur_net" field.
+func (m *HetznerDailySnapshotMutation) AddSnapshotsEurNet(f float64) {
+	if m.addsnapshots_eur_net != nil {
+		*m.addsnapshots_eur_net += f
+	} else {
+		m.addsnapshots_eur_net = &f
+	}
+}
+
+// AddedSnapshotsEurNet returns the value that was added to the "snapshots_eur_net" field in this mutation.
+func (m *HetznerDailySnapshotMutation) AddedSnapshotsEurNet() (r float64, exists bool) {
+	v := m.addsnapshots_eur_net
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetSnapshotsEurNet resets all changes to the "snapshots_eur_net" field.
+func (m *HetznerDailySnapshotMutation) ResetSnapshotsEurNet() {
+	m.snapshots_eur_net = nil
+	m.addsnapshots_eur_net = nil
+}
+
+// SetLoadBalancersEurNet sets the "load_balancers_eur_net" field.
+func (m *HetznerDailySnapshotMutation) SetLoadBalancersEurNet(f float64) {
+	m.load_balancers_eur_net = &f
+	m.addload_balancers_eur_net = nil
+}
+
+// LoadBalancersEurNet returns the value of the "load_balancers_eur_net" field in the mutation.
+func (m *HetznerDailySnapshotMutation) LoadBalancersEurNet() (r float64, exists bool) {
+	v := m.load_balancers_eur_net
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldLoadBalancersEurNet returns the old "load_balancers_eur_net" field's value of the HetznerDailySnapshot entity.
+// If the HetznerDailySnapshot object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *HetznerDailySnapshotMutation) OldLoadBalancersEurNet(ctx context.Context) (v float64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldLoadBalancersEurNet is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldLoadBalancersEurNet requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldLoadBalancersEurNet: %w", err)
+	}
+	return oldValue.LoadBalancersEurNet, nil
+}
+
+// AddLoadBalancersEurNet adds f to the "load_balancers_eur_net" field.
+func (m *HetznerDailySnapshotMutation) AddLoadBalancersEurNet(f float64) {
+	if m.addload_balancers_eur_net != nil {
+		*m.addload_balancers_eur_net += f
+	} else {
+		m.addload_balancers_eur_net = &f
+	}
+}
+
+// AddedLoadBalancersEurNet returns the value that was added to the "load_balancers_eur_net" field in this mutation.
+func (m *HetznerDailySnapshotMutation) AddedLoadBalancersEurNet() (r float64, exists bool) {
+	v := m.addload_balancers_eur_net
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetLoadBalancersEurNet resets all changes to the "load_balancers_eur_net" field.
+func (m *HetznerDailySnapshotMutation) ResetLoadBalancersEurNet() {
+	m.load_balancers_eur_net = nil
+	m.addload_balancers_eur_net = nil
+}
+
+// SetFloatingIpsEurNet sets the "floating_ips_eur_net" field.
+func (m *HetznerDailySnapshotMutation) SetFloatingIpsEurNet(f float64) {
+	m.floating_ips_eur_net = &f
+	m.addfloating_ips_eur_net = nil
+}
+
+// FloatingIpsEurNet returns the value of the "floating_ips_eur_net" field in the mutation.
+func (m *HetznerDailySnapshotMutation) FloatingIpsEurNet() (r float64, exists bool) {
+	v := m.floating_ips_eur_net
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldFloatingIpsEurNet returns the old "floating_ips_eur_net" field's value of the HetznerDailySnapshot entity.
+// If the HetznerDailySnapshot object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *HetznerDailySnapshotMutation) OldFloatingIpsEurNet(ctx context.Context) (v float64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldFloatingIpsEurNet is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldFloatingIpsEurNet requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldFloatingIpsEurNet: %w", err)
+	}
+	return oldValue.FloatingIpsEurNet, nil
+}
+
+// AddFloatingIpsEurNet adds f to the "floating_ips_eur_net" field.
+func (m *HetznerDailySnapshotMutation) AddFloatingIpsEurNet(f float64) {
+	if m.addfloating_ips_eur_net != nil {
+		*m.addfloating_ips_eur_net += f
+	} else {
+		m.addfloating_ips_eur_net = &f
+	}
+}
+
+// AddedFloatingIpsEurNet returns the value that was added to the "floating_ips_eur_net" field in this mutation.
+func (m *HetznerDailySnapshotMutation) AddedFloatingIpsEurNet() (r float64, exists bool) {
+	v := m.addfloating_ips_eur_net
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetFloatingIpsEurNet resets all changes to the "floating_ips_eur_net" field.
+func (m *HetznerDailySnapshotMutation) ResetFloatingIpsEurNet() {
+	m.floating_ips_eur_net = nil
+	m.addfloating_ips_eur_net = nil
+}
+
+// SetOutgoingTrafficBytes sets the "outgoing_traffic_bytes" field.
+func (m *HetznerDailySnapshotMutation) SetOutgoingTrafficBytes(i int64) {
+	m.outgoing_traffic_bytes = &i
+	m.addoutgoing_traffic_bytes = nil
+}
+
+// OutgoingTrafficBytes returns the value of the "outgoing_traffic_bytes" field in the mutation.
+func (m *HetznerDailySnapshotMutation) OutgoingTrafficBytes() (r int64, exists bool) {
+	v := m.outgoing_traffic_bytes
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldOutgoingTrafficBytes returns the old "outgoing_traffic_bytes" field's value of the HetznerDailySnapshot entity.
+// If the HetznerDailySnapshot object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *HetznerDailySnapshotMutation) OldOutgoingTrafficBytes(ctx context.Context) (v int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldOutgoingTrafficBytes is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldOutgoingTrafficBytes requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldOutgoingTrafficBytes: %w", err)
+	}
+	return oldValue.OutgoingTrafficBytes, nil
+}
+
+// AddOutgoingTrafficBytes adds i to the "outgoing_traffic_bytes" field.
+func (m *HetznerDailySnapshotMutation) AddOutgoingTrafficBytes(i int64) {
+	if m.addoutgoing_traffic_bytes != nil {
+		*m.addoutgoing_traffic_bytes += i
+	} else {
+		m.addoutgoing_traffic_bytes = &i
+	}
+}
+
+// AddedOutgoingTrafficBytes returns the value that was added to the "outgoing_traffic_bytes" field in this mutation.
+func (m *HetznerDailySnapshotMutation) AddedOutgoingTrafficBytes() (r int64, exists bool) {
+	v := m.addoutgoing_traffic_bytes
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetOutgoingTrafficBytes resets all changes to the "outgoing_traffic_bytes" field.
+func (m *HetznerDailySnapshotMutation) ResetOutgoingTrafficBytes() {
+	m.outgoing_traffic_bytes = nil
+	m.addoutgoing_traffic_bytes = nil
+}
+
+// Where appends a list predicates to the HetznerDailySnapshotMutation builder.
+func (m *HetznerDailySnapshotMutation) Where(ps ...predicate.HetznerDailySnapshot) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the HetznerDailySnapshotMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *HetznerDailySnapshotMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.HetznerDailySnapshot, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *HetznerDailySnapshotMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *HetznerDailySnapshotMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (HetznerDailySnapshot).
+func (m *HetznerDailySnapshotMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *HetznerDailySnapshotMutation) Fields() []string {
+	fields := make([]string, 0, 19)
+	if m.connection_id != nil {
+		fields = append(fields, hetznerdailysnapshot.FieldConnectionID)
+	}
+	if m.user_id != nil {
+		fields = append(fields, hetznerdailysnapshot.FieldUserID)
+	}
+	if m.day != nil {
+		fields = append(fields, hetznerdailysnapshot.FieldDay)
+	}
+	if m.captured_at != nil {
+		fields = append(fields, hetznerdailysnapshot.FieldCapturedAt)
+	}
+	if m.servers != nil {
+		fields = append(fields, hetznerdailysnapshot.FieldServers)
+	}
+	if m.volumes != nil {
+		fields = append(fields, hetznerdailysnapshot.FieldVolumes)
+	}
+	if m.snapshots != nil {
+		fields = append(fields, hetznerdailysnapshot.FieldSnapshots)
+	}
+	if m.load_balancers != nil {
+		fields = append(fields, hetznerdailysnapshot.FieldLoadBalancers)
+	}
+	if m.primary_ips != nil {
+		fields = append(fields, hetznerdailysnapshot.FieldPrimaryIps)
+	}
+	if m.floating_ips != nil {
+		fields = append(fields, hetznerdailysnapshot.FieldFloatingIps)
+	}
+	if m.total_eur_net != nil {
+		fields = append(fields, hetznerdailysnapshot.FieldTotalEurNet)
+	}
+	if m.servers_eur_net != nil {
+		fields = append(fields, hetznerdailysnapshot.FieldServersEurNet)
+	}
+	if m.backups_eur_net != nil {
+		fields = append(fields, hetznerdailysnapshot.FieldBackupsEurNet)
+	}
+	if m.primary_ipv4_eur_net != nil {
+		fields = append(fields, hetznerdailysnapshot.FieldPrimaryIpv4EurNet)
+	}
+	if m.volumes_eur_net != nil {
+		fields = append(fields, hetznerdailysnapshot.FieldVolumesEurNet)
+	}
+	if m.snapshots_eur_net != nil {
+		fields = append(fields, hetznerdailysnapshot.FieldSnapshotsEurNet)
+	}
+	if m.load_balancers_eur_net != nil {
+		fields = append(fields, hetznerdailysnapshot.FieldLoadBalancersEurNet)
+	}
+	if m.floating_ips_eur_net != nil {
+		fields = append(fields, hetznerdailysnapshot.FieldFloatingIpsEurNet)
+	}
+	if m.outgoing_traffic_bytes != nil {
+		fields = append(fields, hetznerdailysnapshot.FieldOutgoingTrafficBytes)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *HetznerDailySnapshotMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case hetznerdailysnapshot.FieldConnectionID:
+		return m.ConnectionID()
+	case hetznerdailysnapshot.FieldUserID:
+		return m.UserID()
+	case hetznerdailysnapshot.FieldDay:
+		return m.Day()
+	case hetznerdailysnapshot.FieldCapturedAt:
+		return m.CapturedAt()
+	case hetznerdailysnapshot.FieldServers:
+		return m.Servers()
+	case hetznerdailysnapshot.FieldVolumes:
+		return m.Volumes()
+	case hetznerdailysnapshot.FieldSnapshots:
+		return m.Snapshots()
+	case hetznerdailysnapshot.FieldLoadBalancers:
+		return m.LoadBalancers()
+	case hetznerdailysnapshot.FieldPrimaryIps:
+		return m.PrimaryIps()
+	case hetznerdailysnapshot.FieldFloatingIps:
+		return m.FloatingIps()
+	case hetznerdailysnapshot.FieldTotalEurNet:
+		return m.TotalEurNet()
+	case hetznerdailysnapshot.FieldServersEurNet:
+		return m.ServersEurNet()
+	case hetznerdailysnapshot.FieldBackupsEurNet:
+		return m.BackupsEurNet()
+	case hetznerdailysnapshot.FieldPrimaryIpv4EurNet:
+		return m.PrimaryIpv4EurNet()
+	case hetznerdailysnapshot.FieldVolumesEurNet:
+		return m.VolumesEurNet()
+	case hetznerdailysnapshot.FieldSnapshotsEurNet:
+		return m.SnapshotsEurNet()
+	case hetznerdailysnapshot.FieldLoadBalancersEurNet:
+		return m.LoadBalancersEurNet()
+	case hetznerdailysnapshot.FieldFloatingIpsEurNet:
+		return m.FloatingIpsEurNet()
+	case hetznerdailysnapshot.FieldOutgoingTrafficBytes:
+		return m.OutgoingTrafficBytes()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *HetznerDailySnapshotMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case hetznerdailysnapshot.FieldConnectionID:
+		return m.OldConnectionID(ctx)
+	case hetznerdailysnapshot.FieldUserID:
+		return m.OldUserID(ctx)
+	case hetznerdailysnapshot.FieldDay:
+		return m.OldDay(ctx)
+	case hetznerdailysnapshot.FieldCapturedAt:
+		return m.OldCapturedAt(ctx)
+	case hetznerdailysnapshot.FieldServers:
+		return m.OldServers(ctx)
+	case hetznerdailysnapshot.FieldVolumes:
+		return m.OldVolumes(ctx)
+	case hetznerdailysnapshot.FieldSnapshots:
+		return m.OldSnapshots(ctx)
+	case hetznerdailysnapshot.FieldLoadBalancers:
+		return m.OldLoadBalancers(ctx)
+	case hetznerdailysnapshot.FieldPrimaryIps:
+		return m.OldPrimaryIps(ctx)
+	case hetznerdailysnapshot.FieldFloatingIps:
+		return m.OldFloatingIps(ctx)
+	case hetznerdailysnapshot.FieldTotalEurNet:
+		return m.OldTotalEurNet(ctx)
+	case hetznerdailysnapshot.FieldServersEurNet:
+		return m.OldServersEurNet(ctx)
+	case hetznerdailysnapshot.FieldBackupsEurNet:
+		return m.OldBackupsEurNet(ctx)
+	case hetznerdailysnapshot.FieldPrimaryIpv4EurNet:
+		return m.OldPrimaryIpv4EurNet(ctx)
+	case hetznerdailysnapshot.FieldVolumesEurNet:
+		return m.OldVolumesEurNet(ctx)
+	case hetznerdailysnapshot.FieldSnapshotsEurNet:
+		return m.OldSnapshotsEurNet(ctx)
+	case hetznerdailysnapshot.FieldLoadBalancersEurNet:
+		return m.OldLoadBalancersEurNet(ctx)
+	case hetznerdailysnapshot.FieldFloatingIpsEurNet:
+		return m.OldFloatingIpsEurNet(ctx)
+	case hetznerdailysnapshot.FieldOutgoingTrafficBytes:
+		return m.OldOutgoingTrafficBytes(ctx)
+	}
+	return nil, fmt.Errorf("unknown HetznerDailySnapshot field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *HetznerDailySnapshotMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case hetznerdailysnapshot.FieldConnectionID:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetConnectionID(v)
+		return nil
+	case hetznerdailysnapshot.FieldUserID:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUserID(v)
+		return nil
+	case hetznerdailysnapshot.FieldDay:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetDay(v)
+		return nil
+	case hetznerdailysnapshot.FieldCapturedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCapturedAt(v)
+		return nil
+	case hetznerdailysnapshot.FieldServers:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetServers(v)
+		return nil
+	case hetznerdailysnapshot.FieldVolumes:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetVolumes(v)
+		return nil
+	case hetznerdailysnapshot.FieldSnapshots:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSnapshots(v)
+		return nil
+	case hetznerdailysnapshot.FieldLoadBalancers:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetLoadBalancers(v)
+		return nil
+	case hetznerdailysnapshot.FieldPrimaryIps:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetPrimaryIps(v)
+		return nil
+	case hetznerdailysnapshot.FieldFloatingIps:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetFloatingIps(v)
+		return nil
+	case hetznerdailysnapshot.FieldTotalEurNet:
+		v, ok := value.(float64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetTotalEurNet(v)
+		return nil
+	case hetznerdailysnapshot.FieldServersEurNet:
+		v, ok := value.(float64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetServersEurNet(v)
+		return nil
+	case hetznerdailysnapshot.FieldBackupsEurNet:
+		v, ok := value.(float64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetBackupsEurNet(v)
+		return nil
+	case hetznerdailysnapshot.FieldPrimaryIpv4EurNet:
+		v, ok := value.(float64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetPrimaryIpv4EurNet(v)
+		return nil
+	case hetznerdailysnapshot.FieldVolumesEurNet:
+		v, ok := value.(float64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetVolumesEurNet(v)
+		return nil
+	case hetznerdailysnapshot.FieldSnapshotsEurNet:
+		v, ok := value.(float64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSnapshotsEurNet(v)
+		return nil
+	case hetznerdailysnapshot.FieldLoadBalancersEurNet:
+		v, ok := value.(float64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetLoadBalancersEurNet(v)
+		return nil
+	case hetznerdailysnapshot.FieldFloatingIpsEurNet:
+		v, ok := value.(float64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetFloatingIpsEurNet(v)
+		return nil
+	case hetznerdailysnapshot.FieldOutgoingTrafficBytes:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetOutgoingTrafficBytes(v)
+		return nil
+	}
+	return fmt.Errorf("unknown HetznerDailySnapshot field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *HetznerDailySnapshotMutation) AddedFields() []string {
+	var fields []string
+	if m.addservers != nil {
+		fields = append(fields, hetznerdailysnapshot.FieldServers)
+	}
+	if m.addvolumes != nil {
+		fields = append(fields, hetznerdailysnapshot.FieldVolumes)
+	}
+	if m.addsnapshots != nil {
+		fields = append(fields, hetznerdailysnapshot.FieldSnapshots)
+	}
+	if m.addload_balancers != nil {
+		fields = append(fields, hetznerdailysnapshot.FieldLoadBalancers)
+	}
+	if m.addprimary_ips != nil {
+		fields = append(fields, hetznerdailysnapshot.FieldPrimaryIps)
+	}
+	if m.addfloating_ips != nil {
+		fields = append(fields, hetznerdailysnapshot.FieldFloatingIps)
+	}
+	if m.addtotal_eur_net != nil {
+		fields = append(fields, hetznerdailysnapshot.FieldTotalEurNet)
+	}
+	if m.addservers_eur_net != nil {
+		fields = append(fields, hetznerdailysnapshot.FieldServersEurNet)
+	}
+	if m.addbackups_eur_net != nil {
+		fields = append(fields, hetznerdailysnapshot.FieldBackupsEurNet)
+	}
+	if m.addprimary_ipv4_eur_net != nil {
+		fields = append(fields, hetznerdailysnapshot.FieldPrimaryIpv4EurNet)
+	}
+	if m.addvolumes_eur_net != nil {
+		fields = append(fields, hetznerdailysnapshot.FieldVolumesEurNet)
+	}
+	if m.addsnapshots_eur_net != nil {
+		fields = append(fields, hetznerdailysnapshot.FieldSnapshotsEurNet)
+	}
+	if m.addload_balancers_eur_net != nil {
+		fields = append(fields, hetznerdailysnapshot.FieldLoadBalancersEurNet)
+	}
+	if m.addfloating_ips_eur_net != nil {
+		fields = append(fields, hetznerdailysnapshot.FieldFloatingIpsEurNet)
+	}
+	if m.addoutgoing_traffic_bytes != nil {
+		fields = append(fields, hetznerdailysnapshot.FieldOutgoingTrafficBytes)
+	}
+	return fields
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *HetznerDailySnapshotMutation) AddedField(name string) (ent.Value, bool) {
+	switch name {
+	case hetznerdailysnapshot.FieldServers:
+		return m.AddedServers()
+	case hetznerdailysnapshot.FieldVolumes:
+		return m.AddedVolumes()
+	case hetznerdailysnapshot.FieldSnapshots:
+		return m.AddedSnapshots()
+	case hetznerdailysnapshot.FieldLoadBalancers:
+		return m.AddedLoadBalancers()
+	case hetznerdailysnapshot.FieldPrimaryIps:
+		return m.AddedPrimaryIps()
+	case hetznerdailysnapshot.FieldFloatingIps:
+		return m.AddedFloatingIps()
+	case hetznerdailysnapshot.FieldTotalEurNet:
+		return m.AddedTotalEurNet()
+	case hetznerdailysnapshot.FieldServersEurNet:
+		return m.AddedServersEurNet()
+	case hetznerdailysnapshot.FieldBackupsEurNet:
+		return m.AddedBackupsEurNet()
+	case hetznerdailysnapshot.FieldPrimaryIpv4EurNet:
+		return m.AddedPrimaryIpv4EurNet()
+	case hetznerdailysnapshot.FieldVolumesEurNet:
+		return m.AddedVolumesEurNet()
+	case hetznerdailysnapshot.FieldSnapshotsEurNet:
+		return m.AddedSnapshotsEurNet()
+	case hetznerdailysnapshot.FieldLoadBalancersEurNet:
+		return m.AddedLoadBalancersEurNet()
+	case hetznerdailysnapshot.FieldFloatingIpsEurNet:
+		return m.AddedFloatingIpsEurNet()
+	case hetznerdailysnapshot.FieldOutgoingTrafficBytes:
+		return m.AddedOutgoingTrafficBytes()
+	}
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *HetznerDailySnapshotMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	case hetznerdailysnapshot.FieldServers:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddServers(v)
+		return nil
+	case hetznerdailysnapshot.FieldVolumes:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddVolumes(v)
+		return nil
+	case hetznerdailysnapshot.FieldSnapshots:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddSnapshots(v)
+		return nil
+	case hetznerdailysnapshot.FieldLoadBalancers:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddLoadBalancers(v)
+		return nil
+	case hetznerdailysnapshot.FieldPrimaryIps:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddPrimaryIps(v)
+		return nil
+	case hetznerdailysnapshot.FieldFloatingIps:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddFloatingIps(v)
+		return nil
+	case hetznerdailysnapshot.FieldTotalEurNet:
+		v, ok := value.(float64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddTotalEurNet(v)
+		return nil
+	case hetznerdailysnapshot.FieldServersEurNet:
+		v, ok := value.(float64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddServersEurNet(v)
+		return nil
+	case hetznerdailysnapshot.FieldBackupsEurNet:
+		v, ok := value.(float64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddBackupsEurNet(v)
+		return nil
+	case hetznerdailysnapshot.FieldPrimaryIpv4EurNet:
+		v, ok := value.(float64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddPrimaryIpv4EurNet(v)
+		return nil
+	case hetznerdailysnapshot.FieldVolumesEurNet:
+		v, ok := value.(float64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddVolumesEurNet(v)
+		return nil
+	case hetznerdailysnapshot.FieldSnapshotsEurNet:
+		v, ok := value.(float64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddSnapshotsEurNet(v)
+		return nil
+	case hetznerdailysnapshot.FieldLoadBalancersEurNet:
+		v, ok := value.(float64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddLoadBalancersEurNet(v)
+		return nil
+	case hetznerdailysnapshot.FieldFloatingIpsEurNet:
+		v, ok := value.(float64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddFloatingIpsEurNet(v)
+		return nil
+	case hetznerdailysnapshot.FieldOutgoingTrafficBytes:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddOutgoingTrafficBytes(v)
+		return nil
+	}
+	return fmt.Errorf("unknown HetznerDailySnapshot numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *HetznerDailySnapshotMutation) ClearedFields() []string {
+	return nil
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *HetznerDailySnapshotMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *HetznerDailySnapshotMutation) ClearField(name string) error {
+	return fmt.Errorf("unknown HetznerDailySnapshot nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *HetznerDailySnapshotMutation) ResetField(name string) error {
+	switch name {
+	case hetznerdailysnapshot.FieldConnectionID:
+		m.ResetConnectionID()
+		return nil
+	case hetznerdailysnapshot.FieldUserID:
+		m.ResetUserID()
+		return nil
+	case hetznerdailysnapshot.FieldDay:
+		m.ResetDay()
+		return nil
+	case hetznerdailysnapshot.FieldCapturedAt:
+		m.ResetCapturedAt()
+		return nil
+	case hetznerdailysnapshot.FieldServers:
+		m.ResetServers()
+		return nil
+	case hetznerdailysnapshot.FieldVolumes:
+		m.ResetVolumes()
+		return nil
+	case hetznerdailysnapshot.FieldSnapshots:
+		m.ResetSnapshots()
+		return nil
+	case hetznerdailysnapshot.FieldLoadBalancers:
+		m.ResetLoadBalancers()
+		return nil
+	case hetznerdailysnapshot.FieldPrimaryIps:
+		m.ResetPrimaryIps()
+		return nil
+	case hetznerdailysnapshot.FieldFloatingIps:
+		m.ResetFloatingIps()
+		return nil
+	case hetznerdailysnapshot.FieldTotalEurNet:
+		m.ResetTotalEurNet()
+		return nil
+	case hetznerdailysnapshot.FieldServersEurNet:
+		m.ResetServersEurNet()
+		return nil
+	case hetznerdailysnapshot.FieldBackupsEurNet:
+		m.ResetBackupsEurNet()
+		return nil
+	case hetznerdailysnapshot.FieldPrimaryIpv4EurNet:
+		m.ResetPrimaryIpv4EurNet()
+		return nil
+	case hetznerdailysnapshot.FieldVolumesEurNet:
+		m.ResetVolumesEurNet()
+		return nil
+	case hetznerdailysnapshot.FieldSnapshotsEurNet:
+		m.ResetSnapshotsEurNet()
+		return nil
+	case hetznerdailysnapshot.FieldLoadBalancersEurNet:
+		m.ResetLoadBalancersEurNet()
+		return nil
+	case hetznerdailysnapshot.FieldFloatingIpsEurNet:
+		m.ResetFloatingIpsEurNet()
+		return nil
+	case hetznerdailysnapshot.FieldOutgoingTrafficBytes:
+		m.ResetOutgoingTrafficBytes()
+		return nil
+	}
+	return fmt.Errorf("unknown HetznerDailySnapshot field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *HetznerDailySnapshotMutation) AddedEdges() []string {
+	edges := make([]string, 0, 0)
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *HetznerDailySnapshotMutation) AddedIDs(name string) []ent.Value {
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *HetznerDailySnapshotMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 0)
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *HetznerDailySnapshotMutation) RemovedIDs(name string) []ent.Value {
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *HetznerDailySnapshotMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 0)
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *HetznerDailySnapshotMutation) EdgeCleared(name string) bool {
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *HetznerDailySnapshotMutation) ClearEdge(name string) error {
+	return fmt.Errorf("unknown HetznerDailySnapshot unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *HetznerDailySnapshotMutation) ResetEdge(name string) error {
+	return fmt.Errorf("unknown HetznerDailySnapshot edge %s", name)
+}
+
+// HetznerInspectionStateMutation represents an operation that mutates the HetznerInspectionState nodes in the graph.
+type HetznerInspectionStateMutation struct {
+	config
+	op              Op
+	typ             string
+	id              *int
+	connection_id   *string
+	user_id         *string
+	server_statuses *map[string]string
+	lb_health       *map[string]string
+	idle_since      *map[string]string
+	inspected_at    *time.Time
+	clearedFields   map[string]struct{}
+	done            bool
+	oldValue        func(context.Context) (*HetznerInspectionState, error)
+	predicates      []predicate.HetznerInspectionState
+}
+
+var _ ent.Mutation = (*HetznerInspectionStateMutation)(nil)
+
+// hetznerinspectionstateOption allows management of the mutation configuration using functional options.
+type hetznerinspectionstateOption func(*HetznerInspectionStateMutation)
+
+// newHetznerInspectionStateMutation creates new mutation for the HetznerInspectionState entity.
+func newHetznerInspectionStateMutation(c config, op Op, opts ...hetznerinspectionstateOption) *HetznerInspectionStateMutation {
+	m := &HetznerInspectionStateMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeHetznerInspectionState,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withHetznerInspectionStateID sets the ID field of the mutation.
+func withHetznerInspectionStateID(id int) hetznerinspectionstateOption {
+	return func(m *HetznerInspectionStateMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *HetznerInspectionState
+		)
+		m.oldValue = func(ctx context.Context) (*HetznerInspectionState, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().HetznerInspectionState.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withHetznerInspectionState sets the old HetznerInspectionState of the mutation.
+func withHetznerInspectionState(node *HetznerInspectionState) hetznerinspectionstateOption {
+	return func(m *HetznerInspectionStateMutation) {
+		m.oldValue = func(context.Context) (*HetznerInspectionState, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m HetznerInspectionStateMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m HetznerInspectionStateMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *HetznerInspectionStateMutation) ID() (id int, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *HetznerInspectionStateMutation) IDs(ctx context.Context) ([]int, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []int{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().HetznerInspectionState.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetConnectionID sets the "connection_id" field.
+func (m *HetznerInspectionStateMutation) SetConnectionID(s string) {
+	m.connection_id = &s
+}
+
+// ConnectionID returns the value of the "connection_id" field in the mutation.
+func (m *HetznerInspectionStateMutation) ConnectionID() (r string, exists bool) {
+	v := m.connection_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldConnectionID returns the old "connection_id" field's value of the HetznerInspectionState entity.
+// If the HetznerInspectionState object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *HetznerInspectionStateMutation) OldConnectionID(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldConnectionID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldConnectionID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldConnectionID: %w", err)
+	}
+	return oldValue.ConnectionID, nil
+}
+
+// ResetConnectionID resets all changes to the "connection_id" field.
+func (m *HetznerInspectionStateMutation) ResetConnectionID() {
+	m.connection_id = nil
+}
+
+// SetUserID sets the "user_id" field.
+func (m *HetznerInspectionStateMutation) SetUserID(s string) {
+	m.user_id = &s
+}
+
+// UserID returns the value of the "user_id" field in the mutation.
+func (m *HetznerInspectionStateMutation) UserID() (r string, exists bool) {
+	v := m.user_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUserID returns the old "user_id" field's value of the HetznerInspectionState entity.
+// If the HetznerInspectionState object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *HetznerInspectionStateMutation) OldUserID(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUserID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUserID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUserID: %w", err)
+	}
+	return oldValue.UserID, nil
+}
+
+// ResetUserID resets all changes to the "user_id" field.
+func (m *HetznerInspectionStateMutation) ResetUserID() {
+	m.user_id = nil
+}
+
+// SetServerStatuses sets the "server_statuses" field.
+func (m *HetznerInspectionStateMutation) SetServerStatuses(value map[string]string) {
+	m.server_statuses = &value
+}
+
+// ServerStatuses returns the value of the "server_statuses" field in the mutation.
+func (m *HetznerInspectionStateMutation) ServerStatuses() (r map[string]string, exists bool) {
+	v := m.server_statuses
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldServerStatuses returns the old "server_statuses" field's value of the HetznerInspectionState entity.
+// If the HetznerInspectionState object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *HetznerInspectionStateMutation) OldServerStatuses(ctx context.Context) (v map[string]string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldServerStatuses is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldServerStatuses requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldServerStatuses: %w", err)
+	}
+	return oldValue.ServerStatuses, nil
+}
+
+// ClearServerStatuses clears the value of the "server_statuses" field.
+func (m *HetznerInspectionStateMutation) ClearServerStatuses() {
+	m.server_statuses = nil
+	m.clearedFields[hetznerinspectionstate.FieldServerStatuses] = struct{}{}
+}
+
+// ServerStatusesCleared returns if the "server_statuses" field was cleared in this mutation.
+func (m *HetznerInspectionStateMutation) ServerStatusesCleared() bool {
+	_, ok := m.clearedFields[hetznerinspectionstate.FieldServerStatuses]
+	return ok
+}
+
+// ResetServerStatuses resets all changes to the "server_statuses" field.
+func (m *HetznerInspectionStateMutation) ResetServerStatuses() {
+	m.server_statuses = nil
+	delete(m.clearedFields, hetznerinspectionstate.FieldServerStatuses)
+}
+
+// SetLbHealth sets the "lb_health" field.
+func (m *HetznerInspectionStateMutation) SetLbHealth(value map[string]string) {
+	m.lb_health = &value
+}
+
+// LbHealth returns the value of the "lb_health" field in the mutation.
+func (m *HetznerInspectionStateMutation) LbHealth() (r map[string]string, exists bool) {
+	v := m.lb_health
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldLbHealth returns the old "lb_health" field's value of the HetznerInspectionState entity.
+// If the HetznerInspectionState object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *HetznerInspectionStateMutation) OldLbHealth(ctx context.Context) (v map[string]string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldLbHealth is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldLbHealth requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldLbHealth: %w", err)
+	}
+	return oldValue.LbHealth, nil
+}
+
+// ClearLbHealth clears the value of the "lb_health" field.
+func (m *HetznerInspectionStateMutation) ClearLbHealth() {
+	m.lb_health = nil
+	m.clearedFields[hetznerinspectionstate.FieldLbHealth] = struct{}{}
+}
+
+// LbHealthCleared returns if the "lb_health" field was cleared in this mutation.
+func (m *HetznerInspectionStateMutation) LbHealthCleared() bool {
+	_, ok := m.clearedFields[hetznerinspectionstate.FieldLbHealth]
+	return ok
+}
+
+// ResetLbHealth resets all changes to the "lb_health" field.
+func (m *HetznerInspectionStateMutation) ResetLbHealth() {
+	m.lb_health = nil
+	delete(m.clearedFields, hetznerinspectionstate.FieldLbHealth)
+}
+
+// SetIdleSince sets the "idle_since" field.
+func (m *HetznerInspectionStateMutation) SetIdleSince(value map[string]string) {
+	m.idle_since = &value
+}
+
+// IdleSince returns the value of the "idle_since" field in the mutation.
+func (m *HetznerInspectionStateMutation) IdleSince() (r map[string]string, exists bool) {
+	v := m.idle_since
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldIdleSince returns the old "idle_since" field's value of the HetznerInspectionState entity.
+// If the HetznerInspectionState object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *HetznerInspectionStateMutation) OldIdleSince(ctx context.Context) (v map[string]string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldIdleSince is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldIdleSince requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldIdleSince: %w", err)
+	}
+	return oldValue.IdleSince, nil
+}
+
+// ClearIdleSince clears the value of the "idle_since" field.
+func (m *HetznerInspectionStateMutation) ClearIdleSince() {
+	m.idle_since = nil
+	m.clearedFields[hetznerinspectionstate.FieldIdleSince] = struct{}{}
+}
+
+// IdleSinceCleared returns if the "idle_since" field was cleared in this mutation.
+func (m *HetznerInspectionStateMutation) IdleSinceCleared() bool {
+	_, ok := m.clearedFields[hetznerinspectionstate.FieldIdleSince]
+	return ok
+}
+
+// ResetIdleSince resets all changes to the "idle_since" field.
+func (m *HetznerInspectionStateMutation) ResetIdleSince() {
+	m.idle_since = nil
+	delete(m.clearedFields, hetznerinspectionstate.FieldIdleSince)
+}
+
+// SetInspectedAt sets the "inspected_at" field.
+func (m *HetznerInspectionStateMutation) SetInspectedAt(t time.Time) {
+	m.inspected_at = &t
+}
+
+// InspectedAt returns the value of the "inspected_at" field in the mutation.
+func (m *HetznerInspectionStateMutation) InspectedAt() (r time.Time, exists bool) {
+	v := m.inspected_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldInspectedAt returns the old "inspected_at" field's value of the HetznerInspectionState entity.
+// If the HetznerInspectionState object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *HetznerInspectionStateMutation) OldInspectedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldInspectedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldInspectedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldInspectedAt: %w", err)
+	}
+	return oldValue.InspectedAt, nil
+}
+
+// ResetInspectedAt resets all changes to the "inspected_at" field.
+func (m *HetznerInspectionStateMutation) ResetInspectedAt() {
+	m.inspected_at = nil
+}
+
+// Where appends a list predicates to the HetznerInspectionStateMutation builder.
+func (m *HetznerInspectionStateMutation) Where(ps ...predicate.HetznerInspectionState) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the HetznerInspectionStateMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *HetznerInspectionStateMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.HetznerInspectionState, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *HetznerInspectionStateMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *HetznerInspectionStateMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (HetznerInspectionState).
+func (m *HetznerInspectionStateMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *HetznerInspectionStateMutation) Fields() []string {
+	fields := make([]string, 0, 6)
+	if m.connection_id != nil {
+		fields = append(fields, hetznerinspectionstate.FieldConnectionID)
+	}
+	if m.user_id != nil {
+		fields = append(fields, hetznerinspectionstate.FieldUserID)
+	}
+	if m.server_statuses != nil {
+		fields = append(fields, hetznerinspectionstate.FieldServerStatuses)
+	}
+	if m.lb_health != nil {
+		fields = append(fields, hetznerinspectionstate.FieldLbHealth)
+	}
+	if m.idle_since != nil {
+		fields = append(fields, hetznerinspectionstate.FieldIdleSince)
+	}
+	if m.inspected_at != nil {
+		fields = append(fields, hetznerinspectionstate.FieldInspectedAt)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *HetznerInspectionStateMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case hetznerinspectionstate.FieldConnectionID:
+		return m.ConnectionID()
+	case hetznerinspectionstate.FieldUserID:
+		return m.UserID()
+	case hetznerinspectionstate.FieldServerStatuses:
+		return m.ServerStatuses()
+	case hetznerinspectionstate.FieldLbHealth:
+		return m.LbHealth()
+	case hetznerinspectionstate.FieldIdleSince:
+		return m.IdleSince()
+	case hetznerinspectionstate.FieldInspectedAt:
+		return m.InspectedAt()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *HetznerInspectionStateMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case hetznerinspectionstate.FieldConnectionID:
+		return m.OldConnectionID(ctx)
+	case hetznerinspectionstate.FieldUserID:
+		return m.OldUserID(ctx)
+	case hetznerinspectionstate.FieldServerStatuses:
+		return m.OldServerStatuses(ctx)
+	case hetznerinspectionstate.FieldLbHealth:
+		return m.OldLbHealth(ctx)
+	case hetznerinspectionstate.FieldIdleSince:
+		return m.OldIdleSince(ctx)
+	case hetznerinspectionstate.FieldInspectedAt:
+		return m.OldInspectedAt(ctx)
+	}
+	return nil, fmt.Errorf("unknown HetznerInspectionState field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *HetznerInspectionStateMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case hetznerinspectionstate.FieldConnectionID:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetConnectionID(v)
+		return nil
+	case hetznerinspectionstate.FieldUserID:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUserID(v)
+		return nil
+	case hetznerinspectionstate.FieldServerStatuses:
+		v, ok := value.(map[string]string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetServerStatuses(v)
+		return nil
+	case hetznerinspectionstate.FieldLbHealth:
+		v, ok := value.(map[string]string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetLbHealth(v)
+		return nil
+	case hetznerinspectionstate.FieldIdleSince:
+		v, ok := value.(map[string]string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetIdleSince(v)
+		return nil
+	case hetznerinspectionstate.FieldInspectedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetInspectedAt(v)
+		return nil
+	}
+	return fmt.Errorf("unknown HetznerInspectionState field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *HetznerInspectionStateMutation) AddedFields() []string {
+	return nil
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *HetznerInspectionStateMutation) AddedField(name string) (ent.Value, bool) {
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *HetznerInspectionStateMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	}
+	return fmt.Errorf("unknown HetznerInspectionState numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *HetznerInspectionStateMutation) ClearedFields() []string {
+	var fields []string
+	if m.FieldCleared(hetznerinspectionstate.FieldServerStatuses) {
+		fields = append(fields, hetznerinspectionstate.FieldServerStatuses)
+	}
+	if m.FieldCleared(hetznerinspectionstate.FieldLbHealth) {
+		fields = append(fields, hetznerinspectionstate.FieldLbHealth)
+	}
+	if m.FieldCleared(hetznerinspectionstate.FieldIdleSince) {
+		fields = append(fields, hetznerinspectionstate.FieldIdleSince)
+	}
+	return fields
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *HetznerInspectionStateMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *HetznerInspectionStateMutation) ClearField(name string) error {
+	switch name {
+	case hetznerinspectionstate.FieldServerStatuses:
+		m.ClearServerStatuses()
+		return nil
+	case hetznerinspectionstate.FieldLbHealth:
+		m.ClearLbHealth()
+		return nil
+	case hetznerinspectionstate.FieldIdleSince:
+		m.ClearIdleSince()
+		return nil
+	}
+	return fmt.Errorf("unknown HetznerInspectionState nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *HetznerInspectionStateMutation) ResetField(name string) error {
+	switch name {
+	case hetznerinspectionstate.FieldConnectionID:
+		m.ResetConnectionID()
+		return nil
+	case hetznerinspectionstate.FieldUserID:
+		m.ResetUserID()
+		return nil
+	case hetznerinspectionstate.FieldServerStatuses:
+		m.ResetServerStatuses()
+		return nil
+	case hetznerinspectionstate.FieldLbHealth:
+		m.ResetLbHealth()
+		return nil
+	case hetznerinspectionstate.FieldIdleSince:
+		m.ResetIdleSince()
+		return nil
+	case hetznerinspectionstate.FieldInspectedAt:
+		m.ResetInspectedAt()
+		return nil
+	}
+	return fmt.Errorf("unknown HetznerInspectionState field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *HetznerInspectionStateMutation) AddedEdges() []string {
+	edges := make([]string, 0, 0)
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *HetznerInspectionStateMutation) AddedIDs(name string) []ent.Value {
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *HetznerInspectionStateMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 0)
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *HetznerInspectionStateMutation) RemovedIDs(name string) []ent.Value {
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *HetznerInspectionStateMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 0)
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *HetznerInspectionStateMutation) EdgeCleared(name string) bool {
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *HetznerInspectionStateMutation) ClearEdge(name string) error {
+	return fmt.Errorf("unknown HetznerInspectionState unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *HetznerInspectionStateMutation) ResetEdge(name string) error {
+	return fmt.Errorf("unknown HetznerInspectionState edge %s", name)
 }
 
 // HetznerResourceOperationMutation represents an operation that mutates the HetznerResourceOperation nodes in the graph.

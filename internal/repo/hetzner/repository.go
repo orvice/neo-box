@@ -1,6 +1,7 @@
 // Package hetzner persists what Neo Box keeps about Hetzner Cloud
-// connections: the log of changes started from Neo Box and the scheduled
-// snapshot policies. Everything is owned by one user and one connection.
+// connections: the log of changes started from Neo Box, the scheduled
+// snapshot policies, the daily resource and cost snapshots and the state of
+// the background inspection. Everything is owned by one user and one connection.
 package hetzner
 
 import (
@@ -103,6 +104,49 @@ const (
 	RunFailed    = "failed"
 )
 
+// DayLayout is the format of DailySnapshot.Day (a UTC day).
+const DayLayout = "2006-01-02"
+
+// DailySnapshot is one UTC day's resource counts and estimated monthly cost
+// (EUR net) of a connection. There is one per connection and day.
+type DailySnapshot struct {
+	ConnectionID string
+	UserID       string
+	// Day is the UTC day, formatted with DayLayout.
+	Day        string
+	CapturedAt time.Time
+
+	Servers, Volumes, Snapshots, LoadBalancers, PrimaryIPs, FloatingIPs int
+
+	TotalEURNet         float64
+	ServersEURNet       float64
+	BackupsEURNet       float64
+	PrimaryIPv4EURNet   float64
+	VolumesEURNet       float64
+	SnapshotsEURNet     float64
+	LoadBalancersEURNet float64
+	FloatingIPsEURNet   float64
+
+	// OutgoingTrafficBytes is the month-to-date outgoing traffic of all
+	// servers.
+	OutgoingTrafficBytes int64
+}
+
+// InspectionState is what the background inspection of a connection
+// remembers between runs.
+type InspectionState struct {
+	ConnectionID string
+	UserID       string
+	// ServerStatuses maps a server id to its status in the last run.
+	ServerStatuses map[string]string
+	// LBHealth maps a load balancer id to "healthy" or "unhealthy".
+	LBHealth map[string]string
+	// IdleSince maps "<kind>:<id>" of an idle paid resource to the UTC day
+	// (DayLayout) it was first seen idle.
+	IdleSince   map[string]string
+	InspectedAt time.Time
+}
+
 type Repository interface {
 	// CreateOperation stores a new operation, normally pending.
 	CreateOperation(ctx context.Context, op *Operation) error
@@ -131,7 +175,23 @@ type Repository interface {
 	// RecordPolicyRun stores the outcome of a scheduled run.
 	RecordPolicyRun(ctx context.Context, connectionID, serverID string, at time.Time, status, errMsg string) error
 
-	// DeleteConnectionData deletes every operation and policy of the
-	// connection.
+	// UpsertDailySnapshot stores the snapshot of its day, replacing the one
+	// the connection already has for that day.
+	UpsertDailySnapshot(ctx context.Context, s *DailySnapshot) error
+	// GetDailySnapshot returns the connection's snapshot of a UTC day, or
+	// ErrNotFound.
+	GetDailySnapshot(ctx context.Context, connectionID, day string) (*DailySnapshot, error)
+	// ListDailySnapshots returns the connection's snapshots from fromDay to
+	// toDay (inclusive, DayLayout), oldest first.
+	ListDailySnapshots(ctx context.Context, userID, connectionID, fromDay, toDay string) ([]*DailySnapshot, error)
+
+	// GetInspectionState returns the connection's inspection state, or
+	// ErrNotFound when it was never inspected.
+	GetInspectionState(ctx context.Context, connectionID string) (*InspectionState, error)
+	// SaveInspectionState stores the state, replacing the previous one.
+	SaveInspectionState(ctx context.Context, s *InspectionState) error
+
+	// DeleteConnectionData deletes everything stored for the connection:
+	// operations, policies, daily snapshots and inspection state.
 	DeleteConnectionData(ctx context.Context, connectionID string) error
 }

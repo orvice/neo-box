@@ -26,10 +26,14 @@ import {
   formatEUR,
   formatReadIssueSource,
 } from './format'
+import { CostTrendCard } from './cost-trend-card'
+import { budgetUsage, budgetUsageLabel } from './cost-trend'
 import { ProblemAlert } from './list-parts'
 
 /** Overview tab — rendered inside connection detail when data is fetched once. */
 export function HetznerOverviewTab({
+  connectionId,
+  budgetEur,
   loading,
   error,
   counts,
@@ -38,6 +42,8 @@ export function HetznerOverviewTab({
   issues,
 }: {
   connectionId: string
+  /** The connection's monthly budget in EUR net; 0 means none. */
+  budgetEur: number
   loading: boolean
   error: unknown
   counts: HetznerResourceCounts | undefined
@@ -65,8 +71,10 @@ export function HetznerOverviewTab({
         <CostEstimateCard
           estimate={costEstimate}
           incomplete={!costEstimate.complete}
+          budgetEur={budgetEur}
         />
       )}
+      <CostTrendCard connectionId={connectionId} budgetEur={budgetEur} />
       <FindingsCard findings={findings} />
     </div>
   )
@@ -152,10 +160,13 @@ function ResourceCountsGrid({ counts }: { counts: HetznerResourceCounts }) {
 function CostEstimateCard({
   estimate,
   incomplete,
+  budgetEur,
 }: {
   estimate: HetznerMonthlyCostEstimate
   incomplete: boolean
+  budgetEur: number
 }) {
+  const usage = budgetUsage(estimate.totalEurNet, budgetEur)
   const lines: { label: string; amount: number }[] = [
     { label: 'Servers', amount: estimate.serversEurNet },
     { label: 'Automatic backups', amount: estimate.backupsEurNet },
@@ -184,6 +195,18 @@ function CostEstimateCard({
             {formatEUR(estimate.totalEurNet)}
           </div>
         </div>
+        {usage && (
+          <p
+            className={cn(
+              'text-sm',
+              usage.over
+                ? 'text-amber-600 dark:text-amber-400'
+                : 'text-muted-foreground'
+            )}
+          >
+            {budgetUsageLabel(usage)}
+          </p>
+        )}
       </CardHeader>
       <CardContent className='space-y-4'>
         {incomplete && (

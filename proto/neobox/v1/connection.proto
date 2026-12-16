@@ -229,7 +229,14 @@ message PorkbunConnectionSettings {
 
 // HetznerCloudConnectionConfig is the non-secret part of a Hetzner Cloud
 // connection. A connection maps to one Hetzner Cloud project.
-message HetznerCloudConnectionConfig {}
+message HetznerCloudConnectionConfig {
+  // EUR net monthly budget for the estimated monthly cost; 0 means no
+  // budget alert.
+  double monthly_budget_eur = 1;
+  // Whether the background inspection raises alerts (traffic, server and
+  // load balancer health, budget, idle paid resources). On unless turned off.
+  bool alerts_enabled = 2;
+}
 
 // HetznerCloudConnectionSettings is what a user enters for a Hetzner Cloud
 // connection. A read-only project API token is recommended.
@@ -237,4 +244,8 @@ message HetznerCloudConnectionSettings {
   // Project API token. Required on create; on update, empty keeps the stored
   // token.
   string api_token = 1;
+  // EUR net per month; 0 turns the budget alert off.
+  double monthly_budget_eur = 2 [(validate.rules).double.gte = 0];
+  // Unset means on.
+  optional bool alerts_enabled = 3;
 }

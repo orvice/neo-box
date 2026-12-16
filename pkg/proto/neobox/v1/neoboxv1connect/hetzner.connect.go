@@ -117,6 +117,12 @@ const (
 	// HetznerServiceListHetznerResourceOperationsProcedure is the procedure name of the
 	// HetznerService's ListHetznerResourceOperations RPC.
 	HetznerServiceListHetznerResourceOperationsProcedure = "/neobox.v1.HetznerService/ListHetznerResourceOperations"
+	// HetznerServiceListHetznerDailySnapshotsProcedure is the procedure name of the HetznerService's
+	// ListHetznerDailySnapshots RPC.
+	HetznerServiceListHetznerDailySnapshotsProcedure = "/neobox.v1.HetznerService/ListHetznerDailySnapshots"
+	// HetznerServiceSyncHetznerDailySnapshotProcedure is the procedure name of the HetznerService's
+	// SyncHetznerDailySnapshot RPC.
+	HetznerServiceSyncHetznerDailySnapshotProcedure = "/neobox.v1.HetznerService/SyncHetznerDailySnapshot"
 )
 
 var (
@@ -337,6 +343,20 @@ var (
 			Procedure:  HetznerServiceListHetznerResourceOperationsProcedure,
 		}
 	})
+	hetznerServiceListHetznerDailySnapshotsSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_neobox_v1_hetzner_proto.Services().ByName("HetznerService").Methods().ByName("ListHetznerDailySnapshots"),
+			Procedure:  HetznerServiceListHetznerDailySnapshotsProcedure,
+		}
+	})
+	hetznerServiceSyncHetznerDailySnapshotSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_neobox_v1_hetzner_proto.Services().ByName("HetznerService").Methods().ByName("SyncHetznerDailySnapshot"),
+			Procedure:  HetznerServiceSyncHetznerDailySnapshotProcedure,
+		}
+	})
 )
 
 // HetznerServiceClient is a client for the neobox.v1.HetznerService service.
@@ -399,6 +419,13 @@ type HetznerServiceClient interface {
 	// ListHetznerResourceOperations returns the log of changes started from
 	// Neo Box on this connection, newest first.
 	ListHetznerResourceOperations(context.Context, *v1.ListHetznerResourceOperationsRequest) (*v1.ListHetznerResourceOperationsResponse, error)
+	// Daily snapshots of resource counts and the estimated monthly cost, taken
+	// by Neo Box's background inspection (once a UTC day) and kept in
+	// PostgreSQL for trend charts.
+	ListHetznerDailySnapshots(context.Context, *v1.ListHetznerDailySnapshotsRequest) (*v1.ListHetznerDailySnapshotsResponse, error)
+	// SyncHetznerDailySnapshot reads the project now and stores (or replaces)
+	// today's snapshot. It only reads from Hetzner.
+	SyncHetznerDailySnapshot(context.Context, *v1.SyncHetznerDailySnapshotRequest) (*v1.SyncHetznerDailySnapshotResponse, error)
 }
 
 // NewHetznerServiceClient constructs a client for the neobox.v1.HetznerService service. Multiple
@@ -467,6 +494,13 @@ type HetznerServiceHandler interface {
 	// ListHetznerResourceOperations returns the log of changes started from
 	// Neo Box on this connection, newest first.
 	ListHetznerResourceOperations(context.Context, *v1.ListHetznerResourceOperationsRequest) (*v1.ListHetznerResourceOperationsResponse, error)
+	// Daily snapshots of resource counts and the estimated monthly cost, taken
+	// by Neo Box's background inspection (once a UTC day) and kept in
+	// PostgreSQL for trend charts.
+	ListHetznerDailySnapshots(context.Context, *v1.ListHetznerDailySnapshotsRequest) (*v1.ListHetznerDailySnapshotsResponse, error)
+	// SyncHetznerDailySnapshot reads the project now and stores (or replaces)
+	// today's snapshot. It only reads from Hetzner.
+	SyncHetznerDailySnapshot(context.Context, *v1.SyncHetznerDailySnapshotRequest) (*v1.SyncHetznerDailySnapshotResponse, error)
 }
 
 // RegisterHetznerServiceHandler registers svc as the neobox.v1.HetznerService implementation on
@@ -505,6 +539,8 @@ func RegisterHetznerServiceHandler(server *connect.Server, svc HetznerServiceHan
 		connect.Method{Spec: hetznerServiceUpsertHetznerSnapshotPolicySpec(), Handler: adapter.upsertHetznerSnapshotPolicy},
 		connect.Method{Spec: hetznerServiceDeleteHetznerSnapshotPolicySpec(), Handler: adapter.deleteHetznerSnapshotPolicy},
 		connect.Method{Spec: hetznerServiceListHetznerResourceOperationsSpec(), Handler: adapter.listHetznerResourceOperations},
+		connect.Method{Spec: hetznerServiceListHetznerDailySnapshotsSpec(), Handler: adapter.listHetznerDailySnapshots},
+		connect.Method{Spec: hetznerServiceSyncHetznerDailySnapshotSpec(), Handler: adapter.syncHetznerDailySnapshot},
 	)
 }
 
@@ -633,6 +669,14 @@ func (UnimplementedHetznerServiceHandler) DeleteHetznerSnapshotPolicy(context.Co
 
 func (UnimplementedHetznerServiceHandler) ListHetznerResourceOperations(context.Context, *v1.ListHetznerResourceOperationsRequest) (*v1.ListHetznerResourceOperationsResponse, error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, "neobox.v1.HetznerService.ListHetznerResourceOperations is not implemented")
+}
+
+func (UnimplementedHetznerServiceHandler) ListHetznerDailySnapshots(context.Context, *v1.ListHetznerDailySnapshotsRequest) (*v1.ListHetznerDailySnapshotsResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "neobox.v1.HetznerService.ListHetznerDailySnapshots is not implemented")
+}
+
+func (UnimplementedHetznerServiceHandler) SyncHetznerDailySnapshot(context.Context, *v1.SyncHetznerDailySnapshotRequest) (*v1.SyncHetznerDailySnapshotResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "neobox.v1.HetznerService.SyncHetznerDailySnapshot is not implemented")
 }
 
 type hetznerServiceClient struct {
@@ -882,6 +926,22 @@ func (c *hetznerServiceClient) DeleteHetznerSnapshotPolicy(ctx context.Context, 
 func (c *hetznerServiceClient) ListHetznerResourceOperations(ctx context.Context, req *v1.ListHetznerResourceOperationsRequest) (*v1.ListHetznerResourceOperationsResponse, error) {
 	var res v1.ListHetznerResourceOperationsResponse
 	if err := c.client.CallUnary(ctx, hetznerServiceListHetznerResourceOperationsSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *hetznerServiceClient) ListHetznerDailySnapshots(ctx context.Context, req *v1.ListHetznerDailySnapshotsRequest) (*v1.ListHetznerDailySnapshotsResponse, error) {
+	var res v1.ListHetznerDailySnapshotsResponse
+	if err := c.client.CallUnary(ctx, hetznerServiceListHetznerDailySnapshotsSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *hetznerServiceClient) SyncHetznerDailySnapshot(ctx context.Context, req *v1.SyncHetznerDailySnapshotRequest) (*v1.SyncHetznerDailySnapshotResponse, error) {
+	var res v1.SyncHetznerDailySnapshotResponse
+	if err := c.client.CallUnary(ctx, hetznerServiceSyncHetznerDailySnapshotSpec(), req, &res); err != nil {
 		return nil, err
 	}
 	return &res, nil
@@ -1255,6 +1315,30 @@ func (h hetznerServiceHandler) listHetznerResourceOperations(ctx context.Context
 		return err
 	}
 	res, err := h.svc.ListHetznerResourceOperations(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h hetznerServiceHandler) listHetznerDailySnapshots(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.ListHetznerDailySnapshotsRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.ListHetznerDailySnapshots(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h hetznerServiceHandler) syncHetznerDailySnapshot(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.SyncHetznerDailySnapshotRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.SyncHetznerDailySnapshot(ctx, &req)
 	if err != nil {
 		return err
 	}

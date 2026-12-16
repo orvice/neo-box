@@ -30,6 +30,7 @@ export {
   type GetHetznerOverviewResponse,
   type GetHetznerServerMetricsResponse,
   type GetHetznerServerResponse,
+  type HetznerDailySnapshot,
   type HetznerFinding,
   type HetznerFirewall,
   type HetznerFirewallTarget,
@@ -118,6 +119,8 @@ const keys = {
     ['hetzner', connectionId, 'snapshot-policies'] as const,
   policy: (connectionId: string, serverId: string) =>
     ['hetzner', connectionId, 'snapshot-policy', serverId] as const,
+  dailySnapshots: (connectionId: string, days: number) =>
+    ['hetzner', connectionId, 'daily-snapshots', days] as const,
 }
 
 export const OPERATIONS_PAGE_SIZE = 25
@@ -125,8 +128,7 @@ export const OPERATIONS_PAGE_SIZE = 25
 export function useHetznerOverview(connectionId: string, enabled = true) {
   return useQuery({
     queryKey: keys.overview(connectionId),
-    queryFn: async () =>
-      await client.getHetznerOverview({ connectionId }),
+    queryFn: async () => await client.getHetznerOverview({ connectionId }),
     enabled: Boolean(connectionId) && enabled,
     staleTime: STALE_MS,
   })
@@ -311,6 +313,33 @@ export function useHetznerSSHKeys(
   })
 }
 
+/** Daily resource and cost snapshots of the last `days` days, oldest first. */
+export function useHetznerDailySnapshots(connectionId: string, days: number) {
+  return useQuery({
+    queryKey: keys.dailySnapshots(connectionId, days),
+    queryFn: async () =>
+      (await client.listHetznerDailySnapshots({ connectionId, days }))
+        .snapshots,
+    placeholderData: keepPreviousData,
+    enabled: Boolean(connectionId),
+    staleTime: STALE_MS,
+    retry: false,
+  })
+}
+
+/** Reads the project now and stores (or replaces) today's snapshot. */
+export function useSyncHetznerDailySnapshot(connectionId: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async () =>
+      (await client.syncHetznerDailySnapshot({ connectionId })).snapshot,
+    onSuccess: () =>
+      qc.invalidateQueries({
+        queryKey: [...keys.all(connectionId), 'daily-snapshots'],
+      }),
+  })
+}
+
 export function useRefreshHetzner(connectionId: string) {
   const qc = useQueryClient()
   return () => qc.invalidateQueries({ queryKey: keys.all(connectionId) })
@@ -382,15 +411,15 @@ export type SnapshotPolicyInput = {
  */
 export function useHetznerChanges(connectionId: string) {
   const qc = useQueryClient()
-  const onSettled = () => qc.invalidateQueries({ queryKey: keys.all(connectionId) })
+  const onSettled = () =>
+    qc.invalidateQueries({ queryKey: keys.all(connectionId) })
   const opts = { onSettled }
   return {
     power: useMutation({
       mutationFn: async (v: {
         serverId: string
         action: HetznerServerPowerAction
-      }) =>
-        (await client.powerHetznerServer({ connectionId, ...v })).result,
+      }) => (await client.powerHetznerServer({ connectionId, ...v })).result,
       ...opts,
     }),
     setBackups: useMutation({
@@ -435,8 +464,7 @@ export function useHetznerChanges(connectionId: string) {
       mutationFn: async (v: {
         firewallId: string
         targets: HetznerFirewallTarget[]
-      }) =>
-        (await client.removeHetznerFirewall({ connectionId, ...v })).result,
+      }) => (await client.removeHetznerFirewall({ connectionId, ...v })).result,
       ...opts,
     }),
     createSnapshot: useMutation({

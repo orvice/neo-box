@@ -18,6 +18,12 @@ type CloudflareResourceOperation func(*sql.Selector)
 // Connection is the predicate function for connection builders.
 type Connection func(*sql.Selector)
 
+// HetznerDailySnapshot is the predicate function for hetznerdailysnapshot builders.
+type HetznerDailySnapshot func(*sql.Selector)
+
+// HetznerInspectionState is the predicate function for hetznerinspectionstate builders.
+type HetznerInspectionState func(*sql.Selector)
+
 // HetznerResourceOperation is the predicate function for hetznerresourceoperation builders.
 type HetznerResourceOperation func(*sql.Selector)
 

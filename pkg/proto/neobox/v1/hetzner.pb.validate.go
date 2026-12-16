@@ -12963,3 +12963,680 @@ var _ interface {
 	Cause() error
 	ErrorName() string
 } = ListHetznerResourceOperationsResponseValidationError{}
+
+// Validate checks the field values on HetznerDailySnapshot with the rules
+// defined in the proto definition for this message. If any rules are
+// violated, the first error encountered is returned, or nil if there are no violations.
+func (m *HetznerDailySnapshot) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on HetznerDailySnapshot with the rules
+// defined in the proto definition for this message. If any rules are
+// violated, the result is a list of violation errors wrapped in
+// HetznerDailySnapshotMultiError, or nil if none found.
+func (m *HetznerDailySnapshot) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *HetznerDailySnapshot) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	// no validation rules for Day
+
+	if all {
+		switch v := interface{}(m.GetCapturedAt()).(type) {
+		case interface{ ValidateAll() error }:
+			if err := v.ValidateAll(); err != nil {
+				errors = append(errors, HetznerDailySnapshotValidationError{
+					field:  "CapturedAt",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		case interface{ Validate() error }:
+			if err := v.Validate(); err != nil {
+				errors = append(errors, HetznerDailySnapshotValidationError{
+					field:  "CapturedAt",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		}
+	} else if v, ok := interface{}(m.GetCapturedAt()).(interface{ Validate() error }); ok {
+		if err := v.Validate(); err != nil {
+			return HetznerDailySnapshotValidationError{
+				field:  "CapturedAt",
+				reason: "embedded message failed validation",
+				cause:  err,
+			}
+		}
+	}
+
+	// no validation rules for Servers
+
+	// no validation rules for Volumes
+
+	// no validation rules for Snapshots
+
+	// no validation rules for LoadBalancers
+
+	// no validation rules for PrimaryIps
+
+	// no validation rules for FloatingIps
+
+	// no validation rules for TotalEurNet
+
+	// no validation rules for ServersEurNet
+
+	// no validation rules for BackupsEurNet
+
+	// no validation rules for PrimaryIpv4EurNet
+
+	// no validation rules for VolumesEurNet
+
+	// no validation rules for SnapshotsEurNet
+
+	// no validation rules for LoadBalancersEurNet
+
+	// no validation rules for FloatingIpsEurNet
+
+	// no validation rules for OutgoingTrafficBytes
+
+	if len(errors) > 0 {
+		return HetznerDailySnapshotMultiError(errors)
+	}
+
+	return nil
+}
+
+// HetznerDailySnapshotMultiError is an error wrapping multiple validation
+// errors returned by HetznerDailySnapshot.ValidateAll() if the designated
+// constraints aren't met.
+type HetznerDailySnapshotMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m HetznerDailySnapshotMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m HetznerDailySnapshotMultiError) AllErrors() []error { return m }
+
+// HetznerDailySnapshotValidationError is the validation error returned by
+// HetznerDailySnapshot.Validate if the designated constraints aren't met.
+type HetznerDailySnapshotValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e HetznerDailySnapshotValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e HetznerDailySnapshotValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e HetznerDailySnapshotValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e HetznerDailySnapshotValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e HetznerDailySnapshotValidationError) ErrorName() string {
+	return "HetznerDailySnapshotValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e HetznerDailySnapshotValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sHetznerDailySnapshot.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = HetznerDailySnapshotValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = HetznerDailySnapshotValidationError{}
+
+// Validate checks the field values on ListHetznerDailySnapshotsRequest with
+// the rules defined in the proto definition for this message. If any rules
+// are violated, the first error encountered is returned, or nil if there are
+// no violations.
+func (m *ListHetznerDailySnapshotsRequest) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on ListHetznerDailySnapshotsRequest with
+// the rules defined in the proto definition for this message. If any rules
+// are violated, the result is a list of violation errors wrapped in
+// ListHetznerDailySnapshotsRequestMultiError, or nil if none found.
+func (m *ListHetznerDailySnapshotsRequest) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *ListHetznerDailySnapshotsRequest) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	if utf8.RuneCountInString(m.GetConnectionId()) < 1 {
+		err := ListHetznerDailySnapshotsRequestValidationError{
+			field:  "ConnectionId",
+			reason: "value length must be at least 1 runes",
+		}
+		if !all {
+			return err
+		}
+		errors = append(errors, err)
+	}
+
+	if val := m.GetDays(); val < 0 || val > 366 {
+		err := ListHetznerDailySnapshotsRequestValidationError{
+			field:  "Days",
+			reason: "value must be inside range [0, 366]",
+		}
+		if !all {
+			return err
+		}
+		errors = append(errors, err)
+	}
+
+	if len(errors) > 0 {
+		return ListHetznerDailySnapshotsRequestMultiError(errors)
+	}
+
+	return nil
+}
+
+// ListHetznerDailySnapshotsRequestMultiError is an error wrapping multiple
+// validation errors returned by
+// ListHetznerDailySnapshotsRequest.ValidateAll() if the designated
+// constraints aren't met.
+type ListHetznerDailySnapshotsRequestMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m ListHetznerDailySnapshotsRequestMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m ListHetznerDailySnapshotsRequestMultiError) AllErrors() []error { return m }
+
+// ListHetznerDailySnapshotsRequestValidationError is the validation error
+// returned by ListHetznerDailySnapshotsRequest.Validate if the designated
+// constraints aren't met.
+type ListHetznerDailySnapshotsRequestValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e ListHetznerDailySnapshotsRequestValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e ListHetznerDailySnapshotsRequestValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e ListHetznerDailySnapshotsRequestValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e ListHetznerDailySnapshotsRequestValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e ListHetznerDailySnapshotsRequestValidationError) ErrorName() string {
+	return "ListHetznerDailySnapshotsRequestValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e ListHetznerDailySnapshotsRequestValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sListHetznerDailySnapshotsRequest.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = ListHetznerDailySnapshotsRequestValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = ListHetznerDailySnapshotsRequestValidationError{}
+
+// Validate checks the field values on ListHetznerDailySnapshotsResponse with
+// the rules defined in the proto definition for this message. If any rules
+// are violated, the first error encountered is returned, or nil if there are
+// no violations.
+func (m *ListHetznerDailySnapshotsResponse) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on ListHetznerDailySnapshotsResponse
+// with the rules defined in the proto definition for this message. If any
+// rules are violated, the result is a list of violation errors wrapped in
+// ListHetznerDailySnapshotsResponseMultiError, or nil if none found.
+func (m *ListHetznerDailySnapshotsResponse) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *ListHetznerDailySnapshotsResponse) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	for idx, item := range m.GetSnapshots() {
+		_, _ = idx, item
+
+		if all {
+			switch v := interface{}(item).(type) {
+			case interface{ ValidateAll() error }:
+				if err := v.ValidateAll(); err != nil {
+					errors = append(errors, ListHetznerDailySnapshotsResponseValidationError{
+						field:  fmt.Sprintf("Snapshots[%v]", idx),
+						reason: "embedded message failed validation",
+						cause:  err,
+					})
+				}
+			case interface{ Validate() error }:
+				if err := v.Validate(); err != nil {
+					errors = append(errors, ListHetznerDailySnapshotsResponseValidationError{
+						field:  fmt.Sprintf("Snapshots[%v]", idx),
+						reason: "embedded message failed validation",
+						cause:  err,
+					})
+				}
+			}
+		} else if v, ok := interface{}(item).(interface{ Validate() error }); ok {
+			if err := v.Validate(); err != nil {
+				return ListHetznerDailySnapshotsResponseValidationError{
+					field:  fmt.Sprintf("Snapshots[%v]", idx),
+					reason: "embedded message failed validation",
+					cause:  err,
+				}
+			}
+		}
+
+	}
+
+	if len(errors) > 0 {
+		return ListHetznerDailySnapshotsResponseMultiError(errors)
+	}
+
+	return nil
+}
+
+// ListHetznerDailySnapshotsResponseMultiError is an error wrapping multiple
+// validation errors returned by
+// ListHetznerDailySnapshotsResponse.ValidateAll() if the designated
+// constraints aren't met.
+type ListHetznerDailySnapshotsResponseMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m ListHetznerDailySnapshotsResponseMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m ListHetznerDailySnapshotsResponseMultiError) AllErrors() []error { return m }
+
+// ListHetznerDailySnapshotsResponseValidationError is the validation error
+// returned by ListHetznerDailySnapshotsResponse.Validate if the designated
+// constraints aren't met.
+type ListHetznerDailySnapshotsResponseValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e ListHetznerDailySnapshotsResponseValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e ListHetznerDailySnapshotsResponseValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e ListHetznerDailySnapshotsResponseValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e ListHetznerDailySnapshotsResponseValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e ListHetznerDailySnapshotsResponseValidationError) ErrorName() string {
+	return "ListHetznerDailySnapshotsResponseValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e ListHetznerDailySnapshotsResponseValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sListHetznerDailySnapshotsResponse.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = ListHetznerDailySnapshotsResponseValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = ListHetznerDailySnapshotsResponseValidationError{}
+
+// Validate checks the field values on SyncHetznerDailySnapshotRequest with the
+// rules defined in the proto definition for this message. If any rules are
+// violated, the first error encountered is returned, or nil if there are no violations.
+func (m *SyncHetznerDailySnapshotRequest) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on SyncHetznerDailySnapshotRequest with
+// the rules defined in the proto definition for this message. If any rules
+// are violated, the result is a list of violation errors wrapped in
+// SyncHetznerDailySnapshotRequestMultiError, or nil if none found.
+func (m *SyncHetznerDailySnapshotRequest) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *SyncHetznerDailySnapshotRequest) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	if utf8.RuneCountInString(m.GetConnectionId()) < 1 {
+		err := SyncHetznerDailySnapshotRequestValidationError{
+			field:  "ConnectionId",
+			reason: "value length must be at least 1 runes",
+		}
+		if !all {
+			return err
+		}
+		errors = append(errors, err)
+	}
+
+	if len(errors) > 0 {
+		return SyncHetznerDailySnapshotRequestMultiError(errors)
+	}
+
+	return nil
+}
+
+// SyncHetznerDailySnapshotRequestMultiError is an error wrapping multiple
+// validation errors returned by SyncHetznerDailySnapshotRequest.ValidateAll()
+// if the designated constraints aren't met.
+type SyncHetznerDailySnapshotRequestMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m SyncHetznerDailySnapshotRequestMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m SyncHetznerDailySnapshotRequestMultiError) AllErrors() []error { return m }
+
+// SyncHetznerDailySnapshotRequestValidationError is the validation error
+// returned by SyncHetznerDailySnapshotRequest.Validate if the designated
+// constraints aren't met.
+type SyncHetznerDailySnapshotRequestValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e SyncHetznerDailySnapshotRequestValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e SyncHetznerDailySnapshotRequestValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e SyncHetznerDailySnapshotRequestValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e SyncHetznerDailySnapshotRequestValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e SyncHetznerDailySnapshotRequestValidationError) ErrorName() string {
+	return "SyncHetznerDailySnapshotRequestValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e SyncHetznerDailySnapshotRequestValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sSyncHetznerDailySnapshotRequest.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = SyncHetznerDailySnapshotRequestValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = SyncHetznerDailySnapshotRequestValidationError{}
+
+// Validate checks the field values on SyncHetznerDailySnapshotResponse with
+// the rules defined in the proto definition for this message. If any rules
+// are violated, the first error encountered is returned, or nil if there are
+// no violations.
+func (m *SyncHetznerDailySnapshotResponse) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on SyncHetznerDailySnapshotResponse with
+// the rules defined in the proto definition for this message. If any rules
+// are violated, the result is a list of violation errors wrapped in
+// SyncHetznerDailySnapshotResponseMultiError, or nil if none found.
+func (m *SyncHetznerDailySnapshotResponse) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *SyncHetznerDailySnapshotResponse) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	if all {
+		switch v := interface{}(m.GetSnapshot()).(type) {
+		case interface{ ValidateAll() error }:
+			if err := v.ValidateAll(); err != nil {
+				errors = append(errors, SyncHetznerDailySnapshotResponseValidationError{
+					field:  "Snapshot",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		case interface{ Validate() error }:
+			if err := v.Validate(); err != nil {
+				errors = append(errors, SyncHetznerDailySnapshotResponseValidationError{
+					field:  "Snapshot",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		}
+	} else if v, ok := interface{}(m.GetSnapshot()).(interface{ Validate() error }); ok {
+		if err := v.Validate(); err != nil {
+			return SyncHetznerDailySnapshotResponseValidationError{
+				field:  "Snapshot",
+				reason: "embedded message failed validation",
+				cause:  err,
+			}
+		}
+	}
+
+	if len(errors) > 0 {
+		return SyncHetznerDailySnapshotResponseMultiError(errors)
+	}
+
+	return nil
+}
+
+// SyncHetznerDailySnapshotResponseMultiError is an error wrapping multiple
+// validation errors returned by
+// SyncHetznerDailySnapshotResponse.ValidateAll() if the designated
+// constraints aren't met.
+type SyncHetznerDailySnapshotResponseMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m SyncHetznerDailySnapshotResponseMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m SyncHetznerDailySnapshotResponseMultiError) AllErrors() []error { return m }
+
+// SyncHetznerDailySnapshotResponseValidationError is the validation error
+// returned by SyncHetznerDailySnapshotResponse.Validate if the designated
+// constraints aren't met.
+type SyncHetznerDailySnapshotResponseValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e SyncHetznerDailySnapshotResponseValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e SyncHetznerDailySnapshotResponseValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e SyncHetznerDailySnapshotResponseValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e SyncHetznerDailySnapshotResponseValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e SyncHetznerDailySnapshotResponseValidationError) ErrorName() string {
+	return "SyncHetznerDailySnapshotResponseValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e SyncHetznerDailySnapshotResponseValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sSyncHetznerDailySnapshotResponse.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = SyncHetznerDailySnapshotResponseValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = SyncHetznerDailySnapshotResponseValidationError{}

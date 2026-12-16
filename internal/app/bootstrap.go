@@ -210,10 +210,14 @@ func (h *Handlers) bootstrapPorkbun(conns *connection.Service) {
 }
 
 // bootstrapHetzner registers the Hetzner Cloud provider and starts its
-// snapshot scheduler. Resources are read live; only the operation log and the
-// snapshot policies are stored.
+// snapshot scheduler and background inspection (daily snapshots, alerts).
+// Resources are read live; Neo Box stores the operation log, the snapshot
+// policies, the daily snapshots and the inspection state.
 func (h *Handlers) bootstrapHetzner(runCtx context.Context, client *ent.Client, conns *connection.Service) error {
-	manager := hetzneracct.New(hetzneracct.Config{Endpoint: h.cfg.Hetzner.APIEndpoint}, hetznerpg.New(client), conns)
+	manager := hetzneracct.New(hetzneracct.Config{
+		Endpoint:       h.cfg.Hetzner.APIEndpoint,
+		InspectOnStart: true,
+	}, hetznerpg.New(client), conns)
 	conns.Register(manager.ConnectionProvider())
 	manager.SetNotifier(h.notifier)
 	if err := manager.Start(runCtx); err != nil {
