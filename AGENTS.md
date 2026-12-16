@@ -100,7 +100,8 @@ shadcn/ui + Connect-Web on the frontend.
   type (`Telegram`, via the Bot API). Raisers depend on `notify.Notifier`:
   `connection.Service.RecordStatus` (health turned to error),
   `backup.Manager` (scheduled snapshot or restore failed),
-  `hetzneracct.Manager` (a scheduled Hetzner snapshot failed), and
+  `hetzneracct.Manager` (a scheduled Hetzner snapshot failed, and the hourly
+  inspection's traffic, server, load balancer, budget and idle alerts), and
   `wasabisync.Manager` after each successful sync (`alerts.go`: budget,
   egress over storage, large deletes). The live test
   needs `NEOBOX_TEST_TELEGRAM_BOT_TOKEN` / `NEOBOX_TEST_TELEGRAM_CHAT_ID`.
@@ -253,9 +254,18 @@ shadcn/ui + Connect-Web on the frontend.
   `storage_manage.go` (snapshots, volumes, SSH keys), `validate.go` (inputs and
   the firewall rule-edit logic `ApplyRuleChanges`), `snapshot_policy.go`
   (policies and the in-process cron scheduler: `Manager.Start`/`Wait`,
-  `RunSnapshotPolicy`, retention pruning). `Cleanup` unschedules and deletes
-  the connection's operations and policies. `internal/repo/hetzner/` is the
-  repository (postgres via ent, memory for tests).
+  `RunSnapshotPolicy`, retention pruning). Background inspection
+  (`docs/adr/0017`): `inspect.go` (`InspectAll` / `InspectConnection`, run by
+  the same cron hourly and once at start via `Config.InspectOnStart`; collects
+  the billable lists with `Account.collect`, which `Overview` shares, and
+  raises the alerts through `notify.Notifier`) and `daily.go` (Daily
+  Snapshots: `SyncDailySnapshot`, `DailySnapshots`, `IncompleteError`).
+  `Config.InspectSchedule` overrides the schedule (`-` turns it off). The
+  connection settings add `monthly_budget_eur` and `alerts_enabled`
+  (`hetzner.ConnectionConfig`, both optional). `Cleanup` unschedules and
+  deletes the connection's operations, policies, daily snapshots and
+  inspection state. `internal/repo/hetzner/` is the repository (postgres via
+  ent, memory for tests).
 - `internal/telegram/` — lightweight zero-dependency Telegram Bot API HTTP
   client (token redaction, 429 retry, HTML escaping/truncation, and
   `tgtest/` fake Bot API server).
@@ -358,7 +368,10 @@ snapshots only), `AttachHetznerVolume` / `DetachHetznerVolume` /
 `ResizeHetznerVolume` (grow only), `CreateHetznerSSHKey` /
 `DeleteHetznerSSHKey`; snapshot policies: `GetHetznerSnapshotPolicy`,
 `ListHetznerSnapshotPolicies`, `UpsertHetznerSnapshotPolicy`,
-`DeleteHetznerSnapshotPolicy`; log: `ListHetznerResourceOperations`.
+`DeleteHetznerSnapshotPolicy`; log: `ListHetznerResourceOperations`; cost
+history: `ListHetznerDailySnapshots` (`days` 1–366, default 30) and
+`SyncHetznerDailySnapshot` (reads now, replaces today's row, never writes at
+Hetzner).
 Rules: a Read-only token is accepted for connecting and reading, and a 403 on
 a write is `PermissionDenied` with a Read & Write hint (never marks the
 connection error); the operation is logged `pending` **before** it is sent (no
@@ -411,7 +424,9 @@ form validation, status wording) and `firewall-rules.ts` (rule drafts and the
 diff into add/update/delete changes), each with Vitest tests). Day-2 UI:
 `server-actions.tsx` and `snapshot-policy.tsx` on the server page,
 `firewall-editor.tsx` in Networking, `storage-actions.tsx` in Storage,
-add/delete in `ssh-keys-tab.tsx`, `operations-tab.tsx`; dialogs reuse
+add/delete in `ssh-keys-tab.tsx`, `operations-tab.tsx`; the Overview's monthly
+cost trend chart is `cost-trend-card.tsx` with its pure helpers (chart rows,
+trend, ticks, budget parsing) in `cost-trend.ts` and a Vitest test; dialogs reuse
 Cloudflare's `FormDialog`/`ConfirmChangeDialog` through `change-dialogs.tsx`.
 React Query hooks in `src/api/hetzner.ts` use a 30s `staleTime`, manual
 refresh per tab, and `useHetznerChanges` (every write invalidates the whole

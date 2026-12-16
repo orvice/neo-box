@@ -148,6 +148,63 @@ var (
 			},
 		},
 	}
+	// HetznerDailySnapshotsColumns holds the columns for the "hetzner_daily_snapshots" table.
+	HetznerDailySnapshotsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeInt, Increment: true},
+		{Name: "connection_id", Type: field.TypeString},
+		{Name: "user_id", Type: field.TypeString},
+		{Name: "day", Type: field.TypeString},
+		{Name: "captured_at", Type: field.TypeTime},
+		{Name: "servers", Type: field.TypeInt},
+		{Name: "volumes", Type: field.TypeInt},
+		{Name: "snapshots", Type: field.TypeInt},
+		{Name: "load_balancers", Type: field.TypeInt},
+		{Name: "primary_ips", Type: field.TypeInt},
+		{Name: "floating_ips", Type: field.TypeInt},
+		{Name: "total_eur_net", Type: field.TypeFloat64},
+		{Name: "servers_eur_net", Type: field.TypeFloat64},
+		{Name: "backups_eur_net", Type: field.TypeFloat64},
+		{Name: "primary_ipv4_eur_net", Type: field.TypeFloat64},
+		{Name: "volumes_eur_net", Type: field.TypeFloat64},
+		{Name: "snapshots_eur_net", Type: field.TypeFloat64},
+		{Name: "load_balancers_eur_net", Type: field.TypeFloat64},
+		{Name: "floating_ips_eur_net", Type: field.TypeFloat64},
+		{Name: "outgoing_traffic_bytes", Type: field.TypeInt64},
+	}
+	// HetznerDailySnapshotsTable holds the schema information for the "hetzner_daily_snapshots" table.
+	HetznerDailySnapshotsTable = &schema.Table{
+		Name:       "hetzner_daily_snapshots",
+		Columns:    HetznerDailySnapshotsColumns,
+		PrimaryKey: []*schema.Column{HetznerDailySnapshotsColumns[0]},
+		Indexes: []*schema.Index{
+			{
+				Name:    "hetznerdailysnapshot_connection_id_day",
+				Unique:  true,
+				Columns: []*schema.Column{HetznerDailySnapshotsColumns[1], HetznerDailySnapshotsColumns[3]},
+			},
+			{
+				Name:    "hetznerdailysnapshot_user_id_connection_id",
+				Unique:  false,
+				Columns: []*schema.Column{HetznerDailySnapshotsColumns[2], HetznerDailySnapshotsColumns[1]},
+			},
+		},
+	}
+	// HetznerInspectionStatesColumns holds the columns for the "hetzner_inspection_states" table.
+	HetznerInspectionStatesColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeInt, Increment: true},
+		{Name: "connection_id", Type: field.TypeString, Unique: true},
+		{Name: "user_id", Type: field.TypeString},
+		{Name: "server_statuses", Type: field.TypeJSON, Nullable: true},
+		{Name: "lb_health", Type: field.TypeJSON, Nullable: true},
+		{Name: "idle_since", Type: field.TypeJSON, Nullable: true},
+		{Name: "inspected_at", Type: field.TypeTime},
+	}
+	// HetznerInspectionStatesTable holds the schema information for the "hetzner_inspection_states" table.
+	HetznerInspectionStatesTable = &schema.Table{
+		Name:       "hetzner_inspection_states",
+		Columns:    HetznerInspectionStatesColumns,
+		PrimaryKey: []*schema.Column{HetznerInspectionStatesColumns[0]},
+	}
 	// HetznerResourceOperationsColumns holds the columns for the "hetzner_resource_operations" table.
 	HetznerResourceOperationsColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeString},
@@ -711,6 +768,8 @@ var (
 		CloudflareDNSOperationsTable,
 		CloudflareResourceOperationsTable,
 		ConnectionsTable,
+		HetznerDailySnapshotsTable,
+		HetznerInspectionStatesTable,
 		HetznerResourceOperationsTable,
 		HetznerSnapshotPoliciesTable,
 		NocodbBackupPoliciesTable,
@@ -745,6 +804,12 @@ func init() {
 	}
 	ConnectionsTable.Annotation = &entsql.Annotation{
 		Table: "connections",
+	}
+	HetznerDailySnapshotsTable.Annotation = &entsql.Annotation{
+		Table: "hetzner_daily_snapshots",
+	}
+	HetznerInspectionStatesTable.Annotation = &entsql.Annotation{
+		Table: "hetzner_inspection_states",
 	}
 	HetznerResourceOperationsTable.Annotation = &entsql.Annotation{
 		Table: "hetzner_resource_operations",

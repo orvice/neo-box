@@ -57,6 +57,30 @@ func (f ConnectionFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, 
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.ConnectionMutation", m)
 }
 
+// The HetznerDailySnapshotFunc type is an adapter to allow the use of ordinary
+// function as HetznerDailySnapshot mutator.
+type HetznerDailySnapshotFunc func(context.Context, *ent.HetznerDailySnapshotMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f HetznerDailySnapshotFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.HetznerDailySnapshotMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.HetznerDailySnapshotMutation", m)
+}
+
+// The HetznerInspectionStateFunc type is an adapter to allow the use of ordinary
+// function as HetznerInspectionState mutator.
+type HetznerInspectionStateFunc func(context.Context, *ent.HetznerInspectionStateMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f HetznerInspectionStateFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.HetznerInspectionStateMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.HetznerInspectionStateMutation", m)
+}
+
 // The HetznerResourceOperationFunc type is an adapter to allow the use of ordinary
 // function as HetznerResourceOperation mutator.
 type HetznerResourceOperationFunc func(context.Context, *ent.HetznerResourceOperationMutation) (ent.Value, error)

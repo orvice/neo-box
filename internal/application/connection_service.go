@@ -304,10 +304,19 @@ func cloudflareSettings(ctx context.Context, in *neoboxv1.CloudflareConnectionSe
 	return out, nil
 }
 
-func hetznerSettings(_ context.Context, in *neoboxv1.HetznerCloudConnectionSettings) (*providerSettings, error) {
+func hetznerSettings(ctx context.Context, in *neoboxv1.HetznerCloudConnectionSettings) (*providerSettings, error) {
+	budget := in.GetMonthlyBudgetEur()
+	if budget < 0 || math.IsNaN(budget) || math.IsInf(budget, 0) {
+		return nil, connectx.InvalidArgument(ctx, "monthly_budget_eur", "must be a non-negative number")
+	}
+	cfg := hetzner.ConnectionConfig{MonthlyBudgetEUR: math.Round(budget*100) / 100}
+	if in.AlertsEnabled != nil {
+		on := in.GetAlertsEnabled()
+		cfg.AlertsEnabled = &on
+	}
 	out := &providerSettings{
 		provider:    hetzner.ProviderType,
-		config:      hetzner.ConnectionConfig{},
+		config:      cfg,
 		secretField: "api_token",
 	}
 	if token := strings.TrimSpace(in.GetApiToken()); token != "" {
@@ -372,7 +381,11 @@ func configToProto(c *connrepo.Connection, out *neoboxv1.Connection) {
 			}}
 		}
 	case hetzner.ProviderType:
-		out.Config = &neoboxv1.Connection_HetznerCloud{HetznerCloud: &neoboxv1.HetznerCloudConnectionConfig{}}
+		var cfg hetzner.ConnectionConfig
+		_ = json.Unmarshal(c.Config, &cfg) // an empty or old config means the defaults
+		out.Config = &neoboxv1.Connection_HetznerCloud{HetznerCloud: &neoboxv1.HetznerCloudConnectionConfig{
+			MonthlyBudgetEur: cfg.MonthlyBudgetEUR, AlertsEnabled: cfg.AlertsOn(),
+		}}
 	}
 }
 

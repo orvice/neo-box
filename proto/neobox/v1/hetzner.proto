@@ -79,6 +79,14 @@ service HetznerService {
   // ListHetznerResourceOperations returns the log of changes started from
   // Neo Box on this connection, newest first.
   rpc ListHetznerResourceOperations(ListHetznerResourceOperationsRequest) returns (ListHetznerResourceOperationsResponse);
+
+  // Daily snapshots of resource counts and the estimated monthly cost, taken
+  // by Neo Box's background inspection (once a UTC day) and kept in
+  // PostgreSQL for trend charts.
+  rpc ListHetznerDailySnapshots(ListHetznerDailySnapshotsRequest) returns (ListHetznerDailySnapshotsResponse);
+  // SyncHetznerDailySnapshot reads the project now and stores (or replaces)
+  // today's snapshot. It only reads from Hetzner.
+  rpc SyncHetznerDailySnapshot(SyncHetznerDailySnapshotRequest) returns (SyncHetznerDailySnapshotResponse);
 }
 
 // HetznerMetricsWindow selects the time range for server metrics charts.
@@ -851,4 +859,51 @@ message ListHetznerResourceOperationsRequest {
 message ListHetznerResourceOperationsResponse {
   repeated HetznerResourceOperation operations = 1;
   int32 total = 2;
+}
+
+// HetznerDailySnapshot is one day's resource counts and estimated monthly
+// cost (EUR net) of a connection.
+message HetznerDailySnapshot {
+  // UTC day, YYYY-MM-DD.
+  string day = 1;
+  google.protobuf.Timestamp captured_at = 2;
+  int32 servers = 3;
+  int32 volumes = 4;
+  int32 snapshots = 5;
+  int32 load_balancers = 6;
+  int32 primary_ips = 7;
+  int32 floating_ips = 8;
+  // Same breakdown as HetznerMonthlyCostEstimate.
+  double total_eur_net = 9;
+  double servers_eur_net = 10;
+  double backups_eur_net = 11;
+  double primary_ipv4_eur_net = 12;
+  double volumes_eur_net = 13;
+  double snapshots_eur_net = 14;
+  double load_balancers_eur_net = 15;
+  double floating_ips_eur_net = 16;
+  // Month-to-date outgoing traffic summed over all servers, in bytes.
+  int64 outgoing_traffic_bytes = 17;
+}
+
+message ListHetznerDailySnapshotsRequest {
+  string connection_id = 1 [(validate.rules).string.min_len = 1];
+  // How many days back from today, 1 to 366. Defaults to 30.
+  int32 days = 2 [(validate.rules).int32 = {
+    gte: 0
+    lte: 366
+  }];
+}
+
+message ListHetznerDailySnapshotsResponse {
+  // Oldest first.
+  repeated HetznerDailySnapshot snapshots = 1;
+}
+
+message SyncHetznerDailySnapshotRequest {
+  string connection_id = 1 [(validate.rules).string.min_len = 1];
+}
+
+message SyncHetznerDailySnapshotResponse {
+  HetznerDailySnapshot snapshot = 1;
 }

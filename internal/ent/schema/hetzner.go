@@ -85,3 +85,72 @@ func (HetznerSnapshotPolicy) Indexes() []ent.Index {
 		index.Fields("user_id", "connection_id"),
 	}
 }
+
+// HetznerDailySnapshot is one UTC day's resource counts and estimated monthly
+// cost (EUR net) of a Hetzner Cloud connection, kept for trend charts. There
+// is one row per connection and day; taking it again replaces the row.
+type HetznerDailySnapshot struct {
+	ent.Schema
+}
+
+func (HetznerDailySnapshot) Annotations() []schema.Annotation {
+	return []schema.Annotation{entsql.Annotation{Table: "hetzner_daily_snapshots"}}
+}
+
+func (HetznerDailySnapshot) Fields() []ent.Field {
+	return []ent.Field{
+		field.String("connection_id").Immutable(),
+		field.String("user_id").Immutable(),
+		// day is the UTC day, YYYY-MM-DD.
+		field.String("day").Immutable(),
+		field.Time("captured_at"),
+		field.Int("servers"),
+		field.Int("volumes"),
+		field.Int("snapshots"),
+		field.Int("load_balancers"),
+		field.Int("primary_ips"),
+		field.Int("floating_ips"),
+		field.Float("total_eur_net"),
+		field.Float("servers_eur_net"),
+		field.Float("backups_eur_net"),
+		field.Float("primary_ipv4_eur_net"),
+		field.Float("volumes_eur_net"),
+		field.Float("snapshots_eur_net"),
+		field.Float("load_balancers_eur_net"),
+		field.Float("floating_ips_eur_net"),
+		field.Int64("outgoing_traffic_bytes"),
+	}
+}
+
+func (HetznerDailySnapshot) Indexes() []ent.Index {
+	return []ent.Index{
+		// Upsert key: one snapshot per (Connection, day).
+		index.Fields("connection_id", "day").Unique(),
+		index.Fields("user_id", "connection_id"),
+	}
+}
+
+// HetznerInspectionState is what the background inspection remembers about a
+// connection between two runs, to alert on changes rather than on states.
+type HetznerInspectionState struct {
+	ent.Schema
+}
+
+func (HetznerInspectionState) Annotations() []schema.Annotation {
+	return []schema.Annotation{entsql.Annotation{Table: "hetzner_inspection_states"}}
+}
+
+func (HetznerInspectionState) Fields() []ent.Field {
+	return []ent.Field{
+		field.String("connection_id").Immutable().Unique(),
+		field.String("user_id").Immutable(),
+		// server_statuses maps server id to the status seen last run.
+		field.JSON("server_statuses", map[string]string{}).Optional(),
+		// lb_health maps load balancer id to "healthy" or "unhealthy".
+		field.JSON("lb_health", map[string]string{}).Optional(),
+		// idle_since maps "<kind>:<id>" of an idle paid resource to the UTC
+		// day it was first seen idle.
+		field.JSON("idle_since", map[string]string{}).Optional(),
+		field.Time("inspected_at"),
+	}
+}

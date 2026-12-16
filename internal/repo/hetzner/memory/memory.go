@@ -15,6 +15,8 @@ type Store struct {
 	mu       sync.Mutex
 	ops      map[string]*repo.Operation
 	policies map[string]*repo.Policy
+	days     map[string]*repo.DailySnapshot   // connection id + "/" + day
+	states   map[string]*repo.InspectionState // connection id
 
 	// FailCreate and FailFinish make the next calls fail, to test what
 	// happens when the operation log can't be written.
@@ -24,7 +26,8 @@ type Store struct {
 var _ repo.Repository = (*Store)(nil)
 
 func New() *Store {
-	return &Store{ops: make(map[string]*repo.Operation), policies: make(map[string]*repo.Policy)}
+	return &Store{ops: make(map[string]*repo.Operation), policies: make(map[string]*repo.Policy),
+		days: make(map[string]*repo.DailySnapshot), states: make(map[string]*repo.InspectionState)}
 }
 
 var errInjected = errors.New("injected repository failure")
@@ -210,5 +213,70 @@ func (s *Store) DeleteConnectionData(_ context.Context, connectionID string) err
 			delete(s.policies, k)
 		}
 	}
+	for k, d := range s.days {
+		if d.ConnectionID == connectionID {
+			delete(s.days, k)
+		}
+	}
+	delete(s.states, connectionID)
 	return nil
+}
+
+func (s *Store) UpsertDailySnapshot(_ context.Context, d *repo.DailySnapshot) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	cp := *d
+	s.days[key(d.ConnectionID, d.Day)] = &cp
+	return nil
+}
+
+func (s *Store) GetDailySnapshot(_ context.Context, connectionID, day string) (*repo.DailySnapshot, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	d, ok := s.days[key(connectionID, day)]
+	if !ok {
+		return nil, repo.ErrNotFound
+	}
+	cp := *d
+	return &cp, nil
+}
+
+func (s *Store) ListDailySnapshots(_ context.Context, userID, connectionID, fromDay, toDay string) ([]*repo.DailySnapshot, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	var out []*repo.DailySnapshot
+	for _, d := range s.days {
+		if d.UserID != userID || d.ConnectionID != connectionID || d.Day < fromDay || d.Day > toDay {
+			continue
+		}
+		cp := *d
+		out = append(out, &cp)
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].Day < out[j].Day })
+	return out, nil
+}
+
+func (s *Store) GetInspectionState(_ context.Context, connectionID string) (*repo.InspectionState, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	st, ok := s.states[connectionID]
+	if !ok {
+		return nil, repo.ErrNotFound
+	}
+	return copyState(st), nil
+}
+
+func (s *Store) SaveInspectionState(_ context.Context, st *repo.InspectionState) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.states[st.ConnectionID] = copyState(st)
+	return nil
+}
+
+func copyState(st *repo.InspectionState) *repo.InspectionState {
+	cp := *st
+	cp.ServerStatuses = copyMap(st.ServerStatuses)
+	cp.LBHealth = copyMap(st.LBHealth)
+	cp.IdleSince = copyMap(st.IdleSince)
+	return &cp
 }

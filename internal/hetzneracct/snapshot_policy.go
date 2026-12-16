@@ -156,7 +156,8 @@ func (a *Account) DeleteSnapshotPolicy(ctx context.Context, serverID int64) erro
 // --- scheduler ---
 
 // Start fails operations an earlier process left pending, starts the cron
-// scheduler, and loads the enabled snapshot policies. Runs stop being
+// scheduler (snapshot policies and the hourly inspection), and loads the
+// enabled snapshot policies. Runs stop being
 // started when ctx is cancelled; in-flight runs are cancelled with it. The
 // scheduler assumes a single neo-box process.
 func (m *Manager) Start(ctx context.Context) error {
@@ -171,14 +172,35 @@ func (m *Manager) Start(ctx context.Context) error {
 	m.mu.Lock()
 	m.runCtx = ctx
 	m.cron = cron.New(cron.WithParser(CronParser))
+	if schedule := m.cfg.InspectSchedule; schedule != "-" {
+		if schedule == "" {
+			schedule = DefaultInspectSchedule
+		}
+		if _, err := m.cron.AddFunc(schedule, func() { m.runInspection(ctx) }); err != nil {
+			m.mu.Unlock()
+			return fmt.Errorf("hetzner inspection schedule %q: %w", schedule, err)
+		}
+	}
 	m.cron.Start()
 	c := m.cron
 	m.mu.Unlock()
+	if m.cfg.InspectSchedule != "-" && m.cfg.InspectOnStart {
+		go m.runInspection(ctx)
+	}
 	go func() {
 		<-ctx.Done()
 		<-c.Stop().Done()
 	}()
 	return m.ReloadSchedules(ctx)
+}
+
+func (m *Manager) runInspection(ctx context.Context) {
+	if ctx.Err() != nil {
+		return
+	}
+	m.wg.Add(1)
+	defer m.wg.Done()
+	m.InspectAll(ctx)
 }
 
 // Wait blocks until in-flight scheduled runs have returned (after the Start

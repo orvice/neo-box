@@ -334,9 +334,13 @@ can't be deleted while a Restore of it is pending or running.
   Read & Write token). Verified with `GET /servers?per_page=1`, which succeeds
   on an empty project. Resources are read live when a page opens or is
   refreshed; the only things stored besides connection metadata are the
-  Hetzner Operation log and Snapshot Policies below. A token Hetzner rejects
-  with 401 marks the Connection error; a 403 on a change does not (it only
-  means the token is Read-only).
+  Hetzner Operation log, Snapshot Policies, Daily Snapshots and Inspection
+  State below. A token Hetzner rejects with 401 marks the Connection error
+  (also when it happens during the background Inspection); a 403 on a change
+  does not (it only means the token is Read-only). Two optional, backward
+  compatible settings: a **monthly budget** (EUR net, 0 = none) and
+  **alerts** (on unless turned off); a Connection stored without them has no
+  budget and alerts on.
 - **Visible resources** — the Servers, Volumes, user-owned Snapshots and
   Backups, Firewalls, Private Networks, Load Balancers, Primary and Floating
   IPs, and SSH Keys of that project: read from Hetzner when needed, never
@@ -384,7 +388,8 @@ can't be deleted while a Restore of it is pending or running.
   **before** the change is sent (`pending`), then finished as `succeeded`,
   `failed` or `unknown`. If the row cannot be written, nothing is sent.
   Changes that would change nothing (already powered on, same labels) are not
-  sent or logged. Deleting the Connection deletes its operations and policies.
+  sent or logged. Deleting the Connection deletes its operations, policies,
+  Daily Snapshots and Inspection State.
 - **Unknown (operation status)** — the change was sent but Hetzner's answer
   never came (5xx, timeout, network) or its Action had not finished within
   the wait. It is **not retried**, because it may already have happened;
@@ -399,6 +404,40 @@ can't be deleted while a Restore of it is pending or running.
   deletes only snapshots with both labels for that server, so **manual
   snapshots are never deleted**, and users cannot set `neobox/` labels. A
   failed run records `last_status = failed` and sends an Alert.
+- **Inspection** — the background job (`hetzneracct.Manager.InspectAll`, hourly
+  at minute 17 UTC and once at start-up) that reads each Hetzner Connection
+  (servers, volumes, user-owned images, load balancers, primary and floating
+  IPs, pricing: 7 list calls, behind the Connection's rate limiter), stores
+  the day's Daily Snapshot the first time it runs on a UTC day, and raises the
+  Inspection Alerts when the Connection has alerts on. With alerts off and
+  today's snapshot taken it makes no request. A Connection whose health is
+  `error` is skipped until it is fixed; a rejected token (401) marks the
+  Connection `error`, which raises the usual connection Alert.
+- **Daily Snapshot** — one row per Connection and UTC day
+  (`hetzner_daily_snapshots`, unique on `connection_id + day`): resource counts
+  (servers, volumes, snapshots, load balancers, primary and floating IPs), the
+  Estimated Monthly Cost in EUR net with its breakdown, and the month-to-date
+  outgoing traffic of all servers. Taken by the Inspection, or on demand
+  (`SyncHetznerDailySnapshot`, which replaces today's row). A read that failed
+  in part stores **nothing**: a snapshot with missing resources would show as
+  a drop in the trend. The Overview charts the last 30 or 90 days.
+- **Inspection State** — what the Inspection remembers between runs
+  (`hetzner_inspection_states`, one per Connection): each server's last
+  status, each load balancer's last health, and the day each idle paid
+  resource was first seen idle. The first run only records it; alerts are
+  about changes.
+- **Inspection Alert** — a `notify` Alert (source `hetzner`) whose dedupe key
+  holds its period or resource, so delivery is once per period:
+  `traffic_80` / `traffic_95` (a server's outgoing traffic reached 80% /
+  95% of its included traffic; only the highest threshold passed is raised;
+  key = connection, server, month, threshold), `server_down` (a server that
+  was not off or unknown is now off or unknown; key = server and hour),
+  `lb_unhealthy` (a load balancer has an unhealthy target and had none at the
+  last run; key = load balancer and hour), `budget_exceeded` (the estimate is
+  over the Connection's budget; key = month), `idle_resources` (a Volume not
+  attached, IPv4 Primary IP or Floating IP not assigned for at least 3 days;
+  key = ISO week). A list that could not be read neither alerts nor resets
+  its state.
 
 ### Google Workspace
 

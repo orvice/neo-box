@@ -20,6 +20,10 @@ type Tx struct {
 	CloudflareResourceOperation *CloudflareResourceOperationClient
 	// Connection is the client for interacting with the Connection builders.
 	Connection *ConnectionClient
+	// HetznerDailySnapshot is the client for interacting with the HetznerDailySnapshot builders.
+	HetznerDailySnapshot *HetznerDailySnapshotClient
+	// HetznerInspectionState is the client for interacting with the HetznerInspectionState builders.
+	HetznerInspectionState *HetznerInspectionStateClient
 	// HetznerResourceOperation is the client for interacting with the HetznerResourceOperation builders.
 	HetznerResourceOperation *HetznerResourceOperationClient
 	// HetznerSnapshotPolicy is the client for interacting with the HetznerSnapshotPolicy builders.
@@ -193,6 +197,8 @@ func (tx *Tx) init() {
 	tx.CloudflareDNSOperation = NewCloudflareDNSOperationClient(tx.config)
 	tx.CloudflareResourceOperation = NewCloudflareResourceOperationClient(tx.config)
 	tx.Connection = NewConnectionClient(tx.config)
+	tx.HetznerDailySnapshot = NewHetznerDailySnapshotClient(tx.config)
+	tx.HetznerInspectionState = NewHetznerInspectionStateClient(tx.config)
 	tx.HetznerResourceOperation = NewHetznerResourceOperationClient(tx.config)
 	tx.HetznerSnapshotPolicy = NewHetznerSnapshotPolicyClient(tx.config)
 	tx.NocoDBBackupPolicy = NewNocoDBBackupPolicyClient(tx.config)
